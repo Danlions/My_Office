@@ -1,9 +1,17 @@
 import * as THREE from 'three'
-import type { Agent } from '../domain/types'
+import type { Agent, AgentState } from '../domain/types'
+import { createMonitorCanvas, drawMonitor } from './monitorTexture'
 
 export interface OfficeSceneOptions {
   container: HTMLElement
   agents: Agent[]
+}
+
+interface MonitorHandle {
+  agentId: string
+  canvas: HTMLCanvasElement
+  texture: THREE.CanvasTexture
+  mesh: THREE.Mesh
 }
 
 export class OfficeScene {
@@ -11,7 +19,7 @@ export class OfficeScene {
   private readonly renderer: THREE.WebGLRenderer
   private readonly scene: THREE.Scene
   private readonly camera: THREE.PerspectiveCamera
-  private readonly monitorMeshes: THREE.Mesh[] = []
+  private readonly monitors: MonitorHandle[] = []
   private frameId = 0
 
   constructor(options: OfficeSceneOptions) {
@@ -39,6 +47,15 @@ export class OfficeScene {
       this.frameId = requestAnimationFrame(renderLoop)
     }
     this.frameId = requestAnimationFrame(renderLoop)
+  }
+
+  update(states: Record<string, AgentState>): void {
+    for (const monitor of this.monitors) {
+      const state = states[monitor.agentId]
+      if (!state) continue
+      drawMonitor(monitor.canvas, state)
+      monitor.texture.needsUpdate = true
+    }
   }
 
   private handleResize = (): void => {
@@ -138,14 +155,17 @@ export class OfficeScene {
     bezel.position.set(0, 1.8, -0.3)
     group.add(bezel)
 
+    const canvas = createMonitorCanvas()
+    const texture = new THREE.CanvasTexture(canvas)
+    texture.colorSpace = THREE.SRGBColorSpace
     const screen = new THREE.Mesh(
       new THREE.PlaneGeometry(1.5, 1.125),
-      new THREE.MeshBasicMaterial({ color: '#111827' }),
+      new THREE.MeshBasicMaterial({ map: texture }),
     )
     screen.position.set(0, 1.8, -0.255)
     screen.userData.agentId = agent.id
     group.add(screen)
-    this.monitorMeshes.push(screen)
+    this.monitors.push({ agentId: agent.id, canvas, texture, mesh: screen })
 
     const seat = new THREE.Mesh(new THREE.BoxGeometry(0.75, 0.1, 0.75), chairMaterial)
     seat.position.set(0, 0.5, 1.2)
@@ -165,6 +185,7 @@ export class OfficeScene {
   dispose(): void {
     cancelAnimationFrame(this.frameId)
     window.removeEventListener('resize', this.handleResize)
+    for (const monitor of this.monitors) monitor.texture.dispose()
     this.scene.traverse((object) => {
       const mesh = object as THREE.Mesh
       if (mesh.geometry) mesh.geometry.dispose()

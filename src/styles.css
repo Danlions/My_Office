@@ -44,3 +44,36 @@ body {
   border-radius: 10px;
   backdrop-filter: blur(6px);
 }
+
+.debug-panel {
+  position: fixed;
+  left: 22px;
+  bottom: 22px;
+  z-index: 10;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  max-width: 560px;
+  padding: 10px;
+  background: rgba(11, 16, 32, 0.78);
+  border: 1px solid rgba(148, 163, 184, 0.25);
+  border-radius: 12px;
+  backdrop-filter: blur(6px);
+}
+
+.debug-panel button {
+  padding: 6px 10px;
+  color: #e2e8f0;
+  font-size: 12px;
+  background: rgba(51, 65, 85, 0.7);
+  border: 1px solid rgba(148, 163, 184, 0.3);
+  border-radius: 8px;
+  cursor: pointer;
+}
+
+.debug-panel button[aria-pressed='true'] {
+  background: #facc15;
+  color: #111827;
+  border-color: #facc15;
+  font-weight: 700;
+}

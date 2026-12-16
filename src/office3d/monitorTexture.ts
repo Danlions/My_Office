@@ -1,0 +1,33 @@
+import { getStatusDisplay } from '../domain/statusPresentation'
+import type { AgentState } from '../domain/types'
+
+export const MONITOR_WIDTH = 256
+export const MONITOR_HEIGHT = 192
+
+export function createMonitorCanvas(): HTMLCanvasElement {
+  const canvas = document.createElement('canvas')
+  canvas.width = MONITOR_WIDTH
+  canvas.height = MONITOR_HEIGHT
+  return canvas
+}
+
+export function drawMonitor(canvas: HTMLCanvasElement, state: AgentState): void {
+  const ctx = canvas.getContext('2d')
+  if (!ctx) return
+  const display = getStatusDisplay(state.status)
+  const w = canvas.width
+  const h = canvas.height
+
+  ctx.fillStyle = display.color
+  ctx.fillRect(0, 0, w, h)
+
+  ctx.fillStyle = '#ffffff'
+  ctx.textAlign = 'center'
+  ctx.textBaseline = 'middle'
+
+  ctx.font = 'bold 72px sans-serif'
+  ctx.fillText(display.symbol, w / 2, h / 2 - 18)
+
+  ctx.font = 'bold 22px sans-serif'
+  ctx.fillText(display.label, w / 2, h - 28)
+}

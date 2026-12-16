@@ -5,8 +5,10 @@ import App from './App'
 
 afterEach(cleanup)
 
-vi.mock('./office3d/OfficeScene', () => ({
-  OfficeScene: class { update() {} selectAgent() {} dispose() {} },
+vi.mock('./ui/OfficeCanvas', () => ({
+  OfficeCanvas: (props: { onSelectAgent: (id: string | null) => void }) => (
+    <button onClick={() => props.onSelectAgent('orchestrator')}>pilih-monitor</button>
+  ),
 }))
 
 describe('App', () => {
@@ -15,12 +17,22 @@ describe('App', () => {
     expect(screen.getByRole('heading', { level: 1 }).textContent).toBe('Agent Office')
   })
 
-  it('tombol debug mengubah status yang ditandai', () => {
+  it('klik monitor membuka pop up Orchestrator dan Escape menutupnya', () => {
     render(<App />)
+    fireEvent.click(screen.getByRole('button', { name: 'pilih-monitor' }))
+    expect(screen.getByRole('dialog', { name: 'Detail Orchestrator' })).toBeTruthy()
+    expect(screen.getByTestId('status-badge').textContent).toContain('Mati')
+    fireEvent.keyDown(window, { key: 'Escape' })
+    expect(screen.queryByRole('dialog')).toBeNull()
+  })
+
+  it('status di pop up mengikuti tombol debug dan Tutup menutup pop up', () => {
+    render(<App />)
+    fireEvent.click(screen.getByRole('button', { name: 'pilih-monitor' }))
     fireEvent.click(screen.getByRole('button', { name: 'Status: Error' }))
-    expect(screen.getByRole('button', { name: 'Status: Error' }).getAttribute('aria-pressed')).toBe('true')
-    fireEvent.click(screen.getByRole('button', { name: 'Status: Mati' }))
-    expect(screen.getByRole('button', { name: 'Status: Mati' }).getAttribute('aria-pressed')).toBe('true')
+    expect(screen.getByTestId('status-badge').textContent).toContain('Error')
+    fireEvent.click(screen.getByRole('button', { name: 'Tutup' }))
+    expect(screen.queryByRole('dialog')).toBeNull()
   })
 
   it('menampilkan legenda status', () => {

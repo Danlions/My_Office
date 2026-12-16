@@ -1,19 +1,19 @@
 import { useEffect, useState } from 'react'
 import { AGENTS } from './data/agents'
-import { STATUS_ORDER, getStatusDisplay } from './domain/statusPresentation'
-import type { AgentState, AgentStatus } from './domain/types'
+import type { OfficeSource, SimulationControls } from './domain/types'
 import { AgentPopup } from './ui/AgentPopup'
 import { OfficeCanvas } from './ui/OfficeCanvas'
+import { SimulationBar } from './ui/SimulationBar'
 import { StatusLegend } from './ui/StatusLegend'
+import { useOfficeSnapshot } from './ui/useOfficeSnapshot'
 
-function initialStates(): Record<string, AgentState> {
-  return Object.fromEntries(
-    AGENTS.map((agent): [string, AgentState] => [agent.id, { status: 'off', activeNodeIds: [] }]),
-  )
+interface AppProps {
+  source: OfficeSource
+  controls?: SimulationControls
 }
 
-export default function App() {
-  const [states, setStates] = useState<Record<string, AgentState>>(initialStates)
+export default function App({ source, controls }: AppProps) {
+  const snapshot = useOfficeSnapshot(source)
   const [selectedAgentId, setSelectedAgentId] = useState<string | null>(null)
 
   useEffect(() => {
@@ -24,12 +24,8 @@ export default function App() {
     return () => window.removeEventListener('keydown', onKeyDown)
   }, [])
 
-  const setStatus = (status: AgentStatus) => {
-    setStates((prev) => ({ ...prev, orchestrator: { status, activeNodeIds: [] } }))
-  }
-  const current = states.orchestrator?.status ?? 'off'
   const selectedAgent = selectedAgentId ? AGENTS.find((a) => a.id === selectedAgentId) ?? null : null
-  const selectedState = selectedAgent ? states[selectedAgent.id] : undefined
+  const selectedState = selectedAgent ? snapshot.agents[selectedAgent.id] : undefined
 
   return (
     <main className="app">
@@ -39,7 +35,7 @@ export default function App() {
       </header>
       <OfficeCanvas
         agents={AGENTS}
-        states={states}
+        states={snapshot.agents}
         selectedAgentId={selectedAgentId}
         onSelectAgent={setSelectedAgentId}
       />
@@ -53,21 +49,7 @@ export default function App() {
           />
         )}
       </div>
-      <section className="debug-panel" aria-label="Panel debug status">
-        {STATUS_ORDER.map((status) => {
-          const display = getStatusDisplay(status)
-          return (
-            <button
-              key={status}
-              type="button"
-              aria-pressed={current === status}
-              onClick={() => setStatus(status)}
-            >
-              Status: {display.label}
-            </button>
-          )
-        })}
-      </section>
+      {controls && <SimulationBar snapshot={snapshot} controls={controls} />}
     </main>
   )
 }

@@ -122,39 +122,103 @@ button {
   white-space: nowrap;
 }
 
-/* ---------- Panel debug M2 ---------- */
+/* ---------- Bar simulasi (bawah tengah) ---------- */
 
-.debug-panel {
+.simulation-bar {
   position: fixed;
-  left: 22px;
+  left: 50%;
   bottom: 22px;
-  z-index: 10;
+  transform: translateX(-50%);
+  z-index: 14;
   display: flex;
-  flex-wrap: wrap;
-  gap: 6px;
-  max-width: 560px;
-  padding: 10px;
-  background: rgba(11, 16, 32, 0.78);
-  border: 1px solid rgba(148, 163, 184, 0.25);
-  border-radius: 12px;
-  backdrop-filter: blur(6px);
+  align-items: center;
+  gap: 18px;
+  min-width: 520px;
+  max-width: calc(100vw - 44px);
+  padding: 12px 16px;
+  background: rgba(11, 16, 32, 0.88);
+  border: 1px solid rgba(148, 163, 184, 0.28);
+  border-radius: 14px;
+  box-shadow: 0 16px 40px rgba(0, 0, 0, 0.45);
+  backdrop-filter: blur(8px);
 }
 
-.debug-panel button {
-  padding: 6px 10px;
-  color: #e2e8f0;
-  font-size: 12px;
-  background: rgba(51, 65, 85, 0.7);
-  border: 1px solid rgba(148, 163, 184, 0.3);
-  border-radius: 8px;
-  cursor: pointer;
+.simulation-bar__info {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  flex: 1;
+  min-width: 0;
 }
 
-.debug-panel button[aria-pressed='true'] {
-  background: #facc15;
-  color: #111827;
-  border-color: #facc15;
+.simulation-bar__phase {
+  font-size: 11px;
   font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: #94a3b8;
+}
+
+.simulation-bar__phase--running { color: #fbbf24; }
+.simulation-bar__phase--paused { color: #93c5fd; }
+.simulation-bar__phase--waiting_approval { color: #a78bfa; }
+.simulation-bar__phase--finished { color: #4ade80; }
+
+.simulation-bar__step {
+  font-size: 14px;
+  font-weight: 600;
+  color: #f1f5f9;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.simulation-bar__actions {
+  display: flex;
+  gap: 8px;
+  flex-shrink: 0;
+}
+
+.sim-btn {
+  padding: 8px 14px;
+  border-radius: 9px;
+  border: 1px solid rgba(148, 163, 184, 0.3);
+  background: rgba(51, 65, 85, 0.75);
+  color: #e2e8f0;
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: background 0.15s ease;
+}
+
+.sim-btn:hover:not(:disabled) {
+  background: rgba(71, 85, 105, 0.95);
+}
+
+.sim-btn:disabled {
+  opacity: 0.4;
+  cursor: not-allowed;
+}
+
+.sim-btn--primary {
+  background: #2563eb;
+  border-color: #3b82f6;
+  color: #ffffff;
+}
+
+.sim-btn--primary:hover:not(:disabled) {
+  background: #1d4ed8;
+}
+
+.sim-btn--approve {
+  background: #7c3aed;
+  border-color: #8b5cf6;
+  color: #ffffff;
+  box-shadow: 0 0 0 4px rgba(124, 58, 237, 0.25);
+}
+
+.sim-btn--approve:hover:not(:disabled) {
+  background: #6d28d9;
 }
 
 /* ---------- Workflow mesh (SVG) ---------- */

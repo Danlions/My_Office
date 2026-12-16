@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { AGENTS } from './agents'
-import { validateAgents } from '../domain/validate'
+import { SCENARIO } from './scenario'
+import { validateAgents, validateScenario } from '../domain/validate'
 
 describe('data agen', () => {
   it('AGENTS valid', () => {
@@ -8,5 +9,8 @@ describe('data agen', () => {
   })
   it('ada agen orchestrator', () => {
     expect(AGENTS.some((a) => a.id === 'orchestrator')).toBe(true)
+  })
+  it('SCENARIO valid untuk AGENTS', () => {
+    expect(validateScenario(SCENARIO, AGENTS)).toEqual([])
   })
 })

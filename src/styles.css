@@ -141,3 +141,65 @@ button {
   border-color: #facc15;
   font-weight: 700;
 }
+
+/* ---------- Workflow mesh (SVG) ---------- */
+
+.workflow-mesh {
+  display: block;
+  width: 100%;
+  height: auto;
+  overflow: visible;
+}
+
+.mesh-edge line {
+  stroke: #475569;
+  stroke-width: 1.5;
+}
+
+.mesh-edge text {
+  fill: #94a3b8;
+  font-size: 10px;
+}
+
+.mesh-node rect {
+  fill: #0f172a;
+  stroke: #475569;
+  stroke-width: 1.5;
+  transition: stroke 0.15s ease;
+}
+
+.mesh-node text {
+  fill: #e2e8f0;
+  font-size: 12px;
+  font-weight: 600;
+}
+
+.mesh-node--software rect {
+  fill: rgba(37, 99, 235, 0.28);
+  stroke: #3b82f6;
+}
+
+.mesh-node--process rect {
+  fill: rgba(217, 119, 6, 0.24);
+  stroke: #f59e0b;
+}
+
+.mesh-node--artifact rect {
+  fill: rgba(22, 163, 74, 0.24);
+  stroke: #22c55e;
+}
+
+.mesh-node--handoff rect {
+  fill: rgba(124, 58, 237, 0.26);
+  stroke: #8b5cf6;
+}
+
+.mesh-node[data-active='true'] rect {
+  stroke: #facc15;
+  stroke-width: 3;
+  filter: drop-shadow(0 0 6px rgba(250, 204, 21, 0.75));
+}
+
+.mesh-node[data-active='true'] text {
+  fill: #fef9c3;
+}

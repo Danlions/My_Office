@@ -3,6 +3,7 @@ import { AGENTS } from './data/agents'
 import { STATUS_ORDER, getStatusDisplay } from './domain/statusPresentation'
 import type { AgentState, AgentStatus } from './domain/types'
 import { OfficeCanvas } from './ui/OfficeCanvas'
+import { StatusLegend } from './ui/StatusLegend'
 
 function initialStates(): Record<string, AgentState> {
   return Object.fromEntries(
@@ -19,9 +20,13 @@ export default function App() {
 
   return (
     <main className="app">
-      <h1 className="app-title">Agent Office</h1>
+      <header className="app-header">
+        <h1 className="app-title">Agent Office</h1>
+        <p className="app-hint">Klik monitor untuk melihat detail agen</p>
+      </header>
       <OfficeCanvas agents={AGENTS} states={states} />
-      <div className="debug-panel" role="group" aria-label="Panel debug status">
+      <StatusLegend />
+      <section className="debug-panel" aria-label="Panel debug status">
         {STATUS_ORDER.map((status) => {
           const display = getStatusDisplay(status)
           return (
@@ -35,7 +40,7 @@ export default function App() {
             </button>
           )
         })}
-      </div>
+      </section>
     </main>
   )
 }

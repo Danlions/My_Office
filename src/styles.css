@@ -10,4 +10,37 @@ body {
   line-height: 1.5;
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
+  background: #0b1020;
+  color: #e2e8f0;
+  overflow: hidden;
+}
+
+.app {
+  position: relative;
+  width: 100%;
+  height: 100%;
+}
+
+.office-canvas {
+  position: fixed;
+  inset: 0;
+}
+
+.office-canvas canvas {
+  display: block;
+}
+
+.app-title {
+  position: fixed;
+  top: 18px;
+  left: 22px;
+  z-index: 10;
+  margin: 0;
+  padding: 6px 14px;
+  font-size: 20px;
+  letter-spacing: 0.04em;
+  background: rgba(11, 16, 32, 0.72);
+  border: 1px solid rgba(148, 163, 184, 0.25);
+  border-radius: 10px;
+  backdrop-filter: blur(6px);
 }

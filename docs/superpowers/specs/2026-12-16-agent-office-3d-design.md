@@ -26,7 +26,8 @@ fase 2 bisa menggantinya dengan agen nyata tanpa membongkar tampilan.
 
 1. Aplikasi web jalan di browser (desktop-first, localhost) menampilkan **satu kantor 3D**.
 2. POV awal melihat **seluruh kantor**; semua meja dan monitor terbaca tanpa perlu mencari.
-3. Tiap komputer = satu agen. Set awal: 6 agen (lihat §9).
+3. Tiap komputer = satu agen. Fase 1 dimulai dengan **1 agen: Orchestrator** (lihat §9);
+   agen lain ditambahkan kemudian atas permintaan pemilik, cukup lewat data.
 4. Monitor menampilkan **status** yang terbaca dari jauh: `off` (mati), `ready`, `working`
    (loading), `done` (ceklis), `error`, `waiting_approval` (menunggu approval manusia).
 5. Klik monitor → **pop up detail** agen: nama/peran, status, ringkasan, dan **diagram mesh**
@@ -114,6 +115,8 @@ Deliverable tiap milestone = kode inti karya pemilik proyek + catatan belajar
 - Proyek ini adalah **alat bantu paham + sarana belajar**; hasil visualnya menjadi bukti
   pemahaman.
 - Pendaftaran Pijak 2027 **ditunda**.
+- Ruang lingkup awal: mulai dari **1 agen (Orchestrator)** dulu; tambahan agen disampaikan
+  kemudian oleh pemilik proyek (cukup lewat data).
 
 ## 8. Pilihan teknis (usulan — call saya, bisa dikoreksi)
 
@@ -204,17 +207,20 @@ Deliverable tiap milestone = kode inti karya pemilik proyek + catatan belajar
 
 ## 9. Konten awal yang diusulkan
 
-**Agen & meja (6):** Koordinator (orchestrator/PM), UI/UX, Frontend, Backend, QA, DevOps.
-Struktur data mengizinkan agen ditambah/dikurangi hanya dengan mengubah data.
+**Agen & meja (Fase 1):** mulai dengan **1 agen — Orchestrator** (koordinator tugas).
+Agen lain (UI/UX, Frontend, Backend, QA, DevOps) belum dibuat; ditambahkan nanti atas
+permintaan pemilik, cukup lewat data (satu entri `Agent` + meja + graf). Ruangan 3D dan
+meja dibangun dari data, jadi agen kedua cukup menambah entri.
 
-Contoh isi mesh — **Agen UI/UX**:
+Isi mesh — **Orchestrator**:
 
-- **Software**: Figma, design token, Storybook.
-- **Proses**: brief → wireframe → desain hi-fi → spesifikasi komponen.
-- **Alur/artefak**: brief dari Koordinator → wireframe → spec komponen → handoff ke
-  Frontend → QA cek visual → ceklis.
+- **Software**: papan tugas, dokumen PRD, asisten LLM.
+- **Proses**: terima permintaan → susun PRD → pecah jadi daftar tugas → minta approval
+  manusia → pantau & evaluasi.
+- **Alur/artefak**: permintaan masuk → PRD → daftar tugas → (menunggu approval) →
+  laporan ceklis.
 
-Agen lain mengikuti pola yang sama (software → proses → alur/artefak + serah terima).
+Agen lain nanti mengikuti pola yang sama (software → proses → alur/artefak + serah terima).
 
 **Status monitor:**
 
@@ -230,12 +236,13 @@ Agen lain mengikuti pola yang sama (software → proses → alur/artefak + serah
 Warna, ikon, dan animasi konkret ditentukan builder; yang wajib: **terbedakan dari jauh**,
 konsisten dengan legenda, dan ikon + warna (tidak bergantung warna saja).
 
-**Skenario simulasi (bentuk):** satu tugas fitur kecil mengalir dari Koordinator → UI/UX →
-Frontend ↔ Backend → QA (termasuk satu `error` yang diperbaiki) → `waiting_approval` →
-DevOps → `done`. Di langkah `waiting_approval`, simulasi **berhenti** sampai pemilik proyek
-menekan tombol **Setujui** di `SimulationBar`, lalu lanjut. Durasi total kira-kira 60–90
-detik (di luar waktu menunggu approval), lalu berhenti di keadaan akhir.
-Detail cerita dan angkanya diserahkan ke builder.
+**Skenario simulasi Fase 1 (bentuk):** satu tugas untuk Orchestrator — terima permintaan →
+susun PRD → pecah jadi daftar tugas → `waiting_approval` (simulasi **berhenti** sampai
+pemilik menekan tombol **Setujui** di `SimulationBar`) → pantau & evaluasi → `done`.
+Durasi total kira-kira 30–45 detik (di luar waktu menunggu approval), lalu berhenti di
+keadaan akhir. Detail judul, urutan, dan angkanya diserahkan ke builder.
+Saat agen lain ditambahkan nanti, skenario dapat diperluas (satu langkah boleh mengubah
+beberapa agen sekaligus).
 
 ## 10. Model pembelajaran & gerbang (ringkas)
 

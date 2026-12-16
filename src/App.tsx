@@ -13,18 +13,25 @@ function initialStates(): Record<string, AgentState> {
 
 export default function App() {
   const [states, setStates] = useState<Record<string, AgentState>>(initialStates)
+  const [selectedAgentId, setSelectedAgentId] = useState<string | null>(null)
   const setStatus = (status: AgentStatus) => {
     setStates((prev) => ({ ...prev, orchestrator: { status, activeNodeIds: [] } }))
   }
   const current = states.orchestrator?.status ?? 'off'
+  const selectedAgent = selectedAgentId ? AGENTS.find((a) => a.id === selectedAgentId) ?? null : null
 
   return (
     <main className="app">
       <header className="app-header">
         <h1 className="app-title">Agent Office</h1>
-        <p className="app-hint">Klik monitor untuk melihat detail agen</p>
+        <p className="app-hint">Terpilih: {selectedAgent ? selectedAgent.name : '—'}</p>
       </header>
-      <OfficeCanvas agents={AGENTS} states={states} />
+      <OfficeCanvas
+        agents={AGENTS}
+        states={states}
+        selectedAgentId={selectedAgentId}
+        onSelectAgent={setSelectedAgentId}
+      />
       <StatusLegend />
       <section className="debug-panel" aria-label="Panel debug status">
         {STATUS_ORDER.map((status) => {

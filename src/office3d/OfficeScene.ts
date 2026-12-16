@@ -5,6 +5,7 @@ import { createMonitorCanvas, drawMonitor } from './monitorTexture'
 export interface OfficeSceneOptions {
   container: HTMLElement
   agents: Agent[]
+  onSelectAgent?: (id: string | null) => void
 }
 
 interface MonitorHandle {
@@ -20,10 +21,15 @@ export class OfficeScene {
   private readonly scene: THREE.Scene
   private readonly camera: THREE.PerspectiveCamera
   private readonly monitors: MonitorHandle[] = []
+  private readonly agentsById = new Map<string, Agent>()
+  private readonly raycaster = new THREE.Raycaster()
+  private readonly highlight: THREE.Mesh
+  private readonly onSelectAgent?: (id: string | null) => void
   private frameId = 0
 
   constructor(options: OfficeSceneOptions) {
     this.container = options.container
+    this.onSelectAgent = options.onSelectAgent
     this.renderer = new THREE.WebGLRenderer({ antialias: true })
     this.renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2))
     this.container.appendChild(this.renderer.domElement)
@@ -36,11 +42,21 @@ export class OfficeScene {
     this.camera.position.set(0, 8, 11)
     this.camera.lookAt(0, 1, 0)
 
+    this.highlight = new THREE.Mesh(
+      new THREE.RingGeometry(1.3, 1.6, 48),
+      new THREE.MeshBasicMaterial({ color: '#facc15', side: THREE.DoubleSide, transparent: true, opacity: 0.9 }),
+    )
+    this.highlight.rotation.x = -Math.PI / 2
+    this.highlight.position.y = 0.02
+    this.highlight.visible = false
+    this.scene.add(this.highlight)
+
     this.buildRoom()
     for (const agent of options.agents) this.buildDesk(agent)
 
     this.handleResize()
     window.addEventListener('resize', this.handleResize)
+    this.renderer.domElement.addEventListener('pointerdown', this.handlePointerDown)
 
     const renderLoop = () => {
       this.renderer.render(this.scene, this.camera)
@@ -56,6 +72,28 @@ export class OfficeScene {
       drawMonitor(monitor.canvas, state)
       monitor.texture.needsUpdate = true
     }
+  }
+
+  selectAgent(id: string | null): void {
+    const agent = id ? this.agentsById.get(id) : undefined
+    if (!agent) {
+      this.highlight.visible = false
+      return
+    }
+    this.highlight.position.set(agent.desk.x, 0.02, agent.desk.z)
+    this.highlight.visible = true
+  }
+
+  private handlePointerDown = (event: PointerEvent): void => {
+    const rect = this.renderer.domElement.getBoundingClientRect()
+    if (rect.width === 0 || rect.height === 0) return
+    const x = ((event.clientX - rect.left) / rect.width) * 2 - 1
+    const y = -((event.clientY - rect.top) / rect.height) * 2 + 1
+    this.raycaster.setFromCamera(new THREE.Vector2(x, y), this.camera)
+    const hits = this.raycaster.intersectObjects(this.monitors.map((m) => m.mesh), false)
+    const hit = hits[0]
+    const agentId = hit ? (hit.object.userData.agentId as string) : null
+    this.onSelectAgent?.(agentId)
   }
 
   private handleResize = (): void => {
@@ -114,6 +152,7 @@ export class OfficeScene {
   }
 
   private buildDesk(agent: Agent): void {
+    this.agentsById.set(agent.id, agent)
     const group = new THREE.Group()
     group.position.set(agent.desk.x, 0, agent.desk.z)
 
@@ -185,6 +224,7 @@ export class OfficeScene {
   dispose(): void {
     cancelAnimationFrame(this.frameId)
     window.removeEventListener('resize', this.handleResize)
+    this.renderer.domElement.removeEventListener('pointerdown', this.handlePointerDown)
     for (const monitor of this.monitors) monitor.texture.dispose()
     this.scene.traverse((object) => {
       const mesh = object as THREE.Mesh

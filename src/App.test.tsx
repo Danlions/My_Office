@@ -1,25 +1,62 @@
 // @vitest-environment jsdom
 import { cleanup, fireEvent, render, screen } from '@testing-library/react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import App from './App'
+import App, { HIDE_LIGHTS_STORAGE_KEY, HIDE_NAMES_STORAGE_KEY } from './App'
 import { AGENTS } from './data/agents'
+import { MCP_SERVERS } from './data/mcpServers'
+import { OFFICE_ROOMS } from './data/rooms'
 import { SCENARIO } from './data/scenario'
+import { LANGUAGE_STORAGE_KEY } from './i18n/translations'
 import { SimulationSource } from './simulation/SimulationSource'
 
 vi.mock('./ui/OfficeCanvas', () => ({
-  OfficeCanvas: (props: { onSelectAgent: (id: string | null) => void }) => (
-    <button onClick={() => props.onSelectAgent('orchestrator')}>pilih-monitor</button>
+  OfficeCanvas: (props: {
+    onSelectAgent: (id: string | null) => void
+    onSelectMcp?: (id: string | null) => void
+    hideLights?: boolean
+    hideNames?: boolean
+  }) => (
+    <div data-testid="mock-canvas" data-hide-lights={String(Boolean(props.hideLights))} data-hide-names={String(Boolean(props.hideNames))}>
+      <button onClick={() => props.onSelectAgent('orchestrator')}>pilih-monitor</button>
+      <button onClick={() => props.onSelectAgent('video-motion')}>pilih-video-motion</button>
+      <button onClick={() => props.onSelectMcp?.(MCP_SERVERS[2]!.id)}>pilih-mcp-error</button>
+    </div>
   ),
 }))
 
 let source: SimulationSource
+const memoryLocalStorage = (() => {
+  const store = new Map<string, string>()
+  return {
+    getItem: (key: string) => store.get(key) ?? null,
+    setItem: (key: string, value: string) => {
+      store.set(key, String(value))
+    },
+    removeItem: (key: string) => {
+      store.delete(key)
+    },
+    clear: () => {
+      store.clear()
+    },
+  }
+})()
+
 beforeEach(() => {
   vi.useFakeTimers()
+  if (typeof window.localStorage?.getItem !== 'function') {
+    Object.defineProperty(window, 'localStorage', {
+      value: memoryLocalStorage,
+      configurable: true,
+      writable: true,
+    })
+  }
+  window.localStorage.clear()
+  if (typeof window.sessionStorage?.clear === 'function') window.sessionStorage.clear()
   source = new SimulationSource(AGENTS, SCENARIO)
 })
 afterEach(() => {
   cleanup()
-  source.dispose()
+  source?.dispose()
   vi.useRealTimers()
 })
 
@@ -66,5 +103,126 @@ describe('App', () => {
     expect(screen.getByText('Menerima permintaan baru')).toBeTruthy()
     expect(screen.getByTestId('status-badge').textContent).toContain('Memuat')
     expect(screen.getByTestId('status-badge').textContent).toContain('◌')
+  })
+
+  it('panel browser terbuka di tengah dan bisa ditutup serta dibuka lagi', () => {
+    render(<App source={source} controls={source} />)
+    expect(screen.getByRole('region', { name: 'Panel browser tengah' })).toBeTruthy()
+    fireEvent.click(screen.getByRole('button', { name: 'Tutup browser' }))
+    expect(screen.queryByRole('region', { name: 'Panel browser tengah' })).toBeNull()
+    fireEvent.click(screen.getByRole('button', { name: 'Browser' }))
+    expect(screen.getByRole('region', { name: 'Panel browser tengah' })).toBeTruthy()
+  })
+
+  it('mendukung pergantian tema siang/malam dan mode wallpaper', () => {
+    render(<App source={source} controls={source} />)
+    fireEvent.click(screen.getByRole('button', { name: 'Mode Malam' }))
+    expect(document.documentElement.dataset.theme).toBe('evening')
+    expect(screen.getByRole('button', { name: 'Mode Siang' })).toBeTruthy()
+
+    fireEvent.click(screen.getByRole('button', { name: 'Mode Wallpaper' }))
+    expect(screen.queryByRole('region', { name: 'Panel browser tengah' })).toBeNull()
+    expect(screen.getByRole('button', { name: 'Keluar Wallpaper' })).toBeTruthy()
+
+    fireEvent.click(screen.getByRole('button', { name: 'Keluar Wallpaper' }))
+    expect(screen.getByRole('region', { name: 'Panel browser tengah' })).toBeTruthy()
+  })
+
+  it('pemilih kamera ruangan memuat 16 pilihan dan dapat diganti serta direset', () => {
+    render(<App source={source} controls={source} />)
+    const select = screen.getByLabelText('Pilih ruangan kamera') as HTMLSelectElement
+    expect(select.options).toHaveLength(OFFICE_ROOMS.length)
+    fireEvent.change(select, { target: { value: 'auditorium' } })
+    expect(select.value).toBe('auditorium')
+    fireEvent.click(screen.getByRole('button', { name: 'Reset Kamera' }))
+    expect(select.value).toBe('overview')
+  })
+
+  it('mendukung toggle Mode Bahasa ID / EN secara konsisten dan menyimpannya ke localStorage', () => {
+    render(<App source={source} controls={source} />)
+    expect(screen.getByText('Pusat Keamanan My_Office')).toBeTruthy()
+
+    fireEvent.click(screen.getByRole('button', { name: 'Ganti bahasa antarmuka' }))
+    expect(document.documentElement.lang).toBe('en')
+    expect(window.localStorage.getItem(LANGUAGE_STORAGE_KEY)).toBe('en')
+    expect(screen.getByText('My_Office Security Center')).toBeTruthy()
+    expect(screen.getByRole('button', { name: 'Night Mode' })).toBeTruthy()
+    expect(screen.getByRole('button', { name: 'Reset Camera' })).toBeTruthy()
+    expect(screen.getByRole('button', { name: 'Start' })).toBeTruthy()
+    expect(screen.getByRole('list', { name: 'Status legend' })).toBeTruthy()
+
+    fireEvent.click(screen.getByRole('button', { name: 'Switch interface language' }))
+    expect(document.documentElement.lang).toBe('id')
+    expect(screen.getByText('Pusat Keamanan My_Office')).toBeTruthy()
+  })
+
+  it('menyediakan kontrol suara (Mute/Unmute, Volume, dan Ambien)', () => {
+    render(<App source={source} controls={source} />)
+    const muteBtn = screen.getByRole('button', { name: 'Suara' })
+    fireEvent.click(muteBtn)
+    expect(screen.getByRole('button', { name: 'Bisu' })).toBeTruthy()
+    fireEvent.click(screen.getByRole('button', { name: 'Bisu' }))
+    expect(screen.getByRole('button', { name: 'Suara' })).toBeTruthy()
+
+    const slider = screen.getByLabelText('Volume suara efek') as HTMLInputElement
+    fireEvent.change(slider, { target: { value: '75' } })
+    expect(slider.value).toBe('75')
+
+    const ambientBtn = screen.getByRole('button', { name: 'Aktifkan atau matikan suara ambient kantor' })
+    fireEvent.click(ambientBtn)
+    expect(ambientBtn.textContent).toBe('Ambien Aktif')
+    fireEvent.click(ambientBtn)
+    expect(ambientBtn.textContent).toBe('Ambien')
+  })
+
+  it('mendukung Mode Hide Lampu dan Fitur Hide Name di toolbar serta Pengaturan dan menyimpannya ke localStorage', () => {
+    render(<App source={source} controls={source} />)
+    const canvas = screen.getByTestId('mock-canvas')
+    expect(canvas.getAttribute('data-hide-lights')).toBe('false')
+    expect(canvas.getAttribute('data-hide-names')).toBe('false')
+
+    // Buka panel Pengaturan dan aktifkan Mode Hide Lampu & Fitur Hide Name
+    fireEvent.click(screen.getByRole('button', { name: 'Pengaturan' }))
+    expect(screen.getByRole('dialog', { name: 'Panel pengaturan kantor' })).toBeTruthy()
+
+    fireEvent.click(screen.getByRole('switch', { name: 'Mode Hide Lampu' }))
+    expect(canvas.getAttribute('data-hide-lights')).toBe('true')
+    expect(window.localStorage.getItem(HIDE_LIGHTS_STORAGE_KEY)).toBe('1')
+
+    fireEvent.click(screen.getByRole('switch', { name: 'Fitur Hide Name' }))
+    expect(canvas.getAttribute('data-hide-names')).toBe('true')
+    expect(window.localStorage.getItem(HIDE_NAMES_STORAGE_KEY)).toBe('1')
+
+    // Escape menutup Pengaturan
+    fireEvent.keyDown(window, { key: 'Escape' })
+    expect(screen.queryByRole('dialog', { name: 'Panel pengaturan kantor' })).toBeNull()
+  })
+
+  it('klik rak server MCP membuka inspektor MCP dan memungkinkan restart node error menjadi bagus', () => {
+    render(<App source={source} controls={source} />)
+    fireEvent.click(screen.getByRole('button', { name: 'pilih-mcp-error' }))
+
+    const errorMcp = MCP_SERVERS[2]!
+    expect(screen.getByRole('dialog', { name: `Inspektor Server ${errorMcp.name}` })).toBeTruthy()
+    expect(screen.getByTestId('mcp-status-badge').textContent).toContain('Error')
+
+    fireEvent.click(screen.getByRole('button', { name: 'Restart & Pulihkan MCP' }))
+    expect(screen.getByTestId('mcp-status-badge').textContent).toContain('Bagus')
+  })
+
+  it('berpindah antar agen mereset state panel lipat AgentPopup secara bersih', () => {
+    render(<App source={source} controls={source} />)
+    fireEvent.click(screen.getByRole('button', { name: 'pilih-monitor' }))
+    const orchSkillsBtn = screen.getByRole('button', { name: /Skill Agen/i })
+    expect(orchSkillsBtn.getAttribute('aria-expanded')).toBe('true')
+
+    // Lipat bagian Skill Agen pada Orchestrator
+    fireEvent.click(orchSkillsBtn)
+    expect(orchSkillsBtn.getAttribute('aria-expanded')).toBe('false')
+
+    // Berpindah ke Motion & Kinetic Artist harus membuka Skill Agen kembali dari awal
+    fireEvent.click(screen.getByRole('button', { name: 'pilih-video-motion' }))
+    const vmSkillsBtn = screen.getByRole('button', { name: /Skill Agen \(6\)/i })
+    expect(vmSkillsBtn.getAttribute('aria-expanded')).toBe('true')
   })
 })

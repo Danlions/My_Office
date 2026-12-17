@@ -1,25 +1,23 @@
-import type { OfficeSnapshot, SimulationControls, SimulationPhase } from '../domain/types'
+import { soundEngine } from '../audio/soundEngine'
+import type { OfficeSnapshot, SimulationControls } from '../domain/types'
+import { useLanguage } from '../i18n/LanguageContext'
+import { localizeStepTitle } from '../i18n/translations'
 
 interface SimulationBarProps {
   snapshot: OfficeSnapshot
   controls: SimulationControls
 }
 
-const PHASE_LABEL: Record<SimulationPhase, string> = {
-  idle: 'Siap',
-  running: 'Berjalan',
-  paused: 'Dijeda',
-  waiting_approval: 'Menunggu approval',
-  finished: 'Selesai',
-}
-
 export function SimulationBar({ snapshot, controls }: SimulationBarProps) {
+  const { locale, t } = useLanguage()
   const phase = snapshot.phase
-  const stepText = snapshot.stepTitle ?? (phase === 'finished' ? 'Selesai' : 'Siap dijalankan')
-  const phaseText = phase ? PHASE_LABEL[phase] : 'Siap'
+  const localizedTitle = localizeStepTitle(snapshot.stepTitle, locale)
+  const stepText =
+    localizedTitle ?? (phase === 'finished' ? t.simFinishedDefault : t.simReadyDefault)
+  const phaseText = phase ? t.simPhases[phase] : t.simPhases.idle
 
   return (
-    <section className="simulation-bar" aria-label="Kontrol simulasi">
+    <section className="simulation-bar" aria-label={t.simControlAria}>
       <div className="simulation-bar__info">
         <span className={`simulation-bar__phase simulation-bar__phase--${phase ?? 'idle'}`}>
           {phaseText}
@@ -28,32 +26,70 @@ export function SimulationBar({ snapshot, controls }: SimulationBarProps) {
       </div>
       <div className="simulation-bar__actions">
         {phase === 'running' && (
-          <button type="button" className="sim-btn sim-btn--primary" onClick={() => controls.pause()}>
-            Jeda
+          <button
+            type="button"
+            className="sim-btn sim-btn--primary"
+            onMouseEnter={() => soundEngine.playHover()}
+            onClick={() => {
+              soundEngine.playClick()
+              controls.pause()
+            }}
+          >
+            {t.simPause}
           </button>
         )}
         {phase === 'paused' && (
-          <button type="button" className="sim-btn sim-btn--primary" onClick={() => controls.play()}>
-            Lanjut
+          <button
+            type="button"
+            className="sim-btn sim-btn--primary"
+            onMouseEnter={() => soundEngine.playHover()}
+            onClick={() => {
+              soundEngine.playClick()
+              controls.play()
+            }}
+          >
+            {t.simResume}
           </button>
         )}
         {(phase === 'idle' || phase === 'finished' || phase === null) && (
-          <button type="button" className="sim-btn sim-btn--primary" onClick={() => controls.play()}>
-            Mulai
+          <button
+            type="button"
+            className="sim-btn sim-btn--primary"
+            onMouseEnter={() => soundEngine.playHover()}
+            onClick={() => {
+              soundEngine.playClick()
+              controls.play()
+            }}
+          >
+            {t.simPlay}
           </button>
         )}
         {phase === 'waiting_approval' && (
-          <button type="button" className="sim-btn sim-btn--approve" onClick={() => controls.approve()}>
-            Setujui
+          <button
+            type="button"
+            className="sim-btn sim-btn--approve"
+            onMouseEnter={() => soundEngine.playHover()}
+            onClick={() => {
+              soundEngine.playSelect()
+              controls.approve()
+            }}
+          >
+            {t.simApprove}
           </button>
         )}
         <button
           type="button"
           className="sim-btn"
-          onClick={() => controls.reset()}
+          onMouseEnter={() => {
+            if (phase !== 'idle') soundEngine.playHover()
+          }}
+          onClick={() => {
+            soundEngine.playClick()
+            controls.reset()
+          }}
           disabled={phase === 'idle'}
         >
-          Reset
+          {t.simReset}
         </button>
       </div>
     </section>

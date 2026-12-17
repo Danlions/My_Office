@@ -2,6 +2,7 @@
 import { cleanup, fireEvent, render, screen } from '@testing-library/react'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { AGENTS } from '../data/agents'
+import { LanguageProvider, useLanguage } from '../i18n/LanguageContext'
 import { AgentPopup } from './AgentPopup'
 
 afterEach(cleanup)
@@ -21,8 +22,79 @@ describe('AgentPopup', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Tutup' }))
     expect(onClose).toHaveBeenCalledTimes(1)
   })
+
   it('menyorot node aktif di mesh', () => {
     const { container } = render(<AgentPopup agent={agent} state={{ status: 'working', activeNodeIds: ['pr-prd'] }} onClose={() => {}} />)
     expect(container.querySelector('[data-node-id="pr-prd"]')?.getAttribute('data-active')).toBe('true')
+  })
+
+  it('menyediakan Detail Info dan Detail Node dengan tanda segitiga ▾/▸ yang dapat dilipat', () => {
+    render(<AgentPopup agent={agent} state={{ status: 'working', activeNodeIds: ['pr-prd'], note: 'Menyusun PRD...' }} onClose={() => {}} />)
+    const detailBtn = screen.getByRole('button', { name: /Detail Info/i })
+    expect(detailBtn.getAttribute('aria-expanded')).toBe('true')
+    expect(detailBtn.textContent).toContain('▾')
+
+    fireEvent.click(detailBtn)
+    expect(detailBtn.getAttribute('aria-expanded')).toBe('false')
+    expect(detailBtn.textContent).toContain('▸')
+    expect(screen.queryByText('Menyusun PRD...')).toBeNull()
+
+    const nodeDetailsBtn = screen.getByRole('button', { name: /Detail Node/i })
+    expect(nodeDetailsBtn.getAttribute('aria-expanded')).toBe('false')
+    expect(nodeDetailsBtn.textContent).toContain('▸')
+    fireEvent.click(nodeDetailsBtn)
+    expect(nodeDetailsBtn.getAttribute('aria-expanded')).toBe('true')
+    expect(nodeDetailsBtn.textContent).toContain('▾')
+  })
+
+  it('menampilkan daftar skill agen dan file spesifikasi yang dapat dilipat dengan segitiga ▾/▸', () => {
+    const videoMotion = AGENTS.find((a) => a.id === 'video-motion')!
+    render(<AgentPopup agent={videoMotion} state={{ status: 'ready', activeNodeIds: [] }} onClose={() => {}} />)
+
+    expect(screen.getByText('agents/video-motion.md')).toBeTruthy()
+    const skillsList = screen.getByTestId('agent-skills-list')
+    expect(skillsList.querySelectorAll('[data-skill-id]').length).toBe(videoMotion.skills!.length)
+    expect(screen.getByText('hyperframes')).toBeTruthy()
+    expect(screen.getByText('remotion-video-creation')).toBeTruthy()
+
+    const skillsBtn = screen.getByRole('button', { name: /Skill Agen/i })
+    expect(skillsBtn.getAttribute('aria-expanded')).toBe('true')
+    expect(skillsBtn.textContent).toContain('▾')
+
+    fireEvent.click(skillsBtn)
+    expect(skillsBtn.getAttribute('aria-expanded')).toBe('false')
+    expect(skillsBtn.textContent).toContain('▸')
+    expect(screen.queryByTestId('agent-skills-list')).toBeNull()
+  })
+
+  it('tidak merender bagian Skill Agen bila daftar skill kosong dan melokalkan skill saat locale EN', () => {
+    const noSkillsAgent = { ...agent, skills: [] }
+    const { unmount } = render(
+      <AgentPopup agent={noSkillsAgent} state={{ status: 'ready', activeNodeIds: [] }} onClose={() => {}} />,
+    )
+    expect(screen.queryByRole('button', { name: /Skill Agen/i })).toBeNull()
+    unmount()
+
+    const secAuditor = AGENTS.find((a) => a.id === 'sec-auditor')!
+    function ToggleToEnHarness() {
+      const { toggleLocale } = useLanguage()
+      return (
+        <>
+          <button type="button" onClick={toggleLocale}>
+            switch-en
+          </button>
+          <AgentPopup agent={secAuditor} state={{ status: 'ready', activeNodeIds: [] }} onClose={() => {}} />
+        </>
+      )
+    }
+
+    render(
+      <LanguageProvider>
+        <ToggleToEnHarness />
+      </LanguageProvider>,
+    )
+    fireEvent.click(screen.getByRole('button', { name: 'switch-en' }))
+    expect(screen.getByRole('button', { name: /Agent Skills \(4\)/i })).toBeTruthy()
+    expect(screen.getByText(/Audits input handling, XSS\/SSRF defenses/i)).toBeTruthy()
   })
 })

@@ -1,12 +1,22 @@
 import type { Agent, ScenarioStep } from './types'
 
+const SPEC_FILE_RE = /^agents\/[a-z0-9-]+\.md$/
+
 export function validateAgents(agents: Agent[]): string[] {
   const errors: string[] = []
   const agentIds = new Set<string>()
+  const globalSkillOwners = new Map<string, string>()
 
   for (const agent of agents) {
     if (agentIds.has(agent.id)) errors.push(`id agen ganda: ${agent.id}`)
     agentIds.add(agent.id)
+
+    if (agent.specFile !== undefined) {
+      const spec = agent.specFile.trim()
+      if (!spec || !SPEC_FILE_RE.test(spec)) {
+        errors.push(`agen ${agent.id}: specFile tidak valid: ${agent.specFile}`)
+      }
+    }
 
     if (agent.graph.nodes.length === 0) {
       errors.push(`agen ${agent.id}: graf kosong`)
@@ -21,6 +31,31 @@ export function validateAgents(agents: Agent[]): string[] {
     for (const edge of agent.graph.edges) {
       if (!nodeIds.has(edge.from) || !nodeIds.has(edge.to)) {
         errors.push(`agen ${agent.id}: edge ${edge.from}→${edge.to} menunjuk node tak dikenal`)
+      }
+    }
+
+    if (agent.skills) {
+      const skillIds = new Set<string>()
+      for (const skill of agent.skills) {
+        const sid = skill.id.trim()
+        if (!sid) {
+          errors.push(`agen ${agent.id}: id skill kosong`)
+          continue
+        }
+        if (skillIds.has(sid)) {
+          errors.push(`agen ${agent.id}: id skill ganda: ${sid}`)
+        } else {
+          const existingOwner = globalSkillOwners.get(sid)
+          if (existingOwner && existingOwner !== agent.id) {
+            errors.push(`agen ${agent.id}: skill ${sid} tumpang tindih dengan agen ${existingOwner}`)
+          } else {
+            globalSkillOwners.set(sid, agent.id)
+          }
+        }
+        skillIds.add(sid)
+        if (!skill.name.trim() || !skill.source.trim() || !skill.summary.trim()) {
+          errors.push(`agen ${agent.id}: metadata skill tidak lengkap: ${sid}`)
+        }
       }
     }
   }

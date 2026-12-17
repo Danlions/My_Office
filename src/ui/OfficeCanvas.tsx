@@ -1,19 +1,57 @@
 import { useEffect, useRef } from 'react'
-import type { Agent, AgentState } from '../domain/types'
-import { OfficeScene } from '../office3d/OfficeScene'
+import { soundEngine } from '../audio/soundEngine'
+import type { RoomId } from '../data/rooms'
+import { getLocalizedStatusDisplay } from '../domain/statusPresentation'
+import type { Agent, AgentState, McpHealthStatus } from '../domain/types'
+import { useLanguage } from '../i18n/LanguageContext'
+import { localizeAgent } from '../i18n/translations'
+import { OfficeScene, type OfficeTheme } from '../office3d/OfficeScene'
+
+export interface OfficeSceneApi {
+  resetView: () => void
+  flyToRoom: (roomId: RoomId) => void
+  getRenderStats: () => { drawCalls: number; triangles: number }
+}
 
 interface OfficeCanvasProps {
   agents: Agent[]
   states: Record<string, AgentState>
   selectedAgentId: string | null
   onSelectAgent: (id: string | null) => void
+  mcpStatuses?: Record<string, McpHealthStatus>
+  selectedMcpId?: string | null
+  onSelectMcp?: (id: string | null) => void
+  theme?: OfficeTheme
+  wallpaperMode?: boolean
+  hideLights?: boolean
+  hideNames?: boolean
+  onReadyApi?: (api: OfficeSceneApi | null) => void
 }
 
-export function OfficeCanvas({ agents, states, selectedAgentId, onSelectAgent }: OfficeCanvasProps) {
+export function OfficeCanvas({
+  agents,
+  states,
+  selectedAgentId,
+  onSelectAgent,
+  mcpStatuses,
+  selectedMcpId = null,
+  onSelectMcp,
+  theme = 'day',
+  wallpaperMode = false,
+  hideLights = false,
+  hideNames = false,
+  onReadyApi,
+}: OfficeCanvasProps) {
+  const { locale, t } = useLanguage()
   const containerRef = useRef<HTMLDivElement | null>(null)
   const sceneRef = useRef<OfficeScene | null>(null)
+  const labelRefs = useRef(new Map<string, HTMLButtonElement>())
   const onSelectRef = useRef(onSelectAgent)
+  const onSelectMcpRef = useRef(onSelectMcp)
+  const onReadyRef = useRef(onReadyApi)
   onSelectRef.current = onSelectAgent
+  onSelectMcpRef.current = onSelectMcp
+  onReadyRef.current = onReadyApi
 
   useEffect(() => {
     const container = containerRef.current
@@ -21,15 +59,55 @@ export function OfficeCanvas({ agents, states, selectedAgentId, onSelectAgent }:
     const scene = new OfficeScene({
       container,
       agents,
-      onSelectAgent: (id) => onSelectRef.current(id),
+      theme,
+      locale,
+      wallpaperMode,
+      hideLights,
+      hideNames,
+      mcpStatuses,
+      onSelectAgent: (id) => {
+        if (id) soundEngine.playSelect()
+        onSelectRef.current(id)
+      },
+      onHoverAgent: (id) => {
+        if (id) soundEngine.playHover()
+      },
+      onSelectMcp: (id) => {
+        if (id) soundEngine.playSelect()
+        onSelectMcpRef.current?.(id)
+      },
+      onHoverMcp: (id) => {
+        if (id) soundEngine.playHover()
+      },
+      onProjectLabel: (agentId, pos) => {
+        const el = labelRefs.current.get(agentId)
+        if (!el) return
+        if (!pos.visible) {
+          el.style.opacity = '0'
+          el.style.pointerEvents = 'none'
+          return
+        }
+        el.style.opacity = '1'
+        el.style.pointerEvents = 'auto'
+        el.style.transform = `translate(${pos.x.toFixed(1)}px, ${pos.y.toFixed(1)}px) translate(-50%, -100%)`
+      },
     })
     sceneRef.current = scene
     scene.update(states)
     scene.selectAgent(selectedAgentId)
+    scene.selectMcp(selectedMcpId)
+    onReadyRef.current?.({
+      resetView: () => scene.resetView(),
+      flyToRoom: (roomId) => scene.flyToRoom(roomId),
+      getRenderStats: () => scene.getRenderStats(),
+    })
+
     return () => {
+      onReadyRef.current?.(null)
       sceneRef.current = null
       scene.dispose()
     }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [agents])
 
   useEffect(() => {
@@ -40,5 +118,74 @@ export function OfficeCanvas({ agents, states, selectedAgentId, onSelectAgent }:
     sceneRef.current?.selectAgent(selectedAgentId)
   }, [selectedAgentId])
 
-  return <div ref={containerRef} className="office-canvas" />
+  useEffect(() => {
+    sceneRef.current?.selectMcp(selectedMcpId)
+  }, [selectedMcpId])
+
+  useEffect(() => {
+    if (mcpStatuses) {
+      sceneRef.current?.updateMcpStatuses(mcpStatuses)
+    }
+  }, [mcpStatuses])
+
+  useEffect(() => {
+    sceneRef.current?.setTheme(theme)
+  }, [theme])
+
+  useEffect(() => {
+    sceneRef.current?.setLocale(locale)
+  }, [locale])
+
+  useEffect(() => {
+    sceneRef.current?.setWallpaperMode(wallpaperMode)
+  }, [wallpaperMode])
+
+  useEffect(() => {
+    sceneRef.current?.setHideLights(hideLights)
+  }, [hideLights])
+
+  useEffect(() => {
+    sceneRef.current?.setHideNames(hideNames)
+  }, [hideNames])
+
+  return (
+    <div className="office-stage">
+      <div ref={containerRef} className="office-canvas" />
+      {!wallpaperMode && !hideNames && (
+        <div className="office-labels" aria-label={t.labels3dAria}>
+          {agents.map((agent) => {
+            const localized = localizeAgent(agent, locale)
+            const state = states[agent.id]
+            const display = getLocalizedStatusDisplay(state?.status ?? 'off', locale)
+            const selected = selectedAgentId === agent.id
+            return (
+              <button
+                key={agent.id}
+                ref={(el) => {
+                  if (el) labelRefs.current.set(agent.id, el)
+                  else labelRefs.current.delete(agent.id)
+                }}
+                type="button"
+                className={`agent-tag ${selected ? 'agent-tag--selected' : ''}`}
+                onMouseEnter={() => soundEngine.playHover()}
+                onClick={() => {
+                  soundEngine.playSelect()
+                  onSelectAgent(agent.id)
+                }}
+                aria-label={t.selectAgentAria(localized.name, display.label)}
+              >
+                <span
+                  className="agent-tag__dot"
+                  style={{ background: display.color }}
+                  aria-hidden="true"
+                />
+                <span className="agent-tag__name">{localized.name}</span>
+                <span className="agent-tag__status">{display.label}</span>
+              </button>
+            )
+          })}
+        </div>
+      )}
+    </div>
+  )
 }

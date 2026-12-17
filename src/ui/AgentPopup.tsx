@@ -1,5 +1,11 @@
-import { getStatusDisplay } from '../domain/statusPresentation'
+import { useEffect, useState } from 'react'
+import { soundEngine } from '../audio/soundEngine'
+import { getLocalizedStatusDisplay } from '../domain/statusPresentation'
 import type { Agent, AgentState, NodeKind } from '../domain/types'
+import { useLanguage } from '../i18n/LanguageContext'
+import { localizeAgent, localizeAgentNote } from '../i18n/translations'
+import { sanitizeDisplayText } from '../security/sanitize'
+import { securityMonitor } from '../security/securityMonitor'
 import { WorkflowMesh } from './WorkflowMesh'
 
 interface AgentPopupProps {
@@ -8,25 +14,57 @@ interface AgentPopupProps {
   onClose: () => void
 }
 
-const KIND_LEGEND: { kind: NodeKind; label: string }[] = [
-  { kind: 'software', label: 'Software' },
-  { kind: 'process', label: 'Proses' },
-  { kind: 'artifact', label: 'Artefak' },
-  { kind: 'handoff', label: 'Serah terima' },
-]
+const KIND_ORDER: NodeKind[] = ['software', 'process', 'artifact', 'handoff']
 
 export function AgentPopup({ agent, state, onClose }: AgentPopupProps) {
-  const display = getStatusDisplay(state.status)
+  const { locale, t } = useLanguage()
+  const localizedAgent = localizeAgent(agent, locale)
+  const display = getLocalizedStatusDisplay(state.status, locale)
+  const rawNote = localizeAgentNote(state.note, locale)
+  const sanitizedNote = rawNote ? sanitizeDisplayText(rawNote) : null
+
+  const [detailInfoOpen, setDetailInfoOpen] = useState(true)
+  const [skillsOpen, setSkillsOpen] = useState(true)
+  const [meshOpen, setMeshOpen] = useState(true)
+  const [nodeListOpen, setNodeListOpen] = useState(false)
+  const skills = localizedAgent.skills ?? []
+
+  useEffect(() => {
+    if (sanitizedNote && sanitizedNote.redactedCount > 0) {
+      securityMonitor.recordEvent(
+        'warn',
+        'redaction',
+        `Menyensor ${sanitizedNote.redactedCount} pola rahasia pada catatan agen ${localizedAgent.name}.`,
+        sanitizedNote.redactedCount,
+      )
+    }
+  }, [localizedAgent.name, sanitizedNote?.redactedCount, state.note])
 
   return (
-    <aside role="dialog" aria-label={`Detail ${agent.name}`} className="agent-popup">
+    <aside role="dialog" aria-label={t.popupAria(localizedAgent.name)} className="agent-popup">
       <header className="agent-popup__header">
         <div>
-          <h2 className="agent-popup__name">{agent.name}</h2>
-          <p className="agent-popup__role">{agent.role}</p>
+          {localizedAgent.teamName && (
+            <span className="agent-popup__team">
+              {/^(tim|team)\b/i.test(localizedAgent.teamName)
+                ? localizedAgent.teamName
+                : `${t.teamBadgePrefix}: ${localizedAgent.teamName}`}
+            </span>
+          )}
+          <h2 className="agent-popup__name">{localizedAgent.name}</h2>
+          <p className="agent-popup__role">{localizedAgent.role}</p>
         </div>
-        <button type="button" className="agent-popup__close" onClick={onClose} aria-label="Tutup">
-          Tutup
+        <button
+          type="button"
+          className="agent-popup__close"
+          onMouseEnter={() => soundEngine.playHover()}
+          onClick={() => {
+            soundEngine.playClick()
+            onClose()
+          }}
+          aria-label={t.popupClose}
+        >
+          {t.popupClose}
         </button>
       </header>
 
@@ -38,23 +76,149 @@ export function AgentPopup({ agent, state, onClose }: AgentPopupProps) {
         {display.symbol} {display.label}
       </span>
 
-      <p className="agent-popup__summary">{agent.summary}</p>
+      {/* Collapsible Detail Info section with triangle marker (▸ / ▾) */}
+      <section className="detail-disclosure">
+        <button
+          type="button"
+          className="detail-disclosure__trigger"
+          aria-expanded={detailInfoOpen}
+          onMouseEnter={() => soundEngine.playHover()}
+          onClick={() => {
+            soundEngine.playClick()
+            setDetailInfoOpen((prev) => !prev)
+          }}
+        >
+          <span className="triangle-marker" aria-hidden="true">
+            {detailInfoOpen ? '▾' : '▸'}
+          </span>
+          <span>{t.detailInfoHeading}</span>
+        </button>
 
-      {state.note ? <p className="agent-popup__note">{state.note}</p> : null}
+        {detailInfoOpen && (
+          <div className="detail-disclosure__body">
+            <p className="agent-popup__summary">{localizedAgent.summary}</p>
+            {localizedAgent.specFile && (
+              <p className="agent-popup__spec">
+                <span>{t.specFileLabel}:</span> <code>{localizedAgent.specFile}</code>
+              </p>
+            )}
+            {sanitizedNote ? <p className="agent-popup__note">{sanitizedNote.text}</p> : null}
+          </div>
+        )}
+      </section>
 
-      <section className="agent-popup__mesh" aria-label="Mesh alur kerja">
+      {/* Collapsible Agent Skills section with triangle marker (▸ / ▾) */}
+      {skills.length > 0 && (
+        <section className="detail-disclosure" aria-label={t.detailSkillsHeading(skills.length)}>
+          <button
+            type="button"
+            className="detail-disclosure__trigger"
+            aria-expanded={skillsOpen}
+            onMouseEnter={() => soundEngine.playHover()}
+            onClick={() => {
+              soundEngine.playClick()
+              setSkillsOpen((prev) => !prev)
+            }}
+          >
+            <span className="triangle-marker" aria-hidden="true">
+              {skillsOpen ? '▾' : '▸'}
+            </span>
+            <span>{t.detailSkillsHeading(skills.length)}</span>
+          </button>
+
+          {skillsOpen && (
+            <ul className="agent-skill-list" data-testid="agent-skills-list">
+              {skills.map((skill) => (
+                <li key={skill.id} className="agent-skill-item" data-skill-id={skill.id}>
+                  <div className="agent-skill-item__head">
+                    <strong className="agent-skill-item__name">{skill.name}</strong>
+                    <span className="agent-skill-item__badges">
+                      <code className="agent-skill-item__id">{skill.id}</code>
+                      <span className="agent-skill-item__source">{skill.source}</span>
+                    </span>
+                  </div>
+                  <p className="agent-skill-item__desc">{skill.summary}</p>
+                </li>
+              ))}
+            </ul>
+          )}
+        </section>
+      )}
+
+      {/* Collapsible Workflow Mesh section with triangle marker */}
+      <section className="agent-popup__mesh" aria-label={t.popupMeshAria}>
         <div className="agent-popup__mesh-head">
-          <h3>Mesh alur kerja</h3>
-          <ul className="mesh-kind-legend" aria-label="Legenda jenis node">
-            {KIND_LEGEND.map((item) => (
-              <li key={item.kind} className={`mesh-kind mesh-kind--${item.kind}`}>
-                <span className="mesh-kind__dot" aria-hidden="true" />
-                {item.label}
-              </li>
-            ))}
-          </ul>
+          <button
+            type="button"
+            className="detail-disclosure__trigger detail-disclosure__trigger--compact"
+            aria-expanded={meshOpen}
+            onMouseEnter={() => soundEngine.playHover()}
+            onClick={() => {
+              soundEngine.playClick()
+              setMeshOpen((prev) => !prev)
+            }}
+          >
+            <span className="triangle-marker" aria-hidden="true">
+              {meshOpen ? '▾' : '▸'}
+            </span>
+            <span>{t.popupMeshHeading}</span>
+          </button>
+          {meshOpen && (
+            <ul className="mesh-kind-legend" aria-label={t.popupKindLegendAria}>
+              {KIND_ORDER.map((kind) => (
+                <li key={kind} className={`mesh-kind mesh-kind--${kind}`}>
+                  <span className="mesh-kind__dot" aria-hidden="true" />
+                  {t.nodeKinds[kind]}
+                </li>
+              ))}
+            </ul>
+          )}
         </div>
-        <WorkflowMesh graph={agent.graph} activeNodeIds={state.activeNodeIds} />
+        {meshOpen && (
+          <WorkflowMesh graph={localizedAgent.graph} activeNodeIds={state.activeNodeIds} />
+        )}
+      </section>
+
+      {/* Collapsible Node Details breakdown with triangle marker */}
+      <section className="detail-disclosure detail-disclosure--spaced">
+        <button
+          type="button"
+          className="detail-disclosure__trigger"
+          aria-expanded={nodeListOpen}
+          onMouseEnter={() => soundEngine.playHover()}
+          onClick={() => {
+            soundEngine.playClick()
+            setNodeListOpen((prev) => !prev)
+          }}
+        >
+          <span className="triangle-marker" aria-hidden="true">
+            {nodeListOpen ? '▾' : '▸'}
+          </span>
+          <span>{t.detailNodesHeading(localizedAgent.graph.nodes.length)}</span>
+        </button>
+
+        {nodeListOpen && (
+          <ul className="node-detail-list">
+            {localizedAgent.graph.nodes.map((node) => {
+              const active = state.activeNodeIds.includes(node.id)
+              return (
+                <li
+                  key={node.id}
+                  className={`node-detail-item ${active ? 'node-detail-item--active' : ''}`}
+                >
+                  <div className="node-detail-item__head">
+                    <strong>{node.label}</strong>
+                    <span className={`mesh-kind mesh-kind--${node.kind}`}>
+                      <span className="mesh-kind__dot" aria-hidden="true" />
+                      {t.nodeKinds[node.kind]}
+                    </span>
+                  </div>
+                  <p className="node-detail-item__desc">{node.detail}</p>
+                </li>
+              )
+            })}
+          </ul>
+        )}
       </section>
     </aside>
   )

@@ -1,5 +1,6 @@
 import { layoutGraph } from '../domain/graphLayout'
 import type { WorkflowGraph } from '../domain/types'
+import { useLanguage } from '../i18n/LanguageContext'
 
 interface WorkflowMeshProps {
   graph: WorkflowGraph
@@ -24,6 +25,7 @@ function trimToRects(x1: number, y1: number, x2: number, y2: number) {
 }
 
 export function WorkflowMesh({ graph, activeNodeIds }: WorkflowMeshProps) {
+  const { t } = useLanguage()
   const layout = layoutGraph(graph, { columnWidth: 240, rowHeight: 76 })
   const active = new Set(activeNodeIds)
 
@@ -32,7 +34,7 @@ export function WorkflowMesh({ graph, activeNodeIds }: WorkflowMeshProps) {
       className="workflow-mesh"
       viewBox={`0 0 ${layout.width} ${layout.height}`}
       role="img"
-      aria-label="Mesh alur kerja agen"
+      aria-label={t.popupMeshAria}
       preserveAspectRatio="xMidYMid meet"
     >
       <defs>

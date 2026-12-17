@@ -26,6 +26,13 @@ export interface DeskPosition {
   z: number
 }
 
+export interface AgentSkill {
+  id: string
+  name: string
+  source: string
+  summary: string
+}
+
 export interface Agent {
   id: string
   name: string
@@ -33,6 +40,34 @@ export interface Agent {
   summary: string
   desk: DeskPosition
   graph: WorkflowGraph
+  teamId?: string
+  teamName?: string
+  roomId?: string
+  specFile?: string
+  skills?: AgentSkill[]
+}
+
+export type McpHealthStatus = 'healthy' | 'error'
+
+export interface McpServerNode {
+  id: string
+  name: string
+  category: string
+  endpoint: string
+  initialStatus: McpHealthStatus
+  latencyMs: number | null
+  healthyLatencyMs?: number
+  errorLatencyMs?: number | null
+  uptime: string
+  healthyUptime?: string
+  errorUptime?: string
+  summary: string
+  errorCode?: string
+  diagnostic: string
+  healthyDiagnostic?: string
+  errorDiagnostic?: string
+  position: DeskPosition
+  rotationY: number
 }
 
 export type SimulationPhase = 'idle' | 'running' | 'paused' | 'waiting_approval' | 'finished'

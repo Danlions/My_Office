@@ -26,6 +26,43 @@ describe('validateAgents', () => {
     const a = makeAgent('a'); a.graph.edges.push({ from: 'n1', to: 'hilang' })
     expect(validateAgents([a])).toEqual(['agen a: edge n1→hilang menunjuk node tak dikenal'])
   })
+  it('memvalidasi daftar skill agen bila disediakan', () => {
+    const ok = makeAgent('a')
+    ok.skills = [{ id: 'git-workflow', name: 'Git Workflow', source: 'skills', summary: 'Alur Git bersih' }]
+    expect(validateAgents([ok])).toEqual([])
+
+    const dup = makeAgent('b')
+    dup.skills = [
+      { id: 'git-workflow', name: 'Git Workflow', source: 'skills', summary: 'Satu' },
+      { id: 'git-workflow', name: 'Git Workflow', source: 'skills', summary: 'Dua' },
+    ]
+    expect(validateAgents([dup])).toEqual(['agen b: id skill ganda: git-workflow'])
+
+    const incomplete = makeAgent('c')
+    incomplete.skills = [{ id: 'empty-meta', name: '', source: 'skills', summary: 'Ada' }]
+    expect(validateAgents([incomplete])).toEqual(['agen c: metadata skill tidak lengkap: empty-meta'])
+
+    const sharedA = makeAgent('alpha')
+    sharedA.skills = [{ id: 'git-workflow', name: 'Git Workflow', source: 'skills', summary: 'Alur Git' }]
+    const sharedB = makeAgent('beta')
+    sharedB.skills = [{ id: 'git-workflow', name: 'Git Workflow', source: 'skills', summary: 'Duplikat lintas agen' }]
+    expect(validateAgents([sharedA, sharedB])).toEqual([
+      'agen beta: skill git-workflow tumpang tindih dengan agen alpha',
+    ])
+  })
+  it('menolak specFile kosong atau jalur tidak aman bila disediakan', () => {
+    const valid = makeAgent('a')
+    valid.specFile = 'agents/a.md'
+    expect(validateAgents([valid])).toEqual([])
+
+    const traversal = makeAgent('b')
+    traversal.specFile = '../secrets.md'
+    expect(validateAgents([traversal])).toEqual(['agen b: specFile tidak valid: ../secrets.md'])
+
+    const blank = makeAgent('c')
+    blank.specFile = '   '
+    expect(validateAgents([blank])).toEqual(['agen c: specFile tidak valid:    '])
+  })
 })
 
 describe('validateScenario', () => {

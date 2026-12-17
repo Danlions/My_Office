@@ -99,8 +99,7 @@ export const MEETING_NAV = {
 
 /**
  * 20 executive conference chairs around the Grand Meeting Table (-15.8, -9.6, size 10.4m x 1.5m).
- * Ordered east-to-west (closest to doorway first) with 1.00m center-to-center spacing so all 20
- * offline agents sit neatly with zero overlap and depart smoothly.
+ * Easily accommodates all 13 offline agents of Tim Agent Iky with 1.00m spacing.
  */
 const MEETING_COL_XS = [
   -11.3, -12.3, -13.3, -14.3, -15.3, -16.3, -17.3, -18.3, -19.3, -20.3,
@@ -159,10 +158,10 @@ function makeSouthRoute(
   }
 }
 
-/** Exact routing & workstation layout for all 20 agents across Orchestrator + 9 multi-agent teams */
+/** Exact routing & workstation layout for all 13 agents of Tim Agent Iky */
 export const AGENT_ROOM_ROUTES: Record<string, AgentRoomRouteSpec> = {
-  // Executive Command Suite (-8.0..-1.0, -14.0..-5.2)
-  orchestrator: {
+  // 00. Orchestrator — Executive Command Suite (-8.0..-1.0, -14.0..-5.2)
+  '00-orchestrator': {
     roomId: 'orchestrator-suite',
     roomBounds: { id: 'orchestrator-suite', minX: -8.0, maxX: -1.0, minZ: -14.0, maxZ: -5.2 },
     desk: { x: -5.0, z: -10.2 },
@@ -177,42 +176,35 @@ export const AGENT_ROOM_ROUTES: Record<string, AgentRoomRouteSpec> = {
     band: 'north',
   },
 
-  // 1. Tim VideoProducer (3 agents) — West Middle (-22.0..-14.0)
-  'video-editor': makeMiddleRoute('team-video', -22.0, -14.0, -20.2, -14.85, -14.85),
-  'video-colorist': makeMiddleRoute('team-video', -22.0, -14.0, -18.3, -14.85, -14.85),
-  'video-motion': makeMiddleRoute('team-video', -22.0, -14.0, -16.4, -14.85, -14.85),
+  // Studio Video & Konten (-22.0..-14.0): 06-video-motion & 07-konten-edukasi-motivasi
+  '06-video-motion': makeMiddleRoute('room-video', -22.0, -14.0, -19.6, -14.85, -14.85),
+  '07-konten-edukasi-motivasi': makeMiddleRoute('room-video', -22.0, -14.0, -17.0, -14.85, -14.85),
 
-  // 2. Tim Script & Technical Writer (2 agents) — Middle West-Center (-14.0..-7.8)
-  'script-trend': makeMiddleRoute('team-script', -14.0, -7.8, -12.35, -8.7, -8.7),
-  'script-writer': makeMiddleRoute('team-script', -14.0, -7.8, -10.35, -8.7, -8.7),
+  // Studio Desain & 3D (-14.0..-7.8): 03-ui-ux & 05-3d-animasi
+  '03-ui-ux': makeMiddleRoute('room-3d-uiux', -14.0, -7.8, -12.35, -8.7, -8.7),
+  '05-3d-animasi': makeMiddleRoute('room-3d-uiux', -14.0, -7.8, -10.35, -8.7, -8.7),
 
-  // 3. Team Design (2 agents) — Middle Center-West (-7.8..-1.6)
-  'design-3d': makeMiddleRoute('team-design', -7.8, -1.6, -6.15, -2.5, -2.5),
-  'design-visual': makeMiddleRoute('team-design', -7.8, -1.6, -4.15, -2.5, -2.5),
+  // Ruang Dokumen (-7.8..-1.6): 04-dokumen
+  '04-dokumen': makeMiddleRoute('room-dokumen', -7.8, -1.6, -5.2, -2.5, -2.5),
 
-  // 4. Tim Programmer Software (2 agents) — Middle Center-East (+1.6..+8.4)
-  'dev-coder': makeMiddleRoute('team-dev', 1.6, 8.4, 4.35, 2.5, 2.5),
-  'dev-debugger': makeMiddleRoute('team-dev', 1.6, 8.4, 6.45, 2.5, 2.5),
+  // Lab Engineering IoT & Web (+1.6..+8.4): 01-iot-mekatronika & 02-software-web
+  '01-iot-mekatronika': makeMiddleRoute('room-software-iot', 1.6, 8.4, 4.35, 2.5, 2.5),
+  '02-software-web': makeMiddleRoute('room-software-iot', 1.6, 8.4, 6.45, 2.5, 2.5),
 
-  // 5. Tim Research (2 agents) — Middle East-Center (+8.4..+15.2)
-  'research-analyst': makeMiddleRoute('team-research', 8.4, 15.2, 11.15, 9.3, 9.3),
-  'research-synth': makeMiddleRoute('team-research', 8.4, 15.2, 13.25, 9.3, 9.3),
+  // Ruang Researcher (+8.4..+15.2): 08-researcher-rekomendasi
+  '08-researcher-rekomendasi': makeMiddleRoute('room-research', 8.4, 15.2, 12.1, 9.3, 9.3),
 
-  // 6. Tim Reviewer (2 agents) — Middle East (+15.2..+22.0)
-  'reviewer-qa': makeMiddleRoute('team-reviewer', 15.2, 22.0, 17.95, 16.1, 16.1),
-  'reviewer-ux': makeMiddleRoute('team-reviewer', 15.2, 22.0, 20.05, 16.1, 16.1),
+  // Ruang Supervisor (+15.2..+22.0): 12-supervisor
+  '12-supervisor': makeMiddleRoute('room-supervisor', 15.2, 22.0, 18.8, 16.1, 16.1),
 
-  // 7. Tim Report (2 agents) — South West (-22.0..-13.6)
-  'report-analyst': makeSouthRoute('team-report', -22.0, -13.6, -18.8, -14.55, -14.55),
-  'report-template': makeSouthRoute('team-report', -22.0, -13.6, -16.6, -14.55, -14.55),
+  // Ruang File Manager (-22.0..-13.6): 09-file-manager
+  '09-file-manager': makeSouthRoute('room-file-manager', -22.0, -13.6, -17.7, -14.55, -14.55),
 
-  // 8. Tim Deploy & Git (2 agents) — South West-Center (-13.6..-5.6)
-  'deploy-git': makeSouthRoute('team-deploy', -13.6, -5.6, -11.0, -6.6, -6.6),
-  'deploy-ops': makeSouthRoute('team-deploy', -13.6, -5.6, -8.8, -6.6, -6.6),
+  // Ruang Release (-13.6..-5.6): 10-release
+  '10-release': makeSouthRoute('room-release', -13.6, -5.6, -9.9, -6.6, -6.6),
 
-  // 9. Tim Security (2 agents) — South East-Center (+5.6..+13.6)
-  'sec-auditor': makeSouthRoute('team-security', 5.6, 13.6, 8.8, 6.6, 6.6),
-  'sec-compliance': makeSouthRoute('team-security', 5.6, 13.6, 11.0, 6.6, 6.6),
+  // Ruang Security (+5.6..+13.6): 11-security
+  '11-security': makeSouthRoute('room-security', 5.6, 13.6, 9.8, 6.6, 6.6),
 }
 
 /** Architectural walls & glass partitions (single source of truth for 3D scene & collision boxes) */
@@ -241,33 +233,33 @@ export const ARCHITECTURAL_SEGMENTS: readonly WallSegmentSpec[] = [
 
   // Middle band north glass facade along Main E-W Corridor (Z = -2.4)
   { id: 'video_glass_north_w', from: [-22.0, -2.4], to: [-15.7, -2.4], height: 2.8, kind: 'glass', panels: 3 },
-  { id: 'script_glass_north_w', from: [-14.0, -2.4], to: [-9.55, -2.4], height: 2.8, kind: 'glass', panels: 2 },
-  { id: 'design_glass_north_w', from: [-7.8, -2.4], to: [-3.35, -2.4], height: 2.8, kind: 'glass', panels: 2 },
-  { id: 'dev_glass_north_e', from: [3.35, -2.4], to: [8.4, -2.4], height: 2.8, kind: 'glass', panels: 2 },
+  { id: 'design_glass_north_w', from: [-14.0, -2.4], to: [-9.55, -2.4], height: 2.8, kind: 'glass', panels: 2 },
+  { id: 'dokumen_glass_north_w', from: [-7.8, -2.4], to: [-3.35, -2.4], height: 2.8, kind: 'glass', panels: 2 },
+  { id: 'eng_glass_north_e', from: [3.35, -2.4], to: [8.4, -2.4], height: 2.8, kind: 'glass', panels: 2 },
   { id: 'research_glass_north_e', from: [10.15, -2.4], to: [15.2, -2.4], height: 2.8, kind: 'glass', panels: 2 },
-  { id: 'reviewer_glass_north_e', from: [16.95, -2.4], to: [22.0, -2.4], height: 2.8, kind: 'glass', panels: 2 },
+  { id: 'supervisor_glass_north_e', from: [16.95, -2.4], to: [22.0, -2.4], height: 2.8, kind: 'glass', panels: 2 },
 
   // Middle band vertical dividers (Z = -2.4 .. +4.6)
-  { id: 'div_video_script', from: [-14.0, -2.4], to: [-14.0, 4.6], height: 2.8, kind: 'glass', panels: 3 },
-  { id: 'div_script_design', from: [-7.8, -2.4], to: [-7.8, 4.6], height: 2.8, kind: 'glass', panels: 3 },
-  { id: 'div_design_spine', from: [-1.6, -2.4], to: [-1.6, 4.6], height: 2.8, kind: 'glass', panels: 3 },
-  { id: 'div_spine_dev', from: [1.6, -2.4], to: [1.6, 4.6], height: 2.8, kind: 'glass', panels: 3 },
-  { id: 'div_dev_research', from: [8.4, -2.4], to: [8.4, 4.6], height: 2.8, kind: 'glass', panels: 3 },
-  { id: 'div_research_reviewer', from: [15.2, -2.4], to: [15.2, 4.6], height: 2.8, kind: 'glass', panels: 3 },
+  { id: 'div_video_design', from: [-14.0, -2.4], to: [-14.0, 4.6], height: 2.8, kind: 'glass', panels: 3 },
+  { id: 'div_design_dokumen', from: [-7.8, -2.4], to: [-7.8, 4.6], height: 2.8, kind: 'glass', panels: 3 },
+  { id: 'div_dokumen_spine', from: [-1.6, -2.4], to: [-1.6, 4.6], height: 2.8, kind: 'glass', panels: 3 },
+  { id: 'div_spine_eng', from: [1.6, -2.4], to: [1.6, 4.6], height: 2.8, kind: 'glass', panels: 3 },
+  { id: 'div_eng_research', from: [8.4, -2.4], to: [8.4, 4.6], height: 2.8, kind: 'glass', panels: 3 },
+  { id: 'div_research_supervisor', from: [15.2, -2.4], to: [15.2, 4.6], height: 2.8, kind: 'glass', panels: 3 },
 
   // Middle band south divider along South Corridor (Z = +4.6)
   { id: 'mid_wall_south_w', from: [-22.0, 4.6], to: [-1.6, 4.6], height: 2.2, thickness: 0.18, kind: 'wall' },
   { id: 'mid_wall_south_e', from: [1.6, 4.6], to: [22.0, 4.6], height: 2.2, thickness: 0.18, kind: 'wall' },
 
   // South band north glass facade along South Corridor (Z = +7.0)
-  { id: 'report_glass_north_w', from: [-22.0, 7.0], to: [-15.45, 7.0], height: 2.7, kind: 'glass', panels: 3 },
-  { id: 'deploy_glass_north_w', from: [-13.6, 7.0], to: [-7.5, 7.0], height: 2.7, kind: 'glass', panels: 3 },
+  { id: 'file_glass_north_w', from: [-22.0, 7.0], to: [-15.45, 7.0], height: 2.7, kind: 'glass', panels: 3 },
+  { id: 'release_glass_north_w', from: [-13.6, 7.0], to: [-7.5, 7.0], height: 2.7, kind: 'glass', panels: 3 },
   { id: 'security_glass_north_e', from: [7.5, 7.0], to: [13.6, 7.0], height: 2.7, kind: 'glass', panels: 3 },
   { id: 'server_glass_north_e', from: [15.5, 7.0], to: [22.0, 7.0], height: 2.7, kind: 'glass', panels: 3 },
 
   // South band vertical dividers (Z = +7.0 .. +14.0)
-  { id: 'div_report_deploy', from: [-13.6, 7.0], to: [-13.6, 14.0], height: 2.7, kind: 'glass', panels: 3 },
-  { id: 'div_deploy_lobby', from: [-5.6, 7.0], to: [-5.6, 14.0], height: 2.7, kind: 'glass', panels: 3 },
+  { id: 'div_file_release', from: [-13.6, 7.0], to: [-13.6, 14.0], height: 2.7, kind: 'glass', panels: 3 },
+  { id: 'div_release_lobby', from: [-5.6, 7.0], to: [-5.6, 14.0], height: 2.7, kind: 'glass', panels: 3 },
   { id: 'div_lobby_security', from: [5.6, 7.0], to: [5.6, 14.0], height: 2.7, kind: 'glass', panels: 3 },
   { id: 'div_security_server', from: [13.6, 7.0], to: [13.6, 14.0], height: 2.7, kind: 'glass', panels: 3 },
 ]
@@ -286,7 +278,7 @@ function segmentToRect(seg: WallSegmentSpec): Rect2D {
 function buildAgentDeskObstacles(): Rect2D[] {
   const out: Rect2D[] = []
   for (const [id, route] of Object.entries(AGENT_ROOM_ROUTES)) {
-    const isLead = id === 'orchestrator'
+    const isLead = id === '00-orchestrator'
     const halfW = isLead ? 1.2 : 0.76
     const halfD = isLead ? 0.56 : 0.43
     out.push({
@@ -312,24 +304,16 @@ function buildMcpRackObstacles(): Rect2D[] {
 
 /** Solid furniture collision footprints (tables, desks, counters, sofas, racks, stage) */
 export const FURNITURE_OBSTACLES: readonly Rect2D[] = [
-  // Grand 20-seat Meeting Table (-15.8, -9.6, size 10.4m x 1.5m)
   { id: 'meeting_table', minX: -21.0, maxX: -10.6, minZ: -10.35, maxZ: -8.85 },
-  // Orchestrator briefing corner
   { id: 'orch_briefing_table', minX: -3.2, maxX: -1.8, minZ: -12.5, maxZ: -11.1 },
-  // Pantry fixtures
   { id: 'pantry_north_bar', minX: -0.5, maxX: 5.8, minZ: -13.8, maxZ: -12.7 },
   { id: 'pantry_island', minX: 1.2, maxX: 4.0, minZ: -9.9, maxZ: -8.6 },
-  // Auditorium stage & audience rows
   { id: 'auditorium_stage', minX: 8.6, maxX: 21.0, minZ: -13.6, maxZ: -11.5 },
   { id: 'auditorium_seats', minX: 9.8, maxX: 19.6, minZ: -10.2, maxZ: -6.4 },
-  // Specialist room architectural fixtures placed neatly along perimeter walls
-  { id: 'archive_team_report', minX: -21.8, maxX: -20.8, minZ: 8.2, maxZ: 12.8 },
-  // Lobby reception & guest lounge (south of Z = +9.8 so South Corridor Z = +4.6..+7.0 is completely clear)
+  { id: 'archive_file_manager', minX: -21.8, maxX: -20.8, minZ: 8.2, maxZ: 12.8 },
   { id: 'lobby_reception', minX: 0.7, maxX: 4.3, minZ: 10.5, maxZ: 12.3 },
   { id: 'lobby_lounge', minX: -4.8, maxX: -1.4, minZ: 10.2, maxZ: 12.8 },
-  // All 20 agent desks
   ...buildAgentDeskObstacles(),
-  // All 6 MCP server racks in Ruangan Server
   ...buildMcpRackObstacles(),
 ]
 

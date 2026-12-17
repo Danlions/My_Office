@@ -41,8 +41,8 @@ function assertZeroCollisions(nav: AgentNavigationSystem, label: string): void {
   }
 }
 
-describe('AgentNavigationSystem anti-collision & offline meeting behavior (20 agen)', () => {
-  it('seluruh 20 agen offline memulai duduk rapi di Ruang Meeting Utama tanpa tabrakan', () => {
+describe('AgentNavigationSystem anti-collision & offline meeting behavior (13 agen)', () => {
+  it('seluruh 13 agen offline memulai duduk rapi di Ruang Meeting Utama tanpa tabrakan', () => {
     const nav = new AgentNavigationSystem(AGENT_IDS)
     assertZeroCollisions(nav, 'initial-off')
 
@@ -66,7 +66,7 @@ describe('AgentNavigationSystem anti-collision & offline meeting behavior (20 ag
     })
   })
 
-  it('setiap segmen jalur waypoint 20 agen melewati pintu & koridor tanpa menembus dinding atau furnitur', () => {
+  it('setiap segmen jalur waypoint 13 agen melewati pintu & koridor tanpa menembus dinding atau furnitur', () => {
     const statuses: AgentStatus[] = ['off', 'ready', 'working', 'done', 'waiting_approval']
     AGENT_IDS.forEach((id, slotIndex) => {
       for (const fromStatus of statuses) {
@@ -89,7 +89,7 @@ describe('AgentNavigationSystem anti-collision & offline meeting behavior (20 ag
     })
   })
 
-  it('keberangkatan massal bersamaan 20 agen dari Ruang Meeting ke ruang tim berlangsung tanpa tabrakan', () => {
+  it('keberangkatan massal bersamaan 13 agen dari Ruang Meeting ke ruang tim berlangsung tanpa tabrakan', () => {
     const nav = new AgentNavigationSystem(AGENT_IDS)
     for (const id of AGENT_IDS) {
       nav.setAgentStatus(id, 'working')
@@ -107,7 +107,7 @@ describe('AgentNavigationSystem anti-collision & offline meeting behavior (20 ag
     }
   })
 
-  it('kepulangan massal bersamaan 20 agen saat Reset (off) ke Ruang Meeting Utama berlangsung tanpa tabrakan', () => {
+  it('kepulangan massal bersamaan 13 agen saat Reset (off) ke Ruang Meeting Utama berlangsung tanpa tabrakan', () => {
     const nav = new AgentNavigationSystem(AGENT_IDS)
     for (const id of AGENT_IDS) nav.setAgentStatus(id, 'working')
     nav.step(0.016, true)
@@ -130,22 +130,22 @@ describe('AgentNavigationSystem anti-collision & offline meeting behavior (20 ag
 
   it('lalu lintas koridor dua arah simultan + presentasi waiting_approval bebas tabrakan dan bebas deadlock', () => {
     const nav = new AgentNavigationSystem(AGENT_IDS)
-    nav.setAgentStatus('orchestrator', 'working')
-    nav.setAgentStatus('video-editor', 'working')
-    nav.setAgentStatus('dev-coder', 'working')
-    nav.setAgentStatus('sec-auditor', 'working')
-    nav.setAgentStatus('report-analyst', 'working')
+    nav.setAgentStatus('00-orchestrator', 'working')
+    nav.setAgentStatus('06-video-motion', 'working')
+    nav.setAgentStatus('02-software-web', 'working')
+    nav.setAgentStatus('11-security', 'working')
+    nav.setAgentStatus('04-dokumen', 'working')
     nav.step(0.016, true)
 
-    nav.setAgentStatus('orchestrator', 'waiting_approval')
-    nav.setAgentStatus('video-editor', 'off')
-    nav.setAgentStatus('report-analyst', 'off')
-    nav.setAgentStatus('sec-auditor', 'off')
-    nav.setAgentStatus('video-colorist', 'working')
-    nav.setAgentStatus('script-writer', 'working')
-    nav.setAgentStatus('design-3d', 'ready')
-    nav.setAgentStatus('deploy-ops', 'working')
-    nav.setAgentStatus('reviewer-qa', 'working')
+    nav.setAgentStatus('00-orchestrator', 'waiting_approval')
+    nav.setAgentStatus('06-video-motion', 'off')
+    nav.setAgentStatus('04-dokumen', 'off')
+    nav.setAgentStatus('11-security', 'off')
+    nav.setAgentStatus('07-konten-edukasi-motivasi', 'working')
+    nav.setAgentStatus('03-ui-ux', 'working')
+    nav.setAgentStatus('05-3d-animasi', 'ready')
+    nav.setAgentStatus('10-release', 'working')
+    nav.setAgentStatus('12-supervisor', 'working')
 
     for (let frame = 0; frame < 1900; frame += 1) {
       nav.step(0.025)
@@ -155,7 +155,7 @@ describe('AgentNavigationSystem anti-collision & offline meeting behavior (20 ag
     for (const a of nav.getAllAgents()) {
       expect(a.arrived, `Agent ${a.id} stuck in cross traffic`).toBe(true)
     }
-    const orch = nav.getAgent('orchestrator')!
+    const orch = nav.getAgent('00-orchestrator')!
     expect(orch.x).toBeLessThan(-8.0)
     expect(orch.z).toBeLessThan(-5.2)
     expect(orch.seated).toBe(false)

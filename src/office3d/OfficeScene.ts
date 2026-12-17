@@ -996,7 +996,7 @@ export class OfficeScene {
   ): void {
     this.agentsById.set(agent.id, agent)
 
-    const isLead = agent.id === 'orchestrator'
+    const isLead = agent.id === '00-orchestrator'
     const deskWidth = isLead ? 2.35 : 1.48
     const deskDepth = isLead ? 1.08 : 0.82
     const route = AGENT_ROOM_ROUTES[agent.id]
@@ -1064,8 +1064,8 @@ export class OfficeScene {
     screen.userData.agentId = agent.id
     deskGroup.add(screen)
 
-    // Signature side monitor for Orchestrator & Video Editor
-    if (agent.id === 'orchestrator' || agent.id === 'video-editor') {
+    // Signature side monitor for Orchestrator & Video & Motion
+    if (agent.id === '00-orchestrator' || agent.id === '06-video-motion') {
       const sideMon = buildTimelineSideMonitor(this.mats)
       sideMon.position.set(isLead ? 0.92 : -0.56, 0.82, -0.16)
       sideMon.rotation.y = isLead ? -0.35 : 0.32

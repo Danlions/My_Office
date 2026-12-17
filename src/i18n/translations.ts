@@ -504,47 +504,47 @@ const EN_DICT: UiDictionary = {
 const ROOM_LABELS_EN: Record<RoomId, { label: string; summary: string }> = {
   overview: {
     label: 'Full Office',
-    summary: 'Overview of the 44m x 28m modern corporate studio with 15 rooms, 20 agents, and MCP Server Room.',
+    summary: 'Overview of the 44m x 28m Tim Agent Iky 3D corporate studio with 15 rooms, 13 agents, and MCP Server Room.',
   },
   'orchestrator-suite': {
     label: 'Orchestrator Suite',
-    summary: 'Glass-walled Executive Command Suite for project planning, PRD drafting, and multi-team coordination.',
+    summary: 'Executive Command Suite for 00-orchestrator: task decomposition, coordination, and approval gate for Iky.',
   },
-  'team-video': {
-    label: 'VideoProducer Team (3 Agents)',
-    summary: 'Video studio for editing, color grading, subtitles, motion graphics, kinetic typography, lyric, JJ, clipping, and animation.',
+  'room-video': {
+    label: 'Video & Content Room (2 Agents)',
+    summary: 'Studio for 06-video-motion (editing, motion, kinetic, subtitle) and 07-konten-edukasi-motivasi (hooks, scripts, calendar).',
   },
-  'team-script': {
-    label: 'Script & Technical Writer (2 Agents)',
-    summary: 'Trend hunting room for online/local video references and scriptwriting for the VideoProducer team.',
+  'room-3d-uiux': {
+    label: '3D & UI/UX Room (2 Agents)',
+    summary: 'Design studio for 03-ui-ux (wireframes, design tokens, WCAG AA) and 05-3d-animasi (3D models, PBR, animation).',
   },
-  'team-design': {
-    label: 'Design Team (2 Agents)',
-    summary: 'Creative studio for PPT decks, Canva layouts, 3D modeling, components, and visual asset systems.',
+  'room-dokumen': {
+    label: 'Document Room (1 Agent)',
+    summary: 'Office for 04-dokumen crafting presentations, reports, proposals, technical READMEs, and study notes.',
   },
-  'team-dev': {
-    label: 'Software Programmer Team (2 Agents)',
-    summary: 'Software engineering suite for running code, building modules, debugging, and runtime optimization.',
+  'room-software-iot': {
+    label: 'Software & IoT Lab (2 Agents)',
+    summary: 'Engineering lab for 01-iot-mekatronika (ESP32, Arduino, LoRa, PCB) and 02-software-web (React, Vite, Supabase, API).',
   },
-  'team-research': {
-    label: 'Research Team (2 Agents)',
-    summary: 'Research lab for data exploration, source validation, and strategic insight synthesis.',
+  'room-research': {
+    label: 'Research Room (1 Agent)',
+    summary: 'Research studio for 08-researcher-rekomendasi hunting local/online references, benchmarks, and trade-offs.',
   },
-  'team-reviewer': {
-    label: 'Reviewer Team (2 Agents)',
-    summary: 'QA and review lab where agents test features, inspect visuals, and validate release readiness.',
+  'room-supervisor': {
+    label: 'Supervisor Room (1 Agent)',
+    summary: 'Final quality gate for 12-supervisor reviewing completeness, rule compliance, and PASS / REVISE / BLOCK verdicts.',
   },
-  'team-report': {
-    label: 'Report Team (2 Agents)',
-    summary: 'Reporting and templating office for executive summaries, SOP templates, and structured archives.',
+  'room-file-manager': {
+    label: 'File & Archive Room (1 Agent)',
+    summary: 'Workspace for 09-file-manager governing snake_case folders, naming consistency, and _archive/ hygiene.',
   },
-  'team-deploy': {
-    label: 'Deploy & Git Team (2 Agents)',
-    summary: 'Operations suite for Git version control, branching, CI/CD pipelines, and production deployment.',
+  'room-release': {
+    label: 'Release & Deploy Room (1 Agent)',
+    summary: 'Operations suite for 10-release managing Git workflows, CI/CD, Vercel/Cloudflare deploys, and rollback notes.',
   },
-  'team-security': {
-    label: 'Security Team (2 Agents)',
-    summary: 'Security audit room inspecting code safety, secret redaction, CSP compliance, and MCP integrity.',
+  'room-security': {
+    label: 'Security Room (1 Agent)',
+    summary: 'Security audit room for 11-security checking secrets, RLS, CSP, CORS, dependencies, and MCP safety.',
   },
   'server-room': {
     label: 'Server Room (MCP)',
@@ -552,7 +552,7 @@ const ROOM_LABELS_EN: Record<RoomId, { label: string; summary: string }> = {
   },
   meeting: {
     label: 'Main Meeting Room',
-    summary: '20-seat executive conference room where all offline agents gather neatly and hold approval briefings.',
+    summary: 'Executive conference room where all 13 offline agents gather neatly and hold approval briefings for Iky.',
   },
   auditorium: {
     label: 'Auditorium / Town Hall',
@@ -570,15 +570,15 @@ const ROOM_LABELS_EN: Record<RoomId, { label: string; summary: string }> = {
 
 const TEAM_NAMES_EN: Record<string, string> = {
   orchestrator: 'Orchestrator',
-  'team-video': 'VideoProducer Team',
-  'team-script': 'Script & Technical Writer Team',
-  'team-design': 'Design Team',
-  'team-dev': 'Software Programmer Team',
-  'team-research': 'Research Team',
-  'team-reviewer': 'Reviewer Team',
-  'team-report': 'Report Team',
-  'team-deploy': 'Deploy & Git Team',
-  'team-security': 'Security Team',
+  'room-software-iot': 'Engineering Lab (IoT & Web)',
+  'room-3d-uiux': 'Design & 3D Studio',
+  'room-video': 'Video & Content Studio',
+  'room-dokumen': 'Documents & Presentations',
+  'room-research': 'Research & Recommendations',
+  'room-file-manager': 'Archives & File Manager',
+  'room-release': 'Release & Deploy',
+  'room-security': 'Security',
+  'room-supervisor': 'Supervisor & QA',
 }
 
 interface AgentTranslation {
@@ -589,226 +589,151 @@ interface AgentTranslation {
 }
 
 const AGENT_EN: Record<string, AgentTranslation> = {
-  orchestrator: {
+  '00-orchestrator': {
     name: 'Orchestrator',
-    role: 'Task Coordinator',
+    role: 'Team Lead & Coordinator',
     summary:
-      'Executive Command Suite: creates project plans, drafts PRDs, delegates across 9 multi-agent teams, tracks quality & security, and presents outcomes for approval.',
+      'Receives goals from Iky, decomposes multi-agent tasks, tracks progress, ensures Security & Supervisor review, and requests explicit approval before public release.',
     nodes: {
-      'sw-papan': { label: 'Task board', detail: 'Tracks cross-team tickets and milestones across 9 teams' },
-      'sw-prd': { label: 'PRD Document', detail: 'Strategic plan in docs/plan/plan.md and decisions.md' },
-      'sw-llm': { label: 'LLM Assistant', detail: 'Formulates plans and decomposes multi-agent tasks' },
-      'pr-terima': { label: 'Receive request', detail: 'Reads project goals and user constraints' },
-      'pr-prd': { label: 'Draft PRD', detail: 'Creates planning scope and completion criteria' },
-      'pr-pecah': { label: 'Break down tasks', detail: 'Delegates work across specialist teams' },
-      'pr-approval': { label: 'Request approval', detail: 'Presents final outcomes in the Main Meeting Room' },
-      'pr-evaluasi': { label: 'Review & evaluate', detail: 'Verifies QA, security audits, and closes milestone' },
-      'ho-tim': { label: 'Delegate to teams', detail: 'Dispatches Video, Script, Design, Dev, Research, Security, Reviewer, Deploy & Report' },
-      'ar-prd': { label: 'PRD', detail: 'Plan document and architectural decisions' },
-      'ar-tugas': { label: 'Task list', detail: 'Measurable work tickets for each specialist agent' },
-      'ar-ceklis': { label: 'Checklist report', detail: 'Summary of outcomes and verified milestone proof' },
+      'sw-papan': { label: 'Team Task Board', detail: 'Coordinates 12 specialist agents cleanly and in parallel' },
+      'sw-prd': { label: 'Brief & Work Plan', detail: 'Structures task breakdowns and acceptance criteria' },
+      'pr-terima': { label: 'Receive Iky Goal', detail: 'Captures scope, target audience, and constraints' },
+      'pr-prd': { label: 'Break Down Tasks', detail: 'Drafts clear briefs for every specialist agent' },
+      'ho-tim': { label: 'Delegate Specialists', detail: 'Dispatches Researcher, UI/UX, Tech, Creative, Security & Supervisor' },
+      'pr-approval': { label: 'Request Iky Approval', detail: 'Required before public push, deploy, or destructive changes' },
+      'ar-ceklis': { label: 'Final Report', detail: 'Concise summary of deliverables and verification proof' },
     },
   },
-  'video-editor': {
-    name: 'Video Editor & Clipper',
-    role: 'Editing, JJ & Clipping Specialist',
-    summary: 'Edits multi-format videos, cuts short clips, crafts JJ beat-synced transitions, and shapes narrative pacing.',
+  '01-iot-mekatronika': {
+    name: 'IoT & Mechatronics',
+    role: 'Embedded, Sensors, LoRa & PCB Specialist',
+    summary: 'Handles ESP32, Arduino, sensors, actuators, LoRa/WiFi/MQTT telemetry, PCB/schematics, and payload formats.',
     nodes: {
-      've-nle': { label: 'Multi-Track NLE Suite', detail: 'Video editing timeline, JJ beat markers, and rapid cutting' },
-      've-clip': { label: 'Clipping & Beat Cut', detail: 'Selects key moments, short clips, and audio rhythm sync' },
-      've-rough': { label: 'Rough & JJ Cut', detail: 'Locked timeline ready for grading and motion graphics' },
-      've-handoff': { label: 'Send to Colorist', detail: 'Delivers locked timeline for color grading and subtitles' },
+      'iot-ide': { label: 'Embedded Firmware', detail: 'ESP32/Arduino C++/Rust code and pinout wiring' },
+      'iot-wire': { label: 'Sensor & LoRa Wiring', detail: 'Reads sensors safely with defensive timeout handling' },
+      'iot-payload': { label: 'JSON Telemetry Payload', detail: 'Structured sensor payload ready for web backend' },
+      'iot-ho': { label: 'Send to Software/Web', detail: 'Hands payload contract to 02-software-web' },
     },
   },
-  'video-colorist': {
-    name: 'Colorist & Subtitler',
-    role: 'Color Grading & Subtitle Specialist',
-    summary: 'Applies cinematic LUT color grading, exposure balancing, and frame-accurate multilingual subtitles.',
+  '02-software-web': {
+    name: 'Software & Web',
+    role: 'Frontend, Backend, API & Database Specialist',
+    summary: 'Builds web apps, dashboards, REST APIs, Supabase/Postgres schemas, auth flows, and root-cause bug fixes.',
     nodes: {
-      'vc-lut': { label: 'Color Grading Panel', detail: 'Color calibration, tone curves, and studio LUT profiles' },
-      'vc-sub': { label: 'SRT Subtitle Engine', detail: 'Caption timing sync, typography styling, and contrast checks' },
-      'vc-grade': { label: 'Grading & Subtitles', detail: 'Matches clip colors and builds readable precision captions' },
-      'vc-master': { label: 'Graded + Sub Master', detail: 'Color-graded video with clean subtitles ready for finish' },
+      'web-stack': { label: 'React / Vite / API', detail: 'Clean modular TypeScript & Supabase architecture' },
+      'web-build': { label: 'Build Web App', detail: 'Implements dashboards, endpoints, and RLS schemas' },
+      'web-out': { label: 'Verified App Build', detail: 'Passing build and typecheck ready for audit' },
+      'web-ho': { label: 'Send to Security', detail: 'Hands codebase to 11-security and 12-supervisor' },
     },
   },
-  'video-motion': {
-    name: 'Motion & Kinetic Artist',
-    role: 'Motion Graphics, Kinetic & Animation Specialist',
-    summary: 'Produces motion graphics, kinetic typography, lyric videos, vector/3D animations, and visual effects.',
+  '03-ui-ux': {
+    name: 'UI/UX Designer',
+    role: 'Wireframe, Visual System & Accessibility Specialist',
+    summary: 'Designs user flows, wireframes, design tokens, mobile responsiveness, and WCAG AA contrast checks.',
     nodes: {
-      'vm-ae': { label: 'Motion Compositor', detail: 'Keyframe animation, kinetic typography, and lyric sync' },
-      'vm-anim': { label: 'Motion & Typography', detail: 'Builds kinetic text, lyric animations, and explainer graphics' },
-      'vm-render': { label: 'Final Animation Pack', detail: 'Motion overlays, animations, and HD final master' },
-      'vm-handoff': { label: 'Send to Reviewer', detail: 'Delivers finished video for visual and audio validation' },
+      'ux-tokens': { label: 'Design Token System', detail: 'Color, typography, spacing, and component specs' },
+      'ux-flow': { label: 'Wireframe & A11y', detail: 'User flow, responsive layout, and WCAG AA contrast check' },
+      'ux-spec': { label: 'UI Specification', detail: 'Ready-to-implement interface guide for Software/Web' },
+      'ux-ho': { label: 'Send to Software/Web', detail: 'Hands UI specs to 02-software-web' },
     },
   },
-  'script-trend': {
-    name: 'Trend & Reference Hunter',
-    role: 'Online & Local Video Reference Researcher',
-    summary: 'Discovers video references from online trends and local archives to inspire visual pacing and formats.',
+  '04-dokumen': {
+    name: 'Document Writer',
+    role: 'Presentations, Reports, Proposals & Study Notes',
+    summary: 'Writes PowerPoint decks, project reports, proposals, technical READMEs, and structured study summaries.',
     nodes: {
-      'st-radar': { label: 'Trend & Archive Radar', detail: 'Tracks current online video trends and local reference libraries' },
-      'st-curate': { label: 'Curate References', detail: 'Filters editing styles, viral hooks, and relevant samples' },
-      'st-board': { label: 'Reference Moodboard', detail: 'Timestamped online and local reference clip list' },
-      'st-handoff': { label: 'Hand to Script Writer', detail: 'Supplies trend references as foundation for scriptwriting' },
+      'dok-ws': { label: 'Docs & Slide Suite', detail: 'Google Docs/Slides/Sheets and HTML slide decks' },
+      'dok-susun': { label: 'Draft Structured Docs', detail: 'Source-grounded reports, proposals, and READMEs' },
+      'dok-out': { label: 'Final Document Pack', detail: 'Polished presentation and report ready for review' },
+      'dok-ho': { label: 'Send to Supervisor', detail: 'Hands final documents to 12-supervisor' },
     },
   },
-  'script-writer': {
-    name: 'Script & Technical Writer',
-    role: 'Video Script & Technical Documentation Writer',
-    summary: 'Writes structured video scripts, hooks, visual/audio cues, and technical guides for VideoProducer.',
+  '05-3d-animasi': {
+    name: '3D & Animation',
+    role: '3D Modeling, PBR Materials, Lighting & Character Animation',
+    summary: 'Creates 3D scenes, Blender/Three.js models, lighting rigs, rigging, and smooth real-time character motion.',
     nodes: {
-      'sw-editor': { label: 'Script & Shotlist Editor', detail: 'Two-column script format with narration, visual cues, and timing' },
-      'sw-draft': { label: 'Draft Video Script', detail: 'Turns trend references into production-ready scripts & storyboards' },
-      'sw-script': { label: 'Final Video Script', detail: 'Complete script with subtitle and motion graphic cues' },
-      'sw-handoff': { label: 'Send to VideoProducer', detail: 'Delivers locked script to the video production team' },
+      'm3d-tool': { label: 'Blender & Three.js', detail: '3D geometry, PBR materials, lighting, and rigs' },
+      'm3d-build': { label: 'Model & Animate', detail: 'Builds lightweight meshes and verified character animation' },
+      'm3d-pack': { label: 'Optimized 3D Asset', detail: 'glTF/GLB and Three.js scene ready for web integration' },
+      'm3d-ho': { label: 'Send to Web & QA', detail: 'Hands 3D assets to 02-software-web and 12-supervisor' },
     },
   },
-  'design-3d': {
-    name: '3D & Component Designer',
-    role: '3D Modeling & Component Designer',
-    summary: 'Crafts 3D models, reusable UI/3D components, PBR materials, lightweight lighting, and interactive assets.',
+  '06-video-motion': {
+    name: 'Video & Motion',
+    role: 'Editing, Clipping, Motion Graphics, Kinetic & Subtitles',
+    summary: 'Edits videos, cuts short clips, crafts motion graphics, kinetic typography, lyric videos, and synced captions.',
     nodes: {
-      'd3-tool': { label: 'Blender & Three.js', detail: '3D modeling, component systems, and geometry optimization' },
-      'd3-build': { label: 'Build 3D & Components', detail: 'Constructs lightweight meshes, textures, and modular parts' },
-      'd3-pack': { label: '3D Asset Pack', detail: 'Ready-to-use 3D models and reusable components' },
+      'vid-suite': { label: 'FFmpeg & Motion Suite', detail: 'HyperFrames, Remotion, FFmpeg, and subtitle tools' },
+      'vid-edit': { label: 'Edit & Kinetic Motion', detail: 'Assembles pacing, kinetic text, and high-contrast captions' },
+      'vid-out': { label: 'Final Master Video', detail: 'Clean rendered video ready for visual QA check' },
+      'vid-ho': { label: 'Send to Supervisor', detail: 'Hands render to 12-supervisor for video-check' },
     },
   },
-  'design-visual': {
-    name: 'PPT & Canva Designer',
-    role: 'Presentation Deck & Canva Designer',
-    summary: 'Designs executive PPT decks, Canva layouts, infographics, thumbnails, and cohesive brand visual kits.',
+  '07-konten-edukasi-motivasi': {
+    name: 'Education & Motivation Content',
+    role: 'Hooks, Scripts, Social Copy & Content Calendar',
+    summary: 'Crafts engaging educational and motivational scripts, opening hooks, carousels, SEO copy, and content calendars.',
     nodes: {
-      'dv-canva': { label: 'PPT & Canva Studio', detail: 'Slide grids, Canva templates, and typography palettes' },
-      'dv-layout': { label: 'Visual & Slide Layout', detail: 'Shapes clear information hierarchy and high-contrast slides' },
-      'dv-deck': { label: 'PPT Deck & Canva Kit', detail: 'Final presentation deck and ready-to-share graphics pack' },
-      'dv-handoff': { label: 'Deliver to Report & Lead', detail: 'Hands deck visuals to briefing and reporting teams' },
+      'knt-brief': { label: 'Audience & Hook Brief', detail: 'Target audience framing, tone, and sharp opening hooks' },
+      'knt-write': { label: 'Write Script & Copy', detail: 'Anti-cliche educational scripts and social captions' },
+      'knt-out': { label: 'Script & Calendar Pack', detail: 'Ready-to-shoot scripts and multi-platform copy' },
+      'knt-ho': { label: 'Send to Video/Motion', detail: 'Hands final script to 06-video-motion' },
     },
   },
-  'dev-coder': {
-    name: 'Software Engineer',
-    role: 'Feature Developer & Code Runner',
-    summary: 'Writes and executes application code, builds TypeScript/React/Three.js modules, and automates builds.',
+  '08-researcher-rekomendasi': {
+    name: 'Researcher & Recommendations',
+    role: 'Local/Online Reference Hunter, Benchmarks & Trade-offs',
+    summary: 'Finds verified local and online references, compares technical/creative options, and delivers objective recommendations.',
     nodes: {
-      'dc-ide': { label: 'IDE & Runtime CLI', detail: 'Code editor, TypeScript compiler, and execution terminal' },
-      'dc-code': { label: 'Write & Run Code', detail: 'Implements features, components, and API integrations' },
-      'dc-build': { label: 'App Module Build', detail: 'Cleanly compiled bundle ready for debugger verification' },
+      'res-src': { label: 'Research & Reference Hub', detail: 'Web search, OpenAlex literature, and video breakdown' },
+      'res-eval': { label: 'Compare Trade-offs', detail: 'Evaluates options with evidence and clear pros/cons' },
+      'res-out': { label: 'Verified Research Brief', detail: 'Source-cited recommendations ready for specialist teams' },
+      'res-ho': { label: 'Distribute Brief', detail: 'Shares brief with Orchestrator and specialist agents' },
     },
   },
-  'dev-debugger': {
-    name: 'Debug & Runtime Engineer',
-    role: 'Debugging & Performance Optimization Specialist',
-    summary: 'Performs deep debugging, stack-trace analysis, bug fixes, and WebGL draw-call/memory optimizations.',
+  '09-file-manager': {
+    name: 'File Manager',
+    role: 'Folder Governance, snake_case Naming & Archiving',
+    summary: 'Keeps repositories and Drive folders clean with snake_case naming, index maps, and safe _archive/ moves.',
     nodes: {
-      'dd-prof': { label: 'Debugger & Profiler', detail: 'Breakpoint tracing, FPS profiler, and memory inspector' },
-      'dd-fix': { label: 'Debug & Optimize', detail: 'Isolates root causes and slashes rendering overhead' },
-      'dd-patch': { label: 'Stable Light Patch', detail: 'Verified fixes with zero console errors' },
-      'dd-handoff': { label: 'Send to Security & QA', detail: 'Hands stable build for security audit and QA review' },
+      'fm-rules': { label: 'Folder & Naming Policy', detail: 'snake_case convention, module governance, and doc index' },
+      'fm-sort': { label: 'Organize & Archive', detail: 'Moves stale files to _archive/ without silent deletion' },
+      'fm-out': { label: 'Clean Archive Index', detail: 'Structured directory tree and updated onboarding map' },
+      'fm-ho': { label: 'Report to Orchestrator', detail: 'Confirms clean repo and archive structure' },
     },
   },
-  'research-analyst': {
-    name: 'Research Analyst',
-    role: 'Research Analyst & Source Collector',
-    summary: 'Collects technical benchmarks, literature, market data, and validates source credibility.',
+  '10-release': {
+    name: 'Release & Deploy',
+    role: 'Git Workflow, CI/CD, Production Deploy & Rollback',
+    summary: 'Handles conventional English Git commits, branching, CI/CD pipelines, Vercel/Cloudflare deploys, and rollback plans.',
     nodes: {
-      'ra-db': { label: 'Research Database', detail: 'Literature index, benchmark archives, and MCP web search' },
-      'ra-gather': { label: 'Collect Sources', detail: 'Filters relevant evidence and validates citations' },
-      'ra-raw': { label: 'Verified Evidence List', detail: 'Curated set of factual references and figures' },
+      'rel-git': { label: 'Git & CI/CD Pipeline', detail: 'Clean branch history, env-vars hygiene, and build checks' },
+      'rel-push': { label: 'Commit, Push & Deploy', detail: 'Ships verified release only after explicit Iky approval' },
+      'rel-out': { label: 'Live Release & Rollback', detail: 'Healthy production URL with documented rollback steps' },
+      'rel-ho': { label: 'Confirm to Orchestrator', detail: 'Reports live deployment status to 00-orchestrator' },
     },
   },
-  'research-synth': {
-    name: 'Data Synthesizer',
-    role: 'Data Synthesis & Strategic Insights Analyst',
-    summary: 'Transforms raw research findings into structured actionable briefs for every specialist team.',
-    nodes: {
-      'rs-board': { label: 'Synthesis Board', detail: 'Maps data correlations, hypotheses, and core takeaways' },
-      'rs-synth': { label: 'Synthesize Findings', detail: 'Drafts evidence-backed strategic recommendations' },
-      'rs-brief': { label: 'Verified Research Brief', detail: 'Factual cross-team insight document' },
-      'rs-handoff': { label: 'Distribute to Teams', detail: 'Shares brief with Orchestrator, Script, Design, and Dev' },
-    },
-  },
-  'reviewer-qa': {
-    name: 'QA & Functional Tester',
-    role: 'Functional & Edge-Case Tester',
-    summary: 'Tests every feature hands-on, runs automated unit tests and simulations, and prevents regressions.',
-    nodes: {
-      'rq-suite': { label: 'Vitest Test Suite', detail: 'Automated domain, navigation, security, and UI tests' },
-      'rq-try': { label: 'Test & Probe Features', detail: 'Exercises user flows, controls, and boundary edge cases' },
-      'rq-log': { label: 'Functional Test Proof', detail: 'Verified passing test run with zero critical defects' },
-    },
-  },
-  'reviewer-ux': {
-    name: 'Visual & Quality Validator',
-    role: 'Visual & Final Quality Validator',
-    summary: 'Inspects 3D scenes, video outputs, contrast, and accessibility to validate release quality.',
-    nodes: {
-      'ru-check': { label: 'Visual Quality Checklist', detail: 'Checks contrast, layout responsiveness, and i18n consistency' },
-      'ru-val': { label: 'Inspect & Validate', detail: 'Reviews final deliverables across all specialist teams' },
-      'ru-sign': { label: 'Review Sign-off', detail: 'Quality approval ready for human sign-off and deploy' },
-      'ru-handoff': { label: 'Report to Orchestrator', detail: 'Delivers validation stamp to the Main Meeting Room' },
-    },
-  },
-  'report-analyst': {
-    name: 'Report & Analytics Writer',
-    role: 'Project Report & Analytics Writer',
-    summary: 'Compiles executive reports, milestone summaries, measured metrics, and cross-team results.',
-    nodes: {
-      'rp-bi': { label: 'Reporting Analytics Portal', detail: 'Aggregates metrics, task progress, and test outputs' },
-      'rp-compile': { label: 'Compile Final Report', detail: 'Drafts crisp executive report grounded in real evidence' },
-      'rp-doc': { label: 'Executive Report', detail: 'Final summary document ready for archive and briefing' },
-    },
-  },
-  'report-template': {
-    name: 'Template & Docs Architect',
-    role: 'Templating & Archive Standards Designer',
-    summary: 'Creates report templates, standardized handoff formats, SOPs, and auditable document archives.',
-    nodes: {
-      'rt-lib': { label: 'Template Library', detail: 'Markdown templates, report decks, and archive blueprints' },
-      'rt-format': { label: 'Standardize Templates', detail: 'Unifies styling and verifies attachment completeness' },
-      'rt-pack': { label: 'Template & Archive Pack', detail: 'Standardized documentation bundle ready for audit' },
-      'rt-handoff': { label: 'Archive to Orchestrator', detail: 'Delivers final report package to project lead' },
-    },
-  },
-  'deploy-git': {
-    name: 'Git & Release Manager',
-    role: 'Git, Branch & Release Version Manager',
-    summary: 'Manages conventional commits, feature branches, merges, release tags, and repository changelogs.',
-    nodes: {
-      'dg-cli': { label: 'Git & Branch Guard', detail: 'Version control, main branch protection, and diff audit' },
-      'dg-merge': { label: 'Commit, Merge & Tag', detail: 'Merges verified changes with a clean commit history' },
-      'dg-tag': { label: 'Git Release Tag', detail: 'Locked release tag ready for deployment pipeline' },
-    },
-  },
-  'deploy-ops': {
-    name: 'CI/CD & Deploy Engineer',
-    role: 'Production Deployment & CI/CD Specialist',
-    summary: 'Executes production builds, CI/CD pipelines, edge deployments, post-release monitoring, and rollbacks.',
-    nodes: {
-      'do-pipe': { label: 'CI/CD Pipeline', detail: 'Automated Vite builds, CSP header checks, and deployment' },
-      'do-ship': { label: 'Production Deploy', detail: 'Publishes production bundle and checks health endpoints' },
-      'do-live': { label: 'Monitored Live Release', detail: 'Production app online with verified health status' },
-      'do-handoff': { label: 'Confirm Release', detail: 'Confirms healthy deployment to Report and Orchestrator' },
-    },
-  },
-  'sec-auditor': {
+  '11-security': {
     name: 'Security Auditor',
-    role: 'Code & Deliverable Security Checker',
-    summary: 'Audits all deliverables for security: URL policy, iframe sandbox, CSP headers, and XSS/SSRF safety.',
+    role: 'Secrets, RLS, CSP, CORS & Dependency Safety',
+    summary: 'Audits code and configs for secret leaks, RLS policies, CSP/CORS headers, auth flaws, and unsafe dependencies.',
     nodes: {
-      'sa-sast': { label: 'SAST & CSP Scanner', detail: 'Static security audit, urlPolicy checks, and HTTP headers' },
-      'sa-scan': { label: 'Audit Deliverable Safety', detail: 'Scans code, artifacts, and MCP links for vulnerabilities' },
-      'sa-report': { label: 'Security Audit Report', detail: 'Verified checklist free of critical vulnerabilities' },
+      'sec-scan': { label: 'Security Checklist', detail: 'Secret scan, CSP/CORS, auth, RLS, and cookie checks' },
+      'sec-check': { label: 'Audit Deliverables', detail: 'Flags critical vulnerabilities before any public release' },
+      'sec-rep': { label: 'Security Audit Report', detail: 'Zero critical findings clearance for Supervisor gate' },
+      'sec-ho': { label: 'Send to Supervisor', detail: 'Delivers security clearance to 12-supervisor' },
     },
   },
-  'sec-compliance': {
-    name: 'Privacy & Compliance Guard',
-    role: 'Secret Redaction & Compliance Guardian',
-    summary: 'Prevents token/key leaks, validates PBKDF2 access locks, and verifies privacy & MCP compliance.',
+  '12-supervisor': {
+    name: 'Supervisor',
+    role: 'Final Quality Gate & PASS / REVISE / BLOCK Verdict',
+    summary: 'Verifies deliverable completeness, test evidence, and Tim Agent Iky rules before issuing PASS, REVISE, or BLOCK.',
     nodes: {
-      'sc-dlp': { label: 'Secret Redaction Filter', detail: 'Token/password redaction detector and access audit logs' },
-      'sc-verify': { label: 'Privacy & MCP Audit', detail: 'Verifies all outputs and MCP server nodes follow policy' },
-      'sc-cert': { label: 'Safe Release Clearance', detail: 'Security clearance for Reviewer and Deploy stages' },
-      'sc-handoff': { label: 'Forward to Reviewer', detail: 'Grants security green light before final release' },
+      'sup-gate': { label: 'Verification Gate', detail: 'Checks tests, build, visual QA, and rule compliance' },
+      'sup-rev': { label: 'Final Quality Review', detail: 'Inspects cross-agent outputs against acceptance criteria' },
+      'sup-dec': { label: 'PASS / REVISE / BLOCK', detail: 'Issues clear verdict with actionable evidence' },
+      'sup-ho': { label: 'Report to Orchestrator', detail: 'Hands PASS verdict to 00-orchestrator for Iky approval' },
     },
   },
 }
@@ -876,96 +801,67 @@ const MCP_EN: Record<
 
 const SCENARIO_TITLE_EN: Record<string, string> = {
   'Menerima permintaan baru': 'Receiving new request',
-  'Tim Research & Script mencari referensi tren dan menyusun naskah':
-    'Research & Script teams hunting trend references and drafting scripts',
-  'Tim VideoProducer, Design & Software menjalankan produksi penuh':
-    'VideoProducer, Design & Software teams running full production',
-  'Tim Security & Reviewer memeriksa keamanan serta memvalidasi hasil kerja':
-    'Security & Reviewer teams auditing safety and validating deliverables',
-  'Menunggu approval manusia di Ruang Meeting Utama':
-    'Awaiting human approval in the Main Meeting Room',
-  'Tim Deploy & Git merilis ke produksi sementara Tim Report merangkum laporan':
-    'Deploy & Git teams shipping to production while Report team compiles final docs',
-  'Selesai: seluruh hasil tim tervalidasi dan dirilis':
-    'Completed: all team deliverables validated and released',
+  'Researcher & UI/UX menyiapkan referensi dan spesifikasi desain':
+    'Researcher & UI/UX preparing references and design specs',
+  'Spesialis IoT, Software/Web, 3D, Video, Konten & Dokumen berproduksi':
+    'IoT, Software/Web, 3D, Video, Content & Document specialists in production',
+  'Security mengaudit keamanan & Supervisor melakukan review':
+    'Security auditing safety & Supervisor reviewing deliverables',
+  'Menunggu approval Iky sebelum Release publik':
+    'Awaiting Iky approval before public Release',
+  'Release melakukan push/deploy & File Manager merapikan arsip':
+    'Release pushing/deploying & File Manager organizing archives',
+  'Selesai: seluruh alur kerja Tim Agent Iky tervalidasi':
+    'Completed: full Tim Agent Iky workflow validated',
 }
 
 const NOTE_EN: Record<string, string> = {
-  'Menyusun planning proyek dan membagi tugas ke 9 tim spesialis multi-agen...':
-    'Drafting project plan and delegating tasks across 9 multi-agent specialist teams...',
-  'Menuju ruang riset untuk menyiapkan daftar sumber referensi.':
-    'Heading to the research room to prepare verified reference sources.',
-  'Menyiapkan papan sintesis temuan strategis.': 'Preparing strategic findings synthesis board.',
-  'Membuka radar tren video online dan arsip referensi lokal.':
-    'Opening online video trend radar and local reference archive.',
-  'Menyiapkan format naskah video dan shotlist.': 'Preparing video script format and shotlist.',
-  'Menyiapkan proyek 3D modelling dan komponen visual.': 'Preparing 3D modeling and visual component workspace.',
-  'Menyiapkan template PPT dan papan Canva.': 'Preparing PPT templates and Canva artboards.',
-  'Menyiapkan timeline NLE untuk editing dan clipping.': 'Setting up NLE timeline for editing and clipping.',
-  'Menyiapkan profil LUT color grading dan subtitle.': 'Preparing color grading LUT profiles and subtitles.',
-  'Menyiapkan komposisi motion graphic dan kinetic typography.':
-    'Preparing motion graphics and kinetic typography compositions.',
-  'Membuka workspace kode dan runtime build.': 'Opening code workspace and build runtime.',
-  'Menyiapkan profiler performa dan debugger.': 'Preparing performance profiler and debugger.',
-  'Menyiapkan pemindai keamanan hasil kerja.': 'Preparing deliverable security scanner.',
-  'Memantau filter redaksi rahasia dan status MCP.': 'Monitoring secret redaction filters and MCP node status.',
-  'Menyiapkan skenario pengujian fungsional.': 'Preparing functional test scenarios.',
-  'Menyiapkan daftar validasi visual dan mutu.': 'Preparing visual and quality validation checklist.',
-  'Menyiapkan struktur laporan analitik proyek.': 'Preparing project analytics report structure.',
-  'Menyiapkan template laporan standar.': 'Preparing standardized report templates.',
-  'Menyiapkan branch rilis dan kontrol versi Git.': 'Preparing release branch and Git version control.',
-  'Menyiapkan pipeline CI/CD produksi.': 'Preparing production CI/CD pipeline.',
-  'Mendelegasikan riset data serta pencarian referensi tren video...':
-    'Delegating data research and video trend reference discovery...',
-  'Mengumpulkan data benchmark dan referensi kredibel...': 'Collecting benchmark data and credible references...',
-  'Menyusun brief riset valid lintas departemen...': 'Compiling verified research brief across departments...',
-  'Mengkurasi referensi video tren online dan arsip lokal...':
-    'Curating trending online video references and local archives...',
-  'Menulis script video, hook, dan cue visual untuk Tim VideoProducer...':
-    'Writing video scripts, hooks, and visual cues for VideoProducer...',
-  'Daftar bukti riset valid telah dibagikan.': 'Verified research evidence list has been shared.',
-  'Brief riset selesai dikirim ke seluruh tim.': 'Research brief delivered to all teams.',
-  'Moodboard referensi tren diserahkan ke Script Writer.': 'Trend reference moodboard handed to Script Writer.',
-  'Naskah final video selesai dikirim ke Tim VideoProducer.': 'Final video script delivered to VideoProducer.',
-  'Melakukan editing video, clipping, dan ritme JJ...': 'Performing video editing, clipping, and JJ beat cuts...',
-  'Menyelaraskan color grading sinematik dan subtitle presisi...':
-    'Balancing cinematic color grading and precision subtitles...',
-  'Membuat motion graphic, kinetic typography, lyric, dan animasi...':
-    'Creating motion graphics, kinetic typography, lyric videos, and animations...',
-  'Membangun model 3D ringan dan komponen modular...': 'Building lightweight 3D models and modular components...',
-  'Merancang deck PPT eksekutif dan aset visual Canva...': 'Designing executive PPT decks and Canva visual assets...',
-  'Menjalankan kode modul aplikasi dan build produksi...': 'Running application modules and production builds...',
-  'Melakukan debugging dan memangkas beban render WebGL...': 'Debugging and trimming WebGL rendering overhead...',
-  'Timeline utama dan klip JJ selesai.': 'Master timeline and JJ clips completed.',
-  'Color grading dan subtitle final selesai.': 'Final color grading and subtitles completed.',
-  'Motion graphic dan animasi diserahkan ke Reviewer.': 'Motion graphics and animations handed to Reviewer.',
-  'Paket model 3D dan komponen selesai.': '3D model and component pack completed.',
-  'Deck PPT dan aset Canva siap dibawakan.': 'PPT deck and Canva assets ready for presentation.',
-  'Build aplikasi selesai dikompilasi.': 'Application build cleanly compiled.',
-  'Debugging tuntas dengan performa ringan.': 'Debugging complete with lightweight performance.',
-  'Mengecek keamanan kode, kebijakan URL, CSP, dan aset...': 'Auditing code security, URL policy, CSP, and assets...',
-  'Memverifikasi redaksi rahasia serta mendeteksi error node MCP...':
-    'Verifying secret redaction and inspecting MCP node errors...',
-  'Mencoba seluruh fitur, tombol, dan skenario edge case...': 'Testing all features, controls, and edge-case flows...',
-  'Melihat detail visual dan memvalidasi kualitas akhir...': 'Inspecting visual details and validating final quality...',
-  'Audit keamanan lulus tanpa celah kritis.': 'Security audit passed with zero critical findings.',
-  'Izin keamanan diterbitkan untuk tahap rilis.': 'Security clearance issued for release stage.',
-  'Seluruh pengujian fungsional dinyatakan lulus.': 'All functional tests passed successfully.',
-  'Validasi visual dan mutu lengkap diterima.': 'Full visual and quality validation approved.',
-  'Mempresentasikan seluruh hasil tim di Ruang Meeting Utama. Menunggu persetujuanmu sebelum deploy...':
-    'Presenting all team outcomes in the Main Meeting Room. Awaiting your approval before deploy...',
-  'Approval diterima! Memantau proses Git release, deploy, dan laporan akhir...':
-    'Approval granted! Tracking Git release, deployment, and final reports...',
-  'Melakukan merge branch bersih dan membuat tag versi Git...': 'Merging clean branch and creating Git release tag...',
-  'Menjalankan pipeline CI/CD dan deploy ke produksi...': 'Running CI/CD pipeline and deploying to production...',
-  'Menyusun laporan analitik dan metrik akhir proyek...': 'Compiling final analytics report and project metrics...',
-  'Merapikan templating dokumen dan mengarsipkan bukti...': 'Finalizing document templates and archiving evidence...',
-  'Milestone disetujui, rilis aktif, dan laporan ceklis resmi ditutup.':
-    'Milestone approved, release live, and checklist report officially closed.',
-  'Tag rilis Git resmi tercatat.': 'Git release tag officially recorded.',
-  'Deployment produksi live dan terpantau sehat.': 'Production deployment is live and monitored healthy.',
-  'Laporan eksekutif final telah selesai.': 'Final executive report completed.',
-  'Paket template dan arsip proyek telah diserahkan.': 'Template bundle and project archive delivered.',
+  'Memecah tugas dari Iky dan menyusun brief untuk 12 spesialis...':
+    'Breaking down tasks from Iky and drafting briefs for 12 specialists...',
+  'Menugaskan Researcher dan UI/UX lebih dulu...':
+    'Assigning Researcher and UI/UX first...',
+  'Mencari referensi lokal/online dan membandingkan trade-off...':
+    'Searching local/online references and comparing trade-offs...',
+  'Menyusun wireframe, design token, dan cek kontras WCAG AA...':
+    'Building wireframes, design tokens, and WCAG AA contrast checks...',
+  'Ringkasan riset dan sumber diserahkan.':
+    'Research summary and cited sources delivered.',
+  'Spesifikasi layar dan token desain siap dipakai.':
+    'Screen specifications and design tokens ready for build.',
+  'Menulis firmware ESP32/LoRa dan format payload data...':
+    'Writing ESP32/LoRa firmware and telemetry payload schema...',
+  'Membangun dashboard React/Vite dan integrasi Supabase...':
+    'Building React/Vite dashboard and Supabase integration...',
+  'Merapikan scene 3D, pencahayaan, dan animasi karakter...':
+    'Polishing 3D scene, lighting rig, and character animation...',
+  'Menulis naskah, hook, dan kalender konten edukasi...':
+    'Writing educational scripts, hooks, and content calendar...',
+  'Mengedit klip, kinetic typography, dan subtitle...':
+    'Editing clips, kinetic typography, and synced subtitles...',
+  'Menyusun PPT, laporan, dan README teknis bersumber...':
+    'Compiling PPT decks, reports, and cited technical READMEs...',
+  'Memeriksa secret, RLS, CSP, CORS, dan dependensi...':
+    'Auditing secrets, RLS, CSP, CORS, and dependencies...',
+  'Memeriksa kelengkapan hasil dan kepatuhan aturan tim...':
+    'Reviewing deliverable completeness and team rule compliance...',
+  '0 temuan kritis. Aman untuk rilis.':
+    '0 critical findings. Clear for release.',
+  'Keputusan: LOLOS. Siap diserahkan ke Orchestrator.':
+    'Verdict: PASS. Ready to hand off to Orchestrator.',
+  'Lolos Security & Supervisor. Menunggu persetujuan Iky untuk push/deploy...':
+    'Passed Security & Supervisor. Awaiting Iky approval to push/deploy...',
+  'Persetujuan Iky diterima. Memantau Release & File Manager...':
+    'Iky approval received. Monitoring Release & File Manager...',
+  'Commit bahasa Inggris, push ke repo, dan deploy produksi...':
+    'English commit, repository push, and production deploy...',
+  'Merapikan folder snake_case dan mengarsipkan ke _archive/...':
+    'Organizing snake_case folders and archiving to _archive/...',
+  'Laporan akhir siap untuk Iky.':
+    'Final report ready for Iky.',
+  'Rilis selesai dan catatan rollback tersimpan.':
+    'Release completed and rollback notes saved.',
+  'Struktur folder dan arsip rapi.':
+    'Folder structure and archives cleanly organized.',
 }
 
 export function getDictionary(locale: Locale): UiDictionary {
@@ -1101,6 +997,19 @@ const SKILL_SUMMARY_EN: Record<string, string> = {
   'cookie-debugging': 'Audits browser cookies, local storage hygiene, and privacy flags.',
   'cloudflare-one': 'Enforces zero-trust access policies, network protection, and MCP governance.',
   'firebase-auth-basics': 'Applies identity management standards, token controls, and secret hygiene.',
+  // Additional Tim Agent Iky skills
+  'cpp-coding-standards': 'Applies modern, safe C++ Core Guidelines for embedded firmware and ESP32/Arduino.',
+  'rust-patterns': 'Writes idiomatic, memory-safe Rust for reliable systems and embedded tooling.',
+  'cli-anything': 'Builds structured CLI wrappers and local device/tool automation scripts.',
+  supabase: 'Configures Supabase Auth, Postgres, Edge Functions, and Row Level Security.',
+  'postgres-patterns': 'Designs normalized PostgreSQL schemas, indexes, and performant RLS policies.',
+  'antislop-layoutmobile': 'Ensures clean mobile-to-desktop reflow, zero horizontal overflow, and safe tap targets.',
+  figma: 'Bridges Figma design systems, components, and layouts into production web code.',
+  'threejs-animation': 'Implements keyframe, skeletal, procedural motion, and clip blending in Three.js.',
+  'blender-motion-state-inspection': 'Inspects Blender character rigs, ground contact, facing direction, and motion alignment.',
+  'canva-instagram-post': 'Designs editable Instagram feed posts, Stories, and carousels in Canva.',
+  'module-governance': 'Maintains clean module boundaries, folder ownership, and dependency hygiene.',
+  gdrive: 'Organizes, searches, and archives shared project assets in Google Drive.',
 }
 
 const EDGE_LABEL_EN: Record<string, string> = {

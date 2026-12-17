@@ -20,7 +20,7 @@ const TEAM_APPEARANCES: Record<string, AgentAppearance> = {
     skin: '#e6b89c',
     accent: '#d4a656',
   },
-  'team-video': {
+  'room-video': {
     shirt: '#c2410c',
     pants: '#1f2937',
     hair: '#18181b',
@@ -28,21 +28,21 @@ const TEAM_APPEARANCES: Record<string, AgentAppearance> = {
     accent: '#fb923c',
     hasHeadset: true,
   },
-  'team-script': {
-    shirt: '#7e22ce',
-    pants: '#27272a',
-    hair: '#3a2417',
-    skin: '#eec6aa',
-    accent: '#d8b4fe',
-  },
-  'team-design': {
+  'room-3d-uiux': {
     shirt: '#2563eb',
     pants: '#283446',
     hair: '#2b1e16',
     skin: '#f0cbb1',
     accent: '#60a5fa',
   },
-  'team-dev': {
+  'room-dokumen': {
+    shirt: '#b45309',
+    pants: '#1e293b',
+    hair: '#2b1e16',
+    skin: '#e8bc9f',
+    accent: '#fbbf24',
+  },
+  'room-software-iot': {
     shirt: '#0369a1',
     pants: '#1e293b',
     hair: '#18181b',
@@ -50,35 +50,35 @@ const TEAM_APPEARANCES: Record<string, AgentAppearance> = {
     accent: '#38bdf8',
     hasHeadset: true,
   },
-  'team-research': {
+  'room-research': {
     shirt: '#0f766e',
     pants: '#273240',
     hair: '#4a2c18',
     skin: '#eec6aa',
     accent: '#2dd4bf',
   },
-  'team-reviewer': {
+  'room-supervisor': {
     shirt: '#4f46e5',
     pants: '#262b40',
     hair: '#27272a',
     skin: '#e2b294',
     accent: '#a5b4fc',
   },
-  'team-report': {
-    shirt: '#b45309',
+  'room-file-manager': {
+    shirt: '#475569',
     pants: '#1e293b',
-    hair: '#2b1e16',
-    skin: '#e8bc9f',
-    accent: '#fbbf24',
+    hair: '#3a2417',
+    skin: '#eec6aa',
+    accent: '#94a3b8',
   },
-  'team-deploy': {
+  'room-release': {
     shirt: '#047857',
     pants: '#1f2937',
     hair: '#1e293b',
     skin: '#d9a484',
     accent: '#34d399',
   },
-  'team-security': {
+  'room-security': {
     shirt: '#b91c1c',
     pants: '#18181b',
     hair: '#1a1d22',

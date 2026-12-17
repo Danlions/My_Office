@@ -15,7 +15,7 @@ describe('AgentPopup', () => {
     render(<AgentPopup agent={agent} state={{ status: 'working', activeNodeIds: ['pr-prd'], note: 'Menyusun PRD...' }} onClose={onClose} />)
     const dialog = screen.getByRole('dialog', { name: 'Detail Orchestrator' })
     expect(dialog).toBeTruthy()
-    expect(screen.getByText('Koordinator tugas')).toBeTruthy()
+    expect(screen.getByText('Pemimpin tim & koordinator')).toBeTruthy()
     expect(screen.getByTestId('status-badge').textContent).toContain('Memuat')
     expect(screen.getByText('Menyusun PRD...')).toBeTruthy()
     expect(screen.getByText('Susun PRD')).toBeTruthy()
@@ -48,10 +48,10 @@ describe('AgentPopup', () => {
   })
 
   it('menampilkan daftar skill agen dan file spesifikasi yang dapat dilipat dengan segitiga ▾/▸', () => {
-    const videoMotion = AGENTS.find((a) => a.id === 'video-motion')!
+    const videoMotion = AGENTS.find((a) => a.id === '06-video-motion')!
     render(<AgentPopup agent={videoMotion} state={{ status: 'ready', activeNodeIds: [] }} onClose={() => {}} />)
 
-    expect(screen.getByText('agents/video-motion.md')).toBeTruthy()
+    expect(screen.getByText('agents/06-video-motion.md')).toBeTruthy()
     const skillsList = screen.getByTestId('agent-skills-list')
     expect(skillsList.querySelectorAll('[data-skill-id]').length).toBe(videoMotion.skills!.length)
     expect(screen.getByText('hyperframes')).toBeTruthy()
@@ -75,7 +75,7 @@ describe('AgentPopup', () => {
     expect(screen.queryByRole('button', { name: /Skill Agen/i })).toBeNull()
     unmount()
 
-    const secAuditor = AGENTS.find((a) => a.id === 'sec-auditor')!
+    const securityAgent = AGENTS.find((a) => a.id === '11-security')!
     function ToggleToEnHarness() {
       const { toggleLocale } = useLanguage()
       return (
@@ -83,7 +83,7 @@ describe('AgentPopup', () => {
           <button type="button" onClick={toggleLocale}>
             switch-en
           </button>
-          <AgentPopup agent={secAuditor} state={{ status: 'ready', activeNodeIds: [] }} onClose={() => {}} />
+          <AgentPopup agent={securityAgent} state={{ status: 'ready', activeNodeIds: [] }} onClose={() => {}} />
         </>
       )
     }
@@ -94,7 +94,7 @@ describe('AgentPopup', () => {
       </LanguageProvider>,
     )
     fireEvent.click(screen.getByRole('button', { name: 'switch-en' }))
-    expect(screen.getByRole('button', { name: /Agent Skills \(4\)/i })).toBeTruthy()
+    expect(screen.getByRole('button', { name: /Agent Skills \(6\)/i })).toBeTruthy()
     expect(screen.getByText(/Audits input handling, XSS\/SSRF defenses/i)).toBeTruthy()
   })
 })

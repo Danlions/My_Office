@@ -254,11 +254,11 @@ function OfficeAppContent({ source, controls }: AppProps) {
               </button>
               <button
                 type="button"
-                className={`hud-btn ${selectedAgentId === 'orchestrator' ? 'hud-btn--active' : ''}`}
+                className={`hud-btn ${selectedAgentId === '00-orchestrator' ? 'hud-btn--active' : ''}`}
                 onMouseEnter={() => soundEngine.playHover()}
                 onClick={() => {
                   soundEngine.playSelect()
-                  handleSelectAgent(selectedAgentId === 'orchestrator' ? null : 'orchestrator')
+                  handleSelectAgent(selectedAgentId === '00-orchestrator' ? null : '00-orchestrator')
                 }}
               >
                 {t.orchestratorBtn}
@@ -449,7 +449,7 @@ function OfficeAppContent({ source, controls }: AppProps) {
             lockManager={lockManager}
             onLockStateChange={syncLockStatus}
             onSelectAgent={handleSelectAgent}
-            onSelectOrchestrator={() => handleSelectAgent('orchestrator')}
+            onSelectOrchestrator={() => handleSelectAgent('00-orchestrator')}
             mcpStatuses={mcpStatuses}
             onSelectMcp={(mcpId) => {
               handleSelectMcp(mcpId)

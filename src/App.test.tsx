@@ -17,8 +17,8 @@ vi.mock('./ui/OfficeCanvas', () => ({
     hideNames?: boolean
   }) => (
     <div data-testid="mock-canvas" data-hide-lights={String(Boolean(props.hideLights))} data-hide-names={String(Boolean(props.hideNames))}>
-      <button onClick={() => props.onSelectAgent('orchestrator')}>pilih-monitor</button>
-      <button onClick={() => props.onSelectAgent('video-motion')}>pilih-video-motion</button>
+      <button onClick={() => props.onSelectAgent('00-orchestrator')}>pilih-monitor</button>
+      <button onClick={() => props.onSelectAgent('06-video-motion')}>pilih-video-motion</button>
       <button onClick={() => props.onSelectMcp?.(MCP_SERVERS[2]!.id)}>pilih-mcp-error</button>
     </div>
   ),
@@ -220,9 +220,9 @@ describe('App', () => {
     fireEvent.click(orchSkillsBtn)
     expect(orchSkillsBtn.getAttribute('aria-expanded')).toBe('false')
 
-    // Berpindah ke Motion & Kinetic Artist harus membuka Skill Agen kembali dari awal
+    // Berpindah ke Video & Motion harus membuka Skill Agen kembali dari awal
     fireEvent.click(screen.getByRole('button', { name: 'pilih-video-motion' }))
-    const vmSkillsBtn = screen.getByRole('button', { name: /Skill Agen \(6\)/i })
+    const vmSkillsBtn = screen.getByRole('button', { name: /Skill Agen \(7\)/i })
     expect(vmSkillsBtn.getAttribute('aria-expanded')).toBe('true')
   })
 })

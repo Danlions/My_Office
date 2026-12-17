@@ -50,27 +50,27 @@ function parseYamlFrontmatter(markdown: string): Record<string, string | string[
   return out
 }
 
-describe('data agen multi-tim, ruangan & server MCP', () => {
-  it('AGENTS valid dan AGENTS[0] tetap orchestrator', () => {
+describe('data agen Tim Agent Iky (13 agen), ruangan & server MCP', () => {
+  it('AGENTS valid dan AGENTS[0] tetap 00-orchestrator', () => {
     expect(validateAgents(AGENTS)).toEqual([])
-    expect(AGENTS[0]?.id).toBe('orchestrator')
+    expect(AGENTS[0]?.id).toBe('00-orchestrator')
   })
 
-  it('setiap tim spesialis memiliki beberapa agen (multi-agent per team)', () => {
-    expect(AGENTS.length).toBe(20)
+  it('memuat 13 agen Tim Agent Iky dan 10 definisi tim yang valid', () => {
+    expect(AGENTS.length).toBe(13)
     expect(TEAM_DEFINITIONS).toHaveLength(10)
 
-    const specialistTeams = TEAM_DEFINITIONS.filter((t) => t.id !== 'orchestrator')
-    for (const team of specialistTeams) {
+    for (const team of TEAM_DEFINITIONS) {
       const members = AGENTS.filter((a) => a.teamId === team.id)
-      expect(members.length, `Tim ${team.name} harus memiliki minimal 2 agen`).toBeGreaterThanOrEqual(2)
+      expect(members.length, `Tim ${team.name} harus memiliki minimal 1 agen`).toBeGreaterThanOrEqual(1)
     }
 
-    // VideoProducer has 3 specialists covering editing/JJ/clipping, color/subtitle, motion/kinetic/lyric/animation
-    expect(AGENTS.filter((a) => a.teamId === 'team-video')).toHaveLength(3)
+    expect(AGENTS.filter((a) => a.teamId === 'room-software-iot')).toHaveLength(2)
+    expect(AGENTS.filter((a) => a.teamId === 'room-3d-uiux')).toHaveLength(2)
+    expect(AGENTS.filter((a) => a.teamId === 'room-video')).toHaveLength(2)
   })
 
-  it('SCENARIO valid untuk seluruh 20 agen', () => {
+  it('SCENARIO valid untuk seluruh 13 agen', () => {
     expect(validateScenario(SCENARIO, AGENTS)).toEqual([])
   })
 
@@ -79,15 +79,15 @@ describe('data agen multi-tim, ruangan & server MCP', () => {
     expect(OFFICE_ROOMS[0]?.id).toBe('overview')
     const roomIds = OFFICE_ROOMS.map((r) => r.id)
     expect(roomIds).toContain('orchestrator-suite')
-    expect(roomIds).toContain('team-video')
-    expect(roomIds).toContain('team-script')
-    expect(roomIds).toContain('team-design')
-    expect(roomIds).toContain('team-dev')
-    expect(roomIds).toContain('team-research')
-    expect(roomIds).toContain('team-reviewer')
-    expect(roomIds).toContain('team-report')
-    expect(roomIds).toContain('team-deploy')
-    expect(roomIds).toContain('team-security')
+    expect(roomIds).toContain('room-video')
+    expect(roomIds).toContain('room-3d-uiux')
+    expect(roomIds).toContain('room-dokumen')
+    expect(roomIds).toContain('room-software-iot')
+    expect(roomIds).toContain('room-research')
+    expect(roomIds).toContain('room-supervisor')
+    expect(roomIds).toContain('room-file-manager')
+    expect(roomIds).toContain('room-release')
+    expect(roomIds).toContain('room-security')
     expect(roomIds).toContain('server-room')
     expect(roomIds).toContain('meeting')
     expect(roomIds).toContain('auditorium')
@@ -141,7 +141,7 @@ describe('data agen multi-tim, ruangan & server MCP', () => {
 
       expect(fm!.name, `name frontmatter ${expectedSpec}`).toBe(agent.id)
       expect(typeof fm!.description === 'string' && fm!.description.length > 10).toBe(true)
-      const expectedMode = agent.id === 'orchestrator' ? 'primary' : 'subagent'
+      const expectedMode = agent.id === '00-orchestrator' ? 'primary' : 'subagent'
       expect(fm!.mode, `mode frontmatter ${expectedSpec}`).toBe(expectedMode)
       expect(fm!.team, `team frontmatter ${expectedSpec}`).toBe(agent.teamName)
       expect(fm!.room, `room frontmatter ${expectedSpec}`).toBe(agent.roomId)
@@ -164,18 +164,15 @@ describe('data agen multi-tim, ruangan & server MCP', () => {
       expect(tableSkillIds, `tabel skill body pada ${expectedSpec}`).toEqual(expectedSkillIds)
 
       // AGENTS.md matrix row must stay synchronized 1-to-1
-      const rowRe = new RegExp(`^\\|[^|]+\\|\\s*\`${agent.id}\`\\s*\\|[^|]+\\|[^|]+\\|\\s*(.+?)\\s*\\|$`, 'm')
+      const rowRe = new RegExp(`^\\|[^|]+\\|[^|]*\\(\`${agent.id}\`\\)[^|]*\\|[^|]+\\|\\s*(.+?)\\s*\\|$`, 'm')
       const rowMatch = agentsMd!.match(rowRe)
       expect(rowMatch, `baris AGENTS.md untuk ${agent.id}`).toBeTruthy()
       const mdSkillIds = [...rowMatch![1]!.matchAll(/`([a-z0-9-]+)`/g)].map((m) => m[1]!)
       expect(mdSkillIds, `sinkronisasi skill AGENTS.md untuk ${agent.id}`).toEqual(expectedSkillIds)
 
-      expect(content).toContain('## Daftar Skill')
-      expect(content).toContain('## Tools')
-      expect(content).toContain('## Batas Folder')
-      expect(content).toContain('## Output & Format Handoff')
+      expect(content).toContain('## Skill Terverifikasi')
     }
 
-    expect(globalSkills.size).toBe(97)
+    expect(globalSkills.size).toBe(77)
   })
 })

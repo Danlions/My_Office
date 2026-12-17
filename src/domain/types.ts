@@ -33,6 +33,13 @@ export interface AgentSkill {
   summary: string
 }
 
+export interface TeamDefinition {
+  id: string
+  name: string
+  roomId: string
+  accent: string
+}
+
 export interface Agent {
   id: string
   name: string

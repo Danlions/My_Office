@@ -4,7 +4,7 @@ import type { RoomId } from '../data/rooms'
 import { getLocalizedStatusDisplay } from '../domain/statusPresentation'
 import type { Agent, AgentState, McpHealthStatus } from '../domain/types'
 import { useLanguage } from '../i18n/LanguageContext'
-import { localizeAgent } from '../i18n/translations'
+import { localizeAgent, localizeAgentNote } from '../i18n/translations'
 import { OfficeScene, type OfficeTheme } from '../office3d/OfficeScene'
 
 export interface OfficeSceneApi {
@@ -45,7 +45,7 @@ export function OfficeCanvas({
   const { locale, t } = useLanguage()
   const containerRef = useRef<HTMLDivElement | null>(null)
   const sceneRef = useRef<OfficeScene | null>(null)
-  const labelRefs = useRef(new Map<string, HTMLButtonElement>())
+  const labelRefs = useRef(new Map<string, HTMLDivElement>())
   const onSelectRef = useRef(onSelectAgent)
   const onSelectMcpRef = useRef(onSelectMcp)
   const onReadyRef = useRef(onReadyApi)
@@ -158,30 +158,43 @@ export function OfficeCanvas({
             const state = states[agent.id]
             const display = getLocalizedStatusDisplay(state?.status ?? 'off', locale)
             const selected = selectedAgentId === agent.id
+            const bubbleText = state?.note ? localizeAgentNote(state.note, locale) : null
+            const showBubble = Boolean(
+              bubbleText && (state?.status === 'working' || state?.status === 'waiting_approval'),
+            )
             return (
-              <button
+              <div
                 key={agent.id}
                 ref={(el) => {
                   if (el) labelRefs.current.set(agent.id, el)
                   else labelRefs.current.delete(agent.id)
                 }}
-                type="button"
-                className={`agent-tag ${selected ? 'agent-tag--selected' : ''}`}
-                onMouseEnter={() => soundEngine.playHover()}
-                onClick={() => {
-                  soundEngine.playSelect()
-                  onSelectAgent(agent.id)
-                }}
-                aria-label={t.selectAgentAria(localized.name, display.label)}
+                className="agent-label-stack"
               >
-                <span
-                  className="agent-tag__dot"
-                  style={{ background: display.color }}
-                  aria-hidden="true"
-                />
-                <span className="agent-tag__name">{localized.name}</span>
-                <span className="agent-tag__status">{display.label}</span>
-              </button>
+                {showBubble && (
+                  <div className="agent-bubble" title={bubbleText ?? undefined}>
+                    {bubbleText!.length > 38 ? `${bubbleText!.slice(0, 37)}...` : bubbleText}
+                  </div>
+                )}
+                <button
+                  type="button"
+                  className={`agent-tag ${selected ? 'agent-tag--selected' : ''}`}
+                  onMouseEnter={() => soundEngine.playHover()}
+                  onClick={() => {
+                    soundEngine.playSelect()
+                    onSelectAgent(agent.id)
+                  }}
+                  aria-label={t.selectAgentAria(localized.name, display.label)}
+                >
+                  <span
+                    className="agent-tag__dot"
+                    style={{ background: display.color }}
+                    aria-hidden="true"
+                  />
+                  <span className="agent-tag__name">{localized.name}</span>
+                  <span className="agent-tag__status">{display.label}</span>
+                </button>
+              </div>
             )
           })}
         </div>

@@ -6,7 +6,8 @@
     "dev": "vite",
     "build": "tsc --noEmit && vite build",
     "preview": "vite preview",
-    "test": "vitest run"
+    "test": "vitest run",
+    "bridge": "node scripts/local-bridge.mjs"
   },
   "dependencies": {
     "react": "^18.3.1",

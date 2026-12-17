@@ -225,4 +225,20 @@ describe('App', () => {
     const vmSkillsBtn = screen.getByRole('button', { name: /Skill Agen \(7\)/i })
     expect(vmSkillsBtn.getAttribute('aria-expanded')).toBe('true')
   })
+
+  it('mendukung Mode Sunset dan Panel Komando (Chat + Pilih Folder)', () => {
+    render(<App source={source} controls={source} />)
+
+    fireEvent.click(screen.getByRole('button', { name: 'Sunset' }))
+    expect(document.documentElement.dataset.theme).toBe('sunset')
+
+    fireEvent.click(screen.getByRole('button', { name: 'Panel' }))
+    expect(screen.getByRole('dialog', { name: 'Panel Komando Kantor' })).toBeTruthy()
+
+    fireEvent.click(screen.getByRole('tab', { name: 'Chat' }))
+    const promptInput = screen.getByLabelText('Prompt untuk agent')
+    fireEvent.change(promptInput, { target: { value: 'Tambahin halaman checkout transfer bank' } })
+    fireEvent.click(screen.getByRole('button', { name: 'Kirim' }))
+    expect(screen.getAllByText(/Tambahin halaman checkout transfer bank/i).length).toBeGreaterThanOrEqual(2)
+  })
 })

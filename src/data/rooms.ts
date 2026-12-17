@@ -15,6 +15,8 @@ export type RoomId =
   | 'auditorium'
   | 'pantry'
   | 'lobby'
+  | 'outdoor-pool'
+  | 'outdoor-garden'
 
 export interface RoomPreset {
   id: RoomId
@@ -143,5 +145,19 @@ export const OFFICE_ROOMS: readonly RoomPreset[] = [
     summary: 'Pintu masuk utama berlantai marmer dengan meja resepsionis elegan dan lounge tamu.',
     cameraPos: [0.0, 8.0, 19.6],
     cameraTarget: [0.0, 0.9, 10.8],
+  },
+  {
+    id: 'outdoor-pool',
+    label: 'Kolam & Santai Outdoor',
+    summary: 'Dek kayu cedar di sisi barat lengkap dengan kolam renang berkilau dan kursi santai.',
+    cameraPos: [-32.5, 9.2, 12.0],
+    cameraTarget: [-25.8, 0.4, 0.5],
+  },
+  {
+    id: 'outdoor-garden',
+    label: 'Taman & Teras Game',
+    summary: 'Halaman rumput, jalan setapak, lampu taman, serta teras timur berisi meja biliar dan pingpong.',
+    cameraPos: [32.5, 9.5, 13.5],
+    cameraTarget: [25.6, 0.8, 0.0],
   },
 ]

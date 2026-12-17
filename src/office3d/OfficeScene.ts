@@ -12,6 +12,8 @@ import type { Agent, AgentState, AgentStatus, McpHealthStatus } from '../domain/
 import { AgentCharacter, disposeCharacterSharedResources } from './agentCharacter'
 import { AgentNavigationSystem } from './agentNavigation'
 import { createMonitorCanvas, drawMonitor } from './monitorTexture'
+import { buildOutdoorEnvironment, type OutdoorEnvironmentHandle } from './outdoorProps'
+import { resolveTimeMode, type OfficeTheme, type TimeMode } from './timeMode'
 import {
   buildAuditorium,
   buildBookshelf,
@@ -51,7 +53,8 @@ import {
   woodFloorTexture,
 } from './textures'
 
-export type OfficeTheme = 'day' | 'evening'
+export { resolveTimeMode }
+export type { OfficeTheme, TimeMode }
 
 export interface ProjectedAgentLabel {
   x: number
@@ -123,6 +126,8 @@ export class OfficeScene {
   private readonly onSelectMcp?: (id: string | null) => void
   private readonly onHoverMcp?: (id: string | null) => void
   private readonly onProjectLabel?: (agentId: string, pos: ProjectedAgentLabel) => void
+
+  private outdoorEnv: OutdoorEnvironmentHandle | null = null
 
   private readonly mats: PaletteMaterials
   private readonly wallMat: THREE.MeshStandardMaterial
@@ -261,6 +266,9 @@ export class OfficeScene {
     this.scene.add(this.hoverRing)
 
     this.buildCorporateOffice()
+    this.outdoorEnv = buildOutdoorEnvironment(this.mats)
+    this.scene.add(this.outdoorEnv.group)
+    this.lampsGroup.add(this.outdoorEnv.lampsGroup)
     const specialistChairPlacements: ChairPlacement[] = []
     options.agents.forEach((agent, index) => {
       this.buildAgentDeskAndCharacter(agent, index, specialistChairPlacements)
@@ -314,7 +322,6 @@ export class OfficeScene {
           this.cameraFlight = null
         }
       }
-
       this.controls.update()
       this.clampControlsTarget()
 
@@ -325,6 +332,10 @@ export class OfficeScene {
         if (navState) {
           handle.character.syncFromNav(navState, elapsed, reducedMotion)
         }
+      }
+
+      if (!reducedMotion) {
+        this.outdoorEnv?.updateWater(elapsed)
       }
 
       // Subtle pulse on Error MCP LEDs so faulty racks stand out clearly in 3D
@@ -500,7 +511,7 @@ export class OfficeScene {
       if (this.hideLights) {
         light.intensity = 0
       } else {
-        light.intensity = this.theme === 'evening' ? 14.0 : 1.0
+        light.intensity = this.theme === 'evening' ? 14.0 : this.theme === 'sunset' ? 6.5 : 1.0
       }
     }
   }
@@ -552,7 +563,7 @@ export class OfficeScene {
   private applyTheme(theme: OfficeTheme): void {
     if (theme === 'evening') {
       this.scene.background = new THREE.Color('#0f1722')
-      this.scene.fog = new THREE.Fog('#0f1722', 52, 118)
+      this.scene.fog = new THREE.Fog('#0f1722', 58, 128)
       this.wallMat.color.set('#808790')
       this.wallCapMat.color.set('#535f6b')
       this.windowGlassMat.color.set('#1f3448')
@@ -562,11 +573,27 @@ export class OfficeScene {
       this.hemiLight.color.set('#8db4dc')
       this.hemiLight.groundColor.set('#2c241d')
       this.hemiLight.intensity = 0.82
+      this.sunLight.position.set(18, 28, -14)
       this.sunLight.color.set('#9ab8df')
       this.sunLight.intensity = 0.85
+    } else if (theme === 'sunset') {
+      this.scene.background = new THREE.Color('#3b232d')
+      this.scene.fog = new THREE.Fog('#3b232d', 56, 124)
+      this.wallMat.color.set('#e5d5c6')
+      this.wallCapMat.color.set('#b49582')
+      this.windowGlassMat.color.set('#d98a5f')
+      this.windowGlassMat.emissive.set('#c25d36')
+      this.windowGlassMat.emissiveIntensity = 0.45
+      this.ceilingLedMat.emissiveIntensity = 1.15
+      this.hemiLight.color.set('#ffd5b0')
+      this.hemiLight.groundColor.set('#4a3126')
+      this.hemiLight.intensity = 1.02
+      this.sunLight.position.set(-28, 11, 16)
+      this.sunLight.color.set('#ff9d5c')
+      this.sunLight.intensity = 2.05
     } else {
-      this.scene.background = new THREE.Color('#e3e6ea')
-      this.scene.fog = new THREE.Fog('#e3e6ea', 64, 134)
+      this.scene.background = new THREE.Color('#d8e6d4')
+      this.scene.fog = new THREE.Fog('#d8e6d4', 66, 138)
       this.wallMat.color.set('#eceae4')
       this.wallCapMat.color.set('#c4c9cf')
       this.windowGlassMat.color.set('#a9d0e0')
@@ -576,14 +603,15 @@ export class OfficeScene {
       this.hemiLight.color.set('#f8fafc')
       this.hemiLight.groundColor.set('#745e49')
       this.hemiLight.intensity = 1.24
+      this.sunLight.position.set(22, 28, 18)
       this.sunLight.color.set('#fff8ed')
       this.sunLight.intensity = 2.1
     }
   }
 
   private clampControlsTarget(): void {
-    this.controls.target.x = Math.min(20.5, Math.max(-20.5, this.controls.target.x))
-    this.controls.target.z = Math.min(13.0, Math.max(-13.0, this.controls.target.z))
+    this.controls.target.x = Math.min(28.0, Math.max(-28.0, this.controls.target.x))
+    this.controls.target.z = Math.min(18.0, Math.max(-15.0, this.controls.target.z))
     this.controls.target.y = Math.min(3.2, Math.max(0.2, this.controls.target.y))
   }
 

@@ -566,6 +566,14 @@ const ROOM_LABELS_EN: Record<RoomId, { label: string; summary: string }> = {
     label: 'Lobby & Reception',
     summary: 'Marble main entrance with elegant reception counter and executive guest waiting lounge.',
   },
+  'outdoor-pool': {
+    label: 'Outdoor Pool & Deck',
+    summary: 'West cedar timber deck featuring a shimmering swimming pool and poolside lounge chairs.',
+  },
+  'outdoor-garden': {
+    label: 'Garden & Game Terrace',
+    summary: 'Front lawn, stepping-stone path, bollard lights, and east terrace with billiard and ping-pong tables.',
+  },
 }
 
 const TEAM_NAMES_EN: Record<string, string> = {

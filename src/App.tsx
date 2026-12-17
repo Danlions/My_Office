@@ -3,15 +3,27 @@ import { soundEngine } from './audio/soundEngine'
 import { AGENTS } from './data/agents'
 import { getInitialMcpStatuses, MCP_SERVERS } from './data/mcpServers'
 import { OFFICE_ROOMS, type RoomId } from './data/rooms'
-import type { AgentStatus, McpHealthStatus, OfficeSource, SimulationControls } from './domain/types'
+import type { AgentState, AgentStatus, McpHealthStatus, OfficeSource, SimulationControls } from './domain/types'
 import { LanguageProvider, useLanguage } from './i18n/LanguageContext'
 import { getRoomLabel } from './i18n/translations'
-import type { OfficeTheme } from './office3d/OfficeScene'
+import {
+  resolveTimeMode,
+  type OfficeTheme,
+  type TimeMode,
+} from './office3d/OfficeScene'
 import { AccessLockManager } from './security/accessLock'
 import { securityMonitor } from './security/securityMonitor'
 import { INTERNAL_SECURITY_URL } from './security/urlPolicy'
+import {
+  checkLocalBridgeHealth,
+  dispatchTaskToLocalBridge,
+  PRESET_PROJECT_FOLDERS,
+  type AgentTaskSession,
+  type ProjectFolder,
+} from './services/localBridgeClient'
 import { AgentPopup } from './ui/AgentPopup'
 import { CenterBrowserPanel } from './ui/CenterBrowserPanel'
+import { CommandPanel } from './ui/CommandPanel'
 import { LockOverlay } from './ui/LockOverlay'
 import { McpPopup } from './ui/McpPopup'
 import { OfficeCanvas, type OfficeSceneApi } from './ui/OfficeCanvas'
@@ -29,10 +41,13 @@ const THEME_STORAGE_KEY = 'my_office_theme_v1'
 export const HIDE_LIGHTS_STORAGE_KEY = 'my_office_hide_lights_v1'
 export const HIDE_NAMES_STORAGE_KEY = 'my_office_hide_names_v1'
 
-function readInitialTheme(): OfficeTheme {
+function readInitialTimeMode(): TimeMode {
   try {
     const saved = window.localStorage.getItem(THEME_STORAGE_KEY)
-    return saved === 'evening' ? 'evening' : 'day'
+    if (saved === 'evening' || saved === 'sunset' || saved === 'auto' || saved === 'day') {
+      return saved
+    }
+    return 'day'
   } catch {
     return 'day'
   }
@@ -65,7 +80,15 @@ function OfficeAppContent({ source, controls }: AppProps) {
   const [selectedMcpId, setSelectedMcpId] = useState<string | null>(null)
   const [mcpStatuses, setMcpStatuses] = useState<Record<string, McpHealthStatus>>(getInitialMcpStatuses)
   const [selectedRoomId, setSelectedRoomId] = useState<RoomId>('overview')
-  const [theme, setTheme] = useState<OfficeTheme>(readInitialTheme)
+  const [timeMode, setTimeMode] = useState<TimeMode>(readInitialTimeMode)
+  const theme: OfficeTheme = useMemo(() => resolveTimeMode(timeMode), [timeMode])
+  const [commandPanelOpen, setCommandPanelOpen] = useState<boolean>(false)
+  const [commandMode, setCommandMode] = useState<'live' | 'simulation'>('simulation')
+  const [folders, setFolders] = useState<ProjectFolder[]>(() => [...PRESET_PROJECT_FOLDERS])
+  const [sessions, setSessions] = useState<AgentTaskSession[]>([])
+  const [bridgeConnected, setBridgeConnected] = useState<boolean>(false)
+  const [bridgeRootDir, setBridgeRootDir] = useState<string | undefined>(undefined)
+  const [agentOverrides, setAgentOverrides] = useState<Record<string, AgentState>>({})
   const [hideLights, setHideLights] = useState<boolean>(() => readBooleanStorage(HIDE_LIGHTS_STORAGE_KEY))
   const [hideNames, setHideNames] = useState<boolean>(() => readBooleanStorage(HIDE_NAMES_STORAGE_KEY))
   const [settingsOpen, setSettingsOpen] = useState<boolean>(false)
@@ -88,11 +111,89 @@ function OfficeAppContent({ source, controls }: AppProps) {
   useEffect(() => {
     document.documentElement.dataset.theme = theme
     try {
-      window.localStorage.setItem(THEME_STORAGE_KEY, theme)
+      window.localStorage.setItem(THEME_STORAGE_KEY, timeMode)
     } catch {
       // Ignore storage quota / private mode failures
     }
-  }, [theme])
+  }, [theme, timeMode])
+
+  const refreshBridge = useCallback(async () => {
+    const health = await checkLocalBridgeHealth()
+    setBridgeConnected(health.connected)
+    setBridgeRootDir(health.rootDir)
+    if (health.connected && health.folders && health.folders.length > 0) {
+      setFolders(health.folders)
+      setCommandMode('live')
+    }
+  }, [])
+
+  const handleDispatchPrompt = useCallback(
+    async (agentId: string, folder: ProjectFolder, prompt: string) => {
+      const nowTime = new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })
+      const sessionId = `${Date.now()}-${agentId}`
+      const targetAgent = AGENTS.find((a) => a.id === agentId)
+      const activeNode = targetAgent?.graph.nodes[1]?.id ?? targetAgent?.graph.nodes[0]?.id
+
+      // Immediately update 3D agent status & speech bubble above head
+      setAgentOverrides((prev) => ({
+        ...prev,
+        [agentId]: {
+          status: 'working',
+          activeNodeIds: activeNode ? [activeNode] : [],
+          note: `[${folder.name}] ${prompt}`,
+        },
+      }))
+
+      let dispatchedVia: 'simulation' | 'local-bridge' = 'simulation'
+      let briefFile: string | undefined
+      let replyText =
+        locale === 'en'
+          ? `Task queued in folder "${folder.name}". Agent is now working on: "${prompt}".`
+          : `Tugas diterima di folder "${folder.name}". Agent mulai mengerjakan: "${prompt}".`
+
+      if (bridgeConnected && commandMode === 'live') {
+        const res = await dispatchTaskToLocalBridge({
+          agentId,
+          folderName: folder.name,
+          prompt,
+        })
+        if (res.ok) {
+          dispatchedVia = 'local-bridge'
+          briefFile = res.briefFile
+          replyText =
+            locale === 'en'
+              ? `Dispatched via Local Bridge. Brief saved to ${res.briefFile}.`
+              : `Terkirim lewat Local Bridge. Brief tersimpan di ${res.briefFile}.`
+        }
+      }
+
+      const newSession: AgentTaskSession = {
+        id: sessionId,
+        agentId,
+        folderId: folder.id,
+        folderName: folder.name,
+        prompt,
+        status: 'running',
+        dispatchedVia,
+        briefFile,
+        createdAt: nowTime,
+        messages: [
+          { id: `${sessionId}-u`, role: 'user', text: prompt, at: nowTime },
+          { id: `${sessionId}-a`, role: 'agent', text: replyText, at: nowTime },
+        ],
+      }
+      setSessions((prev) => [newSession, ...prev].slice(0, 12))
+    },
+    [bridgeConnected, commandMode, locale],
+  )
+
+  const handleAddCustomFolder = useCallback((name: string) => {
+    const id = name.toLowerCase().replace(/[^a-z0-9_-]/g, '-')
+    setFolders((prev) => {
+      if (prev.some((f) => f.id === id)) return prev
+      return [...prev, { id, name, path: `d:/Project/${name}`, source: 'custom' }]
+    })
+  }, [])
 
   useEffect(() => {
     try {
@@ -135,7 +236,9 @@ function OfficeAppContent({ source, controls }: AppProps) {
   useEffect(() => {
     const onKeyDown = (event: KeyboardEvent) => {
       if (event.key !== 'Escape') return
-      if (settingsOpen) {
+      if (commandPanelOpen) {
+        setCommandPanelOpen(false)
+      } else if (settingsOpen) {
         setSettingsOpen(false)
       } else if (selectedAgentId) {
         setSelectedAgentId(null)
@@ -147,7 +250,7 @@ function OfficeAppContent({ source, controls }: AppProps) {
     }
     window.addEventListener('keydown', onKeyDown)
     return () => window.removeEventListener('keydown', onKeyDown)
-  }, [settingsOpen, selectedAgentId, selectedMcpId, browserOpen])
+  }, [commandPanelOpen, settingsOpen, selectedAgentId, selectedMcpId, browserOpen])
 
   const handleSelectAgent = useCallback((id: string | null) => {
     setSelectedAgentId(id)
@@ -184,10 +287,15 @@ function OfficeAppContent({ source, controls }: AppProps) {
     sceneApiRef.current?.resetView()
   }, [])
 
+  const mergedAgentStates = useMemo(() => {
+    if (Object.keys(agentOverrides).length === 0) return snapshot.agents
+    return { ...snapshot.agents, ...agentOverrides }
+  }, [snapshot.agents, agentOverrides])
+
   const selectedAgent = selectedAgentId
     ? AGENTS.find((a) => a.id === selectedAgentId) ?? null
     : null
-  const selectedState = selectedAgent ? snapshot.agents[selectedAgent.id] : undefined
+  const selectedState = selectedAgent ? mergedAgentStates[selectedAgent.id] : undefined
 
   const selectedMcp = selectedMcpId
     ? MCP_SERVERS.find((s) => s.id === selectedMcpId) ?? null
@@ -202,7 +310,7 @@ function OfficeAppContent({ source, controls }: AppProps) {
     <main className={`app ${wallpaperMode ? 'app--wallpaper' : ''}`}>
       <OfficeCanvas
         agents={AGENTS}
-        states={snapshot.agents}
+        states={mergedAgentStates}
         selectedAgentId={selectedAgentId}
         onSelectAgent={handleSelectAgent}
         mcpStatuses={mcpStatuses}
@@ -298,11 +406,47 @@ function OfficeAppContent({ source, controls }: AppProps) {
               </select>
               <button
                 type="button"
+                className={`hud-btn ${commandPanelOpen ? 'hud-btn--active' : ''}`}
+                aria-pressed={commandPanelOpen}
+                onMouseEnter={() => soundEngine.playHover()}
+                onClick={() => {
+                  soundEngine.playClick()
+                  setCommandPanelOpen((open) => !open)
+                }}
+              >
+                Panel
+              </button>
+              <div className="hud-time-group" role="group" aria-label={locale === 'en' ? 'Time lighting mode' : 'Mode pencahayaan waktu'}>
+                {(
+                  [
+                    ['day', locale === 'en' ? 'Day' : 'Siang'],
+                    ['sunset', 'Sunset'],
+                    ['evening', locale === 'en' ? 'Night' : 'Malam'],
+                    ['auto', locale === 'en' ? 'Auto' : 'Otomatis'],
+                  ] as const
+                ).map(([m, label]) => (
+                  <button
+                    key={m}
+                    type="button"
+                    className={`hud-time-pill ${timeMode === m ? 'hud-time-pill--active' : ''}`}
+                    aria-pressed={timeMode === m}
+                    onMouseEnter={() => soundEngine.playHover()}
+                    onClick={() => {
+                      soundEngine.playClick()
+                      setTimeMode(m)
+                    }}
+                  >
+                    {label}
+                  </button>
+                ))}
+              </div>
+              <button
+                type="button"
                 className="hud-btn"
                 onMouseEnter={() => soundEngine.playHover()}
                 onClick={() => {
                   soundEngine.playClick()
-                  setTheme((prev) => (prev === 'day' ? 'evening' : 'day'))
+                  setTimeMode((prev) => (prev === 'evening' ? 'day' : 'evening'))
                 }}
               >
                 {theme === 'day' ? t.themeToNight : t.themeToDay}
@@ -436,7 +580,7 @@ function OfficeAppContent({ source, controls }: AppProps) {
             hideNames={hideNames}
             onToggleHideNames={() => setHideNames((prev) => !prev)}
             theme={theme}
-            onToggleTheme={() => setTheme((prev) => (prev === 'day' ? 'evening' : 'day'))}
+            onToggleTheme={() => setTimeMode((prev) => (prev === 'evening' ? 'day' : 'evening'))}
             audioSettings={audioSettings}
             onJumpToServerRoom={handleJumpToServerRoom}
             onResetCamera={handleResetCamera}
@@ -461,6 +605,27 @@ function OfficeAppContent({ source, controls }: AppProps) {
             }}
             onClose={() => setBrowserOpen(false)}
           />
+
+          {commandPanelOpen && (
+            <CommandPanel
+              agents={AGENTS}
+              states={mergedAgentStates}
+              mcpStatuses={mcpStatuses}
+              folders={folders}
+              sessions={sessions}
+              bridgeConnected={bridgeConnected}
+              bridgeRootDir={bridgeRootDir}
+              mode={commandMode}
+              onModeChange={setCommandMode}
+              onDispatchPrompt={handleDispatchPrompt}
+              onAddCustomFolder={handleAddCustomFolder}
+              onRefreshBridge={refreshBridge}
+              onSelectAgent={(id) => {
+                handleSelectAgent(id)
+              }}
+              onClose={() => setCommandPanelOpen(false)}
+            />
+          )}
 
           <div className="right-rail">
             <StatusLegend />

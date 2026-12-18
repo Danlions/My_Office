@@ -26,6 +26,8 @@ import {
   buildGlassPartition,
   buildInstancedChairs,
   buildLargeMeetingTable,
+  buildLoftGlassRailing,
+  buildLoftWindowWall,
   buildMcpServerRack,
   buildMcpTelemetryBoard,
   buildOfficeChair,
@@ -859,9 +861,20 @@ export class OfficeScene {
       new THREE.MeshStandardMaterial({ map: rugTexture('#2c3a47', [3, 3]), roughness: 0.9 }),
     )
 
-    // Build ALL perimeter walls & glass partitions directly from ARCHITECTURAL_SEGMENTS
+    // Build perimeter walls with Industrial Loft steel-grid windows (N/W) & sleek glass railings (S/E),
+    // and interior partitions directly from ARCHITECTURAL_SEGMENTS
     for (const seg of ARCHITECTURAL_SEGMENTS) {
-      if (seg.kind === 'wall') {
+      if (seg.id === 'outer_wall_north') {
+        this.scene.add(buildLoftWindowWall(seg.from, seg.to, seg.height, this.mats, this.windowGlassMat, 8))
+      } else if (seg.id === 'outer_wall_west') {
+        this.scene.add(buildLoftWindowWall(seg.from, seg.to, seg.height, this.mats, this.windowGlassMat, 5))
+      } else if (
+        seg.id === 'outer_wall_south_west' ||
+        seg.id === 'outer_wall_south_east' ||
+        seg.id === 'outer_wall_east'
+      ) {
+        this.scene.add(buildLoftGlassRailing(seg.from, seg.to, this.mats))
+      } else if (seg.kind === 'wall') {
         this.scene.add(
           buildWall(
             seg.from,
@@ -884,19 +897,6 @@ export class OfficeScene {
     const meetingAccent = makeRoundedMesh(13.6, 3.2, 0.08, this.mats.slateNavy, 0.01, false, true)
     meetingAccent.position.set(-15.0, 1.6, -13.86)
     this.scene.add(meetingAccent)
-
-    // Exterior windows along North wall
-    for (const [wx, name] of [
-      [-4.6, 'win_orch_north'],
-      [2.8, 'win_pantry_north'],
-    ] as const) {
-      const wf = makeRoundedMesh(3.2, 1.35, 0.28, this.mats.charcoal, 0.02, false, false, name)
-      wf.position.set(wx, 2.0, -14.0)
-      this.scene.add(wf)
-      const wg = makeRoundedMesh(3.04, 1.18, 0.3, this.windowGlassMat, 0.01, false, false)
-      wg.position.set(wx, 2.0, -14.0)
-      this.scene.add(wg)
-    }
 
     // 1. Main Meeting Room (20 seats + Wood Slat TV Wall!)
     this.scene.add(buildLargeMeetingTable(this.mats))

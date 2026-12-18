@@ -209,59 +209,46 @@ export const AGENT_ROOM_ROUTES: Record<string, AgentRoomRouteSpec> = {
 
 /** Architectural walls & glass partitions (single source of truth for 3D scene & collision boxes) */
 export const ARCHITECTURAL_SEGMENTS: readonly WallSegmentSpec[] = [
-  // Outer perimeter cutaway walls (44m x 28m)
-  { id: 'outer_wall_north', from: [-22, -14], to: [22, -14], height: 3.3, thickness: 0.24, kind: 'wall' },
-  { id: 'outer_wall_west', from: [-22, -14], to: [-22, 14], height: 3.3, thickness: 0.24, kind: 'wall' },
-  { id: 'outer_wall_south_west', from: [-22, 14], to: [-2.4, 14], height: 1.15, thickness: 0.24, kind: 'wall' },
-  { id: 'outer_wall_south_east', from: [2.4, 14], to: [22, 14], height: 0.8, thickness: 0.24, kind: 'wall' },
-  { id: 'outer_wall_east', from: [22, -14], to: [22, 14], height: 0.95, thickness: 0.24, kind: 'wall' },
+  // Outer perimeter (44m x 28m Loft Interior — rendered with steel-grid loft windows on N/W & glass railings on S/E)
+  { id: 'outer_wall_north', from: [-22, -14], to: [22, -14], height: 3.6, thickness: 0.28, kind: 'wall' },
+  { id: 'outer_wall_west', from: [-22, -14], to: [-22, 14], height: 3.6, thickness: 0.28, kind: 'wall' },
+  { id: 'outer_wall_south_west', from: [-22, 14], to: [-2.4, 14], height: 1.25, thickness: 0.2, kind: 'wall' },
+  { id: 'outer_wall_south_east', from: [2.4, 14], to: [22, 14], height: 1.25, thickness: 0.2, kind: 'wall' },
+  { id: 'outer_wall_east', from: [22, -14], to: [22, 14], height: 1.25, thickness: 0.2, kind: 'wall' },
 
   // North band vertical dividers (Z = -14.0 .. -5.2)
-  { id: 'div_meeting_orch', from: [-8.0, -14], to: [-8.0, -5.2], height: 2.9, kind: 'glass', panels: 4 },
-  { id: 'div_orch_pantry', from: [-1.0, -14], to: [-1.0, -5.2], height: 2.9, kind: 'glass', panels: 4 },
-  { id: 'div_pantry_auditorium', from: [6.5, -14], to: [6.5, -5.2], height: 3.1, thickness: 0.22, kind: 'wall' },
+  { id: 'div_meeting_orch', from: [-8.0, -14], to: [-8.0, -5.2], height: 3.2, kind: 'glass', panels: 4 },
+  { id: 'div_orch_pantry', from: [-1.0, -14], to: [-1.0, -5.2], height: 3.2, kind: 'glass', panels: 4 },
+  { id: 'div_pantry_auditorium', from: [6.5, -14], to: [6.5, -5.2], height: 3.2, thickness: 0.22, kind: 'wall' },
 
   // North band south glass facade along Main E-W Corridor (Z = -5.2)
-  { id: 'meeting_glass_south_w', from: [-22, -5.2], to: [-10.45, -5.2], height: 2.9, kind: 'glass', panels: 5 },
-  { id: 'meeting_glass_south_e', from: [-8.55, -5.2], to: [-8.0, -5.2], height: 2.9, kind: 'glass', panels: 1 },
-  { id: 'orch_glass_south_w', from: [-8.0, -5.2], to: [-3.0, -5.2], height: 2.9, kind: 'glass', panels: 3 },
-  { id: 'orch_glass_south_e', from: [-1.2, -5.2], to: [-1.0, -5.2], height: 2.9, kind: 'glass', panels: 1 },
-  { id: 'pantry_glass_south_w', from: [-1.0, -5.2], to: [1.2, -5.2], height: 2.9, kind: 'glass', panels: 1 },
-  { id: 'pantry_glass_south_e', from: [4.2, -5.2], to: [6.5, -5.2], height: 2.9, kind: 'glass', panels: 1 },
-  { id: 'aud_glass_south_w', from: [6.5, -5.2], to: [7.4, -5.2], height: 2.9, kind: 'glass', panels: 1 },
-  { id: 'aud_glass_south_e', from: [9.6, -5.2], to: [22.0, -5.2], height: 2.9, kind: 'glass', panels: 5 },
+  { id: 'meeting_glass_south_w', from: [-22, -5.2], to: [-10.45, -5.2], height: 3.2, kind: 'glass', panels: 5 },
+  { id: 'meeting_glass_south_e', from: [-8.55, -5.2], to: [-8.0, -5.2], height: 3.2, kind: 'glass', panels: 1 },
+  { id: 'orch_glass_south_w', from: [-8.0, -5.2], to: [-3.0, -5.2], height: 3.2, kind: 'glass', panels: 3 },
+  { id: 'orch_glass_south_e', from: [-1.2, -5.2], to: [-1.0, -5.2], height: 3.2, kind: 'glass', panels: 1 },
+  { id: 'pantry_glass_south_w', from: [-1.0, -5.2], to: [1.2, -5.2], height: 3.2, kind: 'glass', panels: 1 },
+  { id: 'pantry_glass_south_e', from: [4.2, -5.2], to: [6.5, -5.2], height: 3.2, kind: 'glass', panels: 1 },
+  { id: 'aud_glass_south_w', from: [6.5, -5.2], to: [7.4, -5.2], height: 3.2, kind: 'glass', panels: 1 },
+  { id: 'aud_glass_south_e', from: [9.6, -5.2], to: [22.0, -5.2], height: 3.2, kind: 'glass', panels: 5 },
 
-  // Middle band north glass facade along Main E-W Corridor (Z = -2.4)
-  { id: 'video_glass_north_w', from: [-22.0, -2.4], to: [-15.7, -2.4], height: 2.8, kind: 'glass', panels: 3 },
-  { id: 'design_glass_north_w', from: [-14.0, -2.4], to: [-9.55, -2.4], height: 2.8, kind: 'glass', panels: 2 },
-  { id: 'dokumen_glass_north_w', from: [-7.8, -2.4], to: [-3.35, -2.4], height: 2.8, kind: 'glass', panels: 2 },
-  { id: 'eng_glass_north_e', from: [3.35, -2.4], to: [8.4, -2.4], height: 2.8, kind: 'glass', panels: 2 },
-  { id: 'research_glass_north_e', from: [10.15, -2.4], to: [15.2, -2.4], height: 2.8, kind: 'glass', panels: 2 },
-  { id: 'supervisor_glass_north_e', from: [16.95, -2.4], to: [22.0, -2.4], height: 2.8, kind: 'glass', panels: 2 },
+  // Open-plan Loft center: no heavy walls blocking the middle workspace!
+  // Only subtle glass acoustic screen flanking the central spine
+  { id: 'div_dokumen_spine', from: [-1.6, -1.6], to: [-1.6, 3.6], height: 1.45, kind: 'glass', panels: 2 },
+  { id: 'div_spine_eng', from: [1.6, -1.6], to: [1.6, 3.6], height: 1.45, kind: 'glass', panels: 2 },
 
-  // Middle band vertical dividers (Z = -2.4 .. +4.6)
-  { id: 'div_video_design', from: [-14.0, -2.4], to: [-14.0, 4.6], height: 2.8, kind: 'glass', panels: 3 },
-  { id: 'div_design_dokumen', from: [-7.8, -2.4], to: [-7.8, 4.6], height: 2.8, kind: 'glass', panels: 3 },
-  { id: 'div_dokumen_spine', from: [-1.6, -2.4], to: [-1.6, 4.6], height: 2.8, kind: 'glass', panels: 3 },
-  { id: 'div_spine_eng', from: [1.6, -2.4], to: [1.6, 4.6], height: 2.8, kind: 'glass', panels: 3 },
-  { id: 'div_eng_research', from: [8.4, -2.4], to: [8.4, 4.6], height: 2.8, kind: 'glass', panels: 3 },
-  { id: 'div_research_supervisor', from: [15.2, -2.4], to: [15.2, 4.6], height: 2.8, kind: 'glass', panels: 3 },
-
-  // Middle band south divider along South Corridor (Z = +4.6)
-  { id: 'mid_wall_south_w', from: [-22.0, 4.6], to: [-1.6, 4.6], height: 2.2, thickness: 0.18, kind: 'wall' },
-  { id: 'mid_wall_south_e', from: [1.6, 4.6], to: [22.0, 4.6], height: 2.2, thickness: 0.18, kind: 'wall' },
-
-  // South band north glass facade along South Corridor (Z = +7.0)
-  { id: 'file_glass_north_w', from: [-22.0, 7.0], to: [-15.45, 7.0], height: 2.7, kind: 'glass', panels: 3 },
-  { id: 'release_glass_north_w', from: [-13.6, 7.0], to: [-7.5, 7.0], height: 2.7, kind: 'glass', panels: 3 },
-  { id: 'security_glass_north_e', from: [7.5, 7.0], to: [13.6, 7.0], height: 2.7, kind: 'glass', panels: 3 },
-  { id: 'server_glass_north_e', from: [15.5, 7.0], to: [22.0, 7.0], height: 2.7, kind: 'glass', panels: 3 },
+  // South band: Gudang Arsip & Release (glass) + Enclosed Server Room (solid wall)
+  { id: 'file_glass_north_w', from: [-22.0, 7.0], to: [-15.45, 7.0], height: 2.8, kind: 'glass', panels: 3 },
+  { id: 'release_glass_north_w', from: [-13.6, 7.0], to: [-7.5, 7.0], height: 2.6, kind: 'glass', panels: 3 },
+  { id: 'security_glass_north_e', from: [7.5, 7.0], to: [13.6, 7.0], height: 2.6, kind: 'glass', panels: 3 },
+  { id: 'server_wall_north_e', from: [15.5, 7.0], to: [22.0, 7.0], height: 3.2, thickness: 0.2, kind: 'wall' },
 
   // South band vertical dividers (Z = +7.0 .. +14.0)
-  { id: 'div_file_release', from: [-13.6, 7.0], to: [-13.6, 14.0], height: 2.7, kind: 'glass', panels: 3 },
-  { id: 'div_release_lobby', from: [-5.6, 7.0], to: [-5.6, 14.0], height: 2.7, kind: 'glass', panels: 3 },
-  { id: 'div_lobby_security', from: [5.6, 7.0], to: [5.6, 14.0], height: 2.7, kind: 'glass', panels: 3 },
-  { id: 'div_security_server', from: [13.6, 7.0], to: [13.6, 14.0], height: 2.7, kind: 'glass', panels: 3 },
+  { id: 'div_file_release', from: [-13.6, 7.0], to: [-13.6, 14.0], height: 2.8, kind: 'glass', panels: 3 },
+  { id: 'div_release_lobby', from: [-5.6, 7.0], to: [-5.6, 14.0], height: 2.6, kind: 'glass', panels: 3 },
+  { id: 'div_lobby_security', from: [5.6, 7.0], to: [5.6, 14.0], height: 2.6, kind: 'glass', panels: 3 },
+  { id: 'div_security_server', from: [13.6, 7.0], to: [13.6, 14.0], height: 3.2, thickness: 0.2, kind: 'wall' },
+  { id: 'server_wall_east', from: [22.0, 7.0], to: [22.0, 14.0], height: 3.2, thickness: 0.22, kind: 'wall' },
+  { id: 'server_wall_south', from: [13.6, 14.0], to: [22.0, 14.0], height: 3.2, thickness: 0.22, kind: 'wall' },
 ]
 
 function segmentToRect(seg: WallSegmentSpec): Rect2D {

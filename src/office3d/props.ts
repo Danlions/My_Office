@@ -1213,3 +1213,130 @@ export function buildServerRoomExtras(mats: PaletteMaterials): THREE.Group {
 
   return group
 }
+
+
+/**
+ * Steel-grid Loft Window Wall (like classic industrial loft studio perimeter on North & West).
+ */
+export function buildLoftWindowWall(
+  from: [number, number],
+  to: [number, number],
+  height: number,
+  mats: PaletteMaterials,
+  windowGlassMat: THREE.Material,
+  bays: number,
+): THREE.Group {
+  const group = new THREE.Group()
+  const dx = to[0] - from[0]
+  const dz = to[1] - from[1]
+  const length = Math.hypot(dx, dz)
+  const cx = (from[0] + to[0]) / 2
+  const cz = (from[1] + to[1]) / 2
+  const angle = Math.atan2(dz, dx)
+
+  group.position.set(cx, 0, cz)
+  group.rotation.y = -angle
+
+  // Concrete perimeter columns + top beam + low concrete sill
+  const bayW = length / bays
+  for (let i = 0; i <= bays; i += 1) {
+    const px = -length / 2 + i * bayW
+    const col = makeRoundedMesh(0.36, height, 0.36, mats.steelGrey, 0.02, true, true)
+    col.position.set(px, height / 2, 0)
+    group.add(col)
+  }
+
+  const topBeam = makeRoundedMesh(length, 0.32, 0.36, mats.steelGrey, 0.02, true, true)
+  topBeam.position.set(0, height - 0.16, 0)
+  group.add(topBeam)
+
+  const sill = makeRoundedMesh(length, 0.32, 0.28, mats.steelGrey, 0.02, true, true)
+  sill.position.set(0, 0.16, 0)
+  group.add(sill)
+
+  // Glass panes + black steel mullions
+  const paneH = height - 0.64
+  const glass = new THREE.Mesh(new THREE.PlaneGeometry(length - 0.4, paneH), windowGlassMat)
+  glass.position.set(0, 0.32 + paneH / 2, 0)
+  group.add(glass)
+
+  // Horizontal steel mullions (2 tiers)
+  for (const my of [1.35, 2.45]) {
+    const bar = new THREE.Mesh(new THREE.BoxGeometry(length - 0.3, 0.05, 0.09), mats.charcoal)
+    bar.position.set(0, my, 0)
+    group.add(bar)
+  }
+
+  // Vertical steel mullions (2 per bay, instanced)
+  const vCount = bays * 2
+  const vInst = new THREE.InstancedMesh(
+    new THREE.BoxGeometry(0.05, paneH, 0.09),
+    mats.charcoal,
+    vCount,
+  )
+  const dummy = new THREE.Object3D()
+  let idx = 0
+  for (let b = 0; b < bays; b += 1) {
+    const bayStart = -length / 2 + b * bayW
+    for (const frac of [0.33, 0.67]) {
+      dummy.position.set(bayStart + bayW * frac, 0.32 + paneH / 2, 0)
+      dummy.updateMatrix()
+      vInst.setMatrixAt(idx, dummy.matrix)
+      idx += 1
+    }
+  }
+  vInst.instanceMatrix.needsUpdate = true
+  group.add(vInst)
+
+  return group
+}
+
+/**
+ * Sleek Loft Perimeter Glass Railing with oak base curb & black steel top rail (South & East edges).
+ */
+export function buildLoftGlassRailing(
+  from: [number, number],
+  to: [number, number],
+  mats: PaletteMaterials,
+): THREE.Group {
+  const group = new THREE.Group()
+  const dx = to[0] - from[0]
+  const dz = to[1] - from[1]
+  const length = Math.hypot(dx, dz)
+  const cx = (from[0] + to[0]) / 2
+  const cz = (from[1] + to[1]) / 2
+  const angle = Math.atan2(dz, dx)
+
+  group.position.set(cx, 0, cz)
+  group.rotation.y = -angle
+
+  const oakCurb = makeRoundedMesh(length, 0.34, 0.16, mats.oak, 0.02, true, true)
+  oakCurb.position.set(0, 0.17, 0)
+  group.add(oakCurb)
+
+  const glass = new THREE.Mesh(new THREE.PlaneGeometry(length, 0.92), mats.glass)
+  glass.position.set(0, 0.8, 0)
+  group.add(glass)
+
+  const topRail = makeRoundedMesh(length, 0.05, 0.08, mats.charcoal, 0.01, false, false)
+  topRail.position.set(0, 1.28, 0)
+  group.add(topRail)
+
+  const postCount = Math.max(2, Math.floor(length / 2.4) + 1)
+  const postInst = new THREE.InstancedMesh(
+    new THREE.BoxGeometry(0.05, 0.94, 0.08),
+    mats.charcoal,
+    postCount,
+  )
+  const dummy = new THREE.Object3D()
+  for (let i = 0; i < postCount; i += 1) {
+    const px = -length / 2 + (i * length) / Math.max(1, postCount - 1)
+    dummy.position.set(px, 0.8, 0)
+    dummy.updateMatrix()
+    postInst.setMatrixAt(i, dummy.matrix)
+  }
+  postInst.instanceMatrix.needsUpdate = true
+  group.add(postInst)
+
+  return group
+}

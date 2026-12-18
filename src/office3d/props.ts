@@ -141,18 +141,20 @@ export function createOfficeMaterials(): PaletteMaterials {
     slateNavy: new THREE.MeshStandardMaterial({ color: '#273545', roughness: 0.78 }),
     leatherDark: new THREE.MeshStandardMaterial({ color: '#2b2f36', roughness: 0.52 }),
     glass: new THREE.MeshStandardMaterial({
-      color: '#cfe4ee',
+      color: '#c3ddea',
       transparent: true,
-      opacity: 0.22,
-      roughness: 0.08,
-      metalness: 0.12,
+      opacity: 0.34,
+      roughness: 0.05,
+      metalness: 0.06,
+      depthWrite: false,
     }),
     glassFrosted: new THREE.MeshStandardMaterial({
-      color: '#e2edf2',
+      color: '#e6eff4',
       transparent: true,
-      opacity: 0.36,
-      roughness: 0.32,
-      metalness: 0.05,
+      opacity: 0.5,
+      roughness: 0.4,
+      metalness: 0.04,
+      depthWrite: false,
     }),
     chairFabric: new THREE.MeshStandardMaterial({ color: '#dcd7ce', roughness: 0.85 }),
     creamFabric: new THREE.MeshStandardMaterial({ color: '#d4cec2', roughness: 0.86 }),
@@ -387,7 +389,9 @@ export function buildGlassPartition(
   topBar.position.y = height - 0.045
   group.add(topBar)
 
-  const postCount = Math.min(panels, 2)
+  // One vertical mullion per glass panel so long runs read as real glazing,
+  // not as a bare floating frame.
+  const postCount = Math.max(2, Math.min(panels, 12))
   for (let i = 0; i <= postCount; i += 1) {
     const px = -len / 2 + (i / postCount) * len
     const post = makeRoundedMesh(0.06, height, 0.08, mats.charcoal, 0.01, false, false)

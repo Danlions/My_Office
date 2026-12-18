@@ -183,7 +183,7 @@ export class OfficeScene {
     // Cap DPR at 1.5 to keep fill-rate light and silky-smooth on Retina/HiDPI displays
     this.renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 1.5))
     this.renderer.shadowMap.enabled = true
-    this.renderer.shadowMap.type = THREE.PCFShadowMap
+    this.renderer.shadowMap.type = THREE.PCFSoftShadowMap
     this.renderer.toneMapping = THREE.ACESFilmicToneMapping
     this.renderer.toneMappingExposure = 1.06
     this.container.appendChild(this.renderer.domElement)
@@ -227,17 +227,17 @@ export class OfficeScene {
     this.hemiLight = new THREE.HemisphereLight('#f6f8fa', '#6e5c4b', 1.22)
     this.scene.add(this.hemiLight)
 
-    this.sunLight = new THREE.DirectionalLight('#fff8ed', 2.1)
-    this.sunLight.position.set(22, 28, 18)
+    this.sunLight = new THREE.DirectionalLight('#fff8ed', 1.9)
+    this.sunLight.position.set(17, 34, 14)
     this.sunLight.castShadow = true
-    this.sunLight.shadow.mapSize.set(1024, 1024)
-    this.sunLight.shadow.camera.left = -26
-    this.sunLight.shadow.camera.right = 26
-    this.sunLight.shadow.camera.top = 20
-    this.sunLight.shadow.camera.bottom = -20
+    this.sunLight.shadow.mapSize.set(2048, 2048)
+    this.sunLight.shadow.camera.left = -24
+    this.sunLight.shadow.camera.right = 24
+    this.sunLight.shadow.camera.top = 18
+    this.sunLight.shadow.camera.bottom = -18
     this.sunLight.shadow.camera.near = 2
-    this.sunLight.shadow.camera.far = 85
-    this.sunLight.shadow.normalBias = 0.03
+    this.sunLight.shadow.camera.far = 90
+    this.sunLight.shadow.normalBias = 0.035
     this.sunLight.shadow.bias = -0.0002
     this.scene.add(this.sunLight)
 
@@ -618,6 +618,7 @@ export class OfficeScene {
     const height = this.renderer.domElement.clientHeight || this.container.clientHeight
     if (width === 0 || height === 0) return
 
+    const placements: { agentId: string; x: number; y: number; visible: boolean }[] = []
     for (const [agentId, handle] of this.characters.entries()) {
       handle.character.getAnchorWorldPosition(this.projectedVec)
       this.projectedVec.project(this.camera)
@@ -625,9 +626,31 @@ export class OfficeScene {
         this.projectedVec.z < 1 &&
         Math.abs(this.projectedVec.x) <= 0.96 &&
         Math.abs(this.projectedVec.y) <= 0.96
-      const x = ((this.projectedVec.x + 1) / 2) * width
-      const y = ((1 - this.projectedVec.y) / 2) * height
+      placements.push({
+        agentId,
+        x: ((this.projectedVec.x + 1) / 2) * width,
+        y: ((1 - this.projectedVec.y) / 2) * height,
+        visible,
+      })
+    }
 
+    // Map-style label collision: keep the topmost label of a cluster and hide the
+    // ones that would overlap it, instead of piling 13 name tags on top of each other.
+    const LABEL_W = 92
+    const LABEL_H = 24
+    const placed: { x: number; y: number }[] = []
+    for (const item of placements.filter((p) => p.visible).sort((a, b) => a.y - b.y)) {
+      const overlaps = placed.some(
+        (other) => Math.abs(other.x - item.x) < LABEL_W && Math.abs(other.y - item.y) < LABEL_H,
+      )
+      if (overlaps) {
+        item.visible = false
+      } else {
+        placed.push({ x: item.x, y: item.y })
+      }
+    }
+
+    for (const { agentId, x, y, visible } of placements) {
       const prev = this.lastProjectedLabels.get(agentId)
       if (
         prev &&
@@ -765,7 +788,7 @@ export class OfficeScene {
       0,
       0,
       0,
-      new THREE.MeshStandardMaterial({ map: concreteFloorTexture([11, 7]), roughness: 0.42, metalness: 0.04 }),
+      new THREE.MeshStandardMaterial({ map: concreteFloorTexture([22, 14]), roughness: 0.46, metalness: 0.03 }),
     )
 
     // Warm European oak parquet in Executive Meeting, Orchestrator & Research/Library zones
@@ -840,7 +863,7 @@ export class OfficeScene {
       -15.1,
       -9.6,
       0.006,
-      new THREE.MeshStandardMaterial({ map: rugTexture('#364454', [6, 3]), roughness: 0.92 }),
+      new THREE.MeshStandardMaterial({ map: rugTexture('#44546a', [6, 3]), roughness: 0.92 }),
     )
     this.addFloorZone(
       'orchestrator_carpet',
@@ -849,7 +872,7 @@ export class OfficeScene {
       -4.5,
       -9.6,
       0.006,
-      new THREE.MeshStandardMaterial({ map: rugTexture('#2c443c', [3, 3]), roughness: 0.9 }),
+      new THREE.MeshStandardMaterial({ map: rugTexture('#3a5a4f', [3, 3]), roughness: 0.9 }),
     )
     this.addFloorZone(
       'security_carpet',
@@ -858,7 +881,7 @@ export class OfficeScene {
       9.6,
       10.5,
       0.006,
-      new THREE.MeshStandardMaterial({ map: rugTexture('#2c3a47', [3, 3]), roughness: 0.9 }),
+      new THREE.MeshStandardMaterial({ map: rugTexture('#3f4e5d', [3, 3]), roughness: 0.9 }),
     )
 
     // Build perimeter walls with Industrial Loft steel-grid windows (N/W) & sleek glass railings (S/E),
@@ -1028,18 +1051,31 @@ export class OfficeScene {
       [9.6, 10.5, 2.8, 0.22],   // Tim Security
       [18.0, 10.5, 3.0, 0.22],  // Ruangan Server MCP
     ]
-    // Batch all 17 architectural ceiling LED light bars into a single InstancedMesh draw call!
-    const ledGeo = new THREE.BoxGeometry(1, 0.07, 1)
+    // Batch all 17 architectural ceiling LED light bars into single draw calls,
+    // each wrapped in a slim charcoal housing so it reads as a luminaire instead of
+    // a white slab floating over the floor.
+    const housingGeo = new THREE.BoxGeometry(1, 0.085, 1)
+    const housingMat = new THREE.MeshStandardMaterial({ color: '#c3cad2', roughness: 0.4, metalness: 0.5 })
+    const housingInst = new THREE.InstancedMesh(housingGeo, housingMat, linearLights.length)
+    housingInst.name = 'ceiling_led_housings_instanced'
+    const ledGeo = new THREE.BoxGeometry(1, 0.05, 1)
     const ledInst = new THREE.InstancedMesh(ledGeo, this.ceilingLedMat, linearLights.length)
     ledInst.name = 'ceiling_led_bars_instanced'
     const ledDummy = new THREE.Object3D()
     linearLights.forEach(([lx, lz, w, d], idx) => {
-      ledDummy.position.set(lx, 3.22, lz)
-      ledDummy.scale.set(w, 1, d)
+      ledDummy.position.set(lx, 3.14, lz)
+      ledDummy.scale.set(w + 0.06, 1, d + 0.05)
+      ledDummy.updateMatrix()
+      housingInst.setMatrixAt(idx, ledDummy.matrix)
+
+      ledDummy.position.set(lx, 3.08, lz)
+      ledDummy.scale.set(w - 0.08, 1, d - 0.06)
       ledDummy.updateMatrix()
       ledInst.setMatrixAt(idx, ledDummy.matrix)
     })
+    housingInst.instanceMatrix.needsUpdate = true
     ledInst.instanceMatrix.needsUpdate = true
+    this.lampsGroup.add(housingInst)
     this.lampsGroup.add(ledInst)
 
     // Performance optimization: Only 2 wide strategic non-shadow evening fill lights (vs 13 PointLights!)

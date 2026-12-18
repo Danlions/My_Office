@@ -122,27 +122,27 @@ export function furnitureWoodTexture(tone: 'oak' | 'walnut' | 'oakDark'): THREE.
 
 export function concreteFloorTexture(repeat: [number, number]): THREE.CanvasTexture {
   return getOrCreateTexture(
-    `concrete-${repeat[0]}x${repeat[1]}`,
+    `concrete-v3-${repeat[0]}x${repeat[1]}`,
     512,
     512,
     (ctx) => {
       const rand = createRandom(31)
-      ctx.fillStyle = '#9b9891'
+      ctx.fillStyle = '#a3a099'
       ctx.fillRect(0, 0, 512, 512)
 
-      // Soft architectural troweled concrete mottling
-      for (let i = 0; i < 90; i += 1) {
+      // Soft architectural troweled concrete mottling (low contrast, fine grain only)
+      for (let i = 0; i < 140; i += 1) {
         const light = rand() > 0.48
-        ctx.fillStyle = light ? 'rgba(235, 232, 226, 0.06)' : 'rgba(85, 82, 76, 0.06)'
+        ctx.fillStyle = light ? 'rgba(238, 235, 229, 0.035)' : 'rgba(88, 85, 79, 0.03)'
         ctx.beginPath()
-        ctx.arc(rand() * 512, rand() * 512, 16 + rand() * 44, 0, Math.PI * 2)
+        ctx.arc(rand() * 512, rand() * 512, 10 + rand() * 26, 0, Math.PI * 2)
         ctx.fill()
       }
 
-      // Subtle expansion joints
-      ctx.fillStyle = 'rgba(72, 70, 65, 0.22)'
-      ctx.fillRect(0, 255, 512, 2)
-      ctx.fillRect(255, 0, 2, 512)
+      // Tidy 2m saw-cut joint grid (one joint per tile edge, no centre cross)
+      ctx.fillStyle = 'rgba(96, 93, 87, 0.14)'
+      ctx.fillRect(0, 0, 512, 1.6)
+      ctx.fillRect(0, 0, 1.6, 512)
     },
     repeat,
   )

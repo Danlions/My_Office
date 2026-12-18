@@ -1,6 +1,5 @@
 import type { RoomId } from '../data/rooms'
 import type { Agent, McpServerNode, NodeKind, SimulationPhase } from '../domain/types'
-import type { UrlValidationErrorCode } from '../security/urlPolicy'
 
 export type Locale = 'id' | 'en'
 
@@ -10,8 +9,6 @@ export interface UiDictionary {
   appTitle: string
   appHint: string
   toolbarAria: string
-  browserOpen: string
-  browserClose: string
   orchestratorBtn: string
   serverRoomBtn: string
   settingsBtn: string
@@ -85,92 +82,12 @@ export interface UiDictionary {
   mcpSectionTitle: string
   mcpSummaryLine: (healthy: number, error: number) => string
   mcpTimeout: string
-  // CenterBrowserPanel
-  browserRegionAria: string
-  browserTitle: string
-  pillInternalSafe: string
-  pillHttpsSandbox: string
-  btnRestore: string
-  btnMinimize: string
-  btnNormal: string
-  btnExpand: string
-  btnClose: string
-  ariaRestore: string
-  ariaMinimize: string
-  ariaNormal: string
-  ariaExpand: string
-  ariaClose: string
-  btnBack: string
-  btnForward: string
-  btnReload: string
-  ariaBack: string
-  ariaForward: string
-  ariaReload: string
-  ariaUrlInput: string
-  urlPlaceholder: string
-  btnGo: string
-  bookmarksAria: string
-  bookmarkSecurityLabel: string
-  bookmarkOsmLabel: string
-  secHubHeading: string
-  secHubSubtitle: (agentCount: number, teamCount: number) => string
-  btnViewOrchestrator: string
-  crewListAria: string
-  crewTeamsTitle: string
-  cardDataIntegrity: string
-  cardDataValid: string
-  cardDataInvalid: string
-  cardSandbox: string
-  cardSandboxOn: string
-  cardSandboxOff: string
-  cardBlockedUrls: string
-  cardRedactedSecrets: string
-  lockSectionAria: string
-  lockSectionTitle: string
-  lockSectionDesc: string
-  lockCreateLabel: string
-  lockCreatePlaceholder: string
-  lockGenRandom: string
-  lockEnableBtn: string
-  lockGeneratedPrefix: string
-  lockGeneratedMsg: string
-  lockEnabledMsg: string
-  lockEnableFailed: string
-  lockDisabledMsg: string
-  lockDisableFailed: string
-  lockStatusPrefix: string
-  lockStatusActive: string
-  lockNowBtn: string
-  lockDisableLabel: string
-  lockDisablePlaceholder: string
-  lockDisableBtn: string
-  auditSectionAria: string
-  auditSectionTitle: string
-  auditClearBtn: string
-  auditEmpty: string
-  frameShowing: (url: string) => string
-  frameOpenNewTab: string
-  frameSandboxTitle: string
-  // LockOverlay
-  lockOverlayAria: string
-  lockOverlayTitle: string
-  lockCorruptedDesc: string
-  lockCorruptedReset: string
-  lockLockedDesc: string
-  lockCodeLabel: string
-  lockCodePlaceholder: string
-  lockChecking: string
-  lockUnlockBtn: string
-  lockWrongCode: string
-  lockCheckError: string
 }
 
 const ID_DICT: UiDictionary = {
   appTitle: 'Agent Office',
   appHint: 'Klik monitor, karakter, atau rak MCP untuk melihat detail',
   toolbarAria: 'Kontrol ruang kantor',
-  browserOpen: 'Browser',
-  browserClose: 'Tutup Panel Browser',
   orchestratorBtn: 'Orchestrator',
   serverRoomBtn: 'Server MCP',
   settingsBtn: 'Pengaturan',
@@ -252,93 +169,12 @@ const ID_DICT: UiDictionary = {
   mcpSectionTitle: 'Ruangan Server (MCP)',
   mcpSummaryLine: (healthy, error) => `${healthy} Bagus · ${error} Error`,
   mcpTimeout: 'TIMEOUT',
-  browserRegionAria: 'Panel browser tengah',
-  browserTitle: 'Browser Kantor',
-  pillInternalSafe: 'Internal Aman',
-  pillHttpsSandbox: 'HTTPS Sandbox',
-  btnRestore: 'Pulihkan',
-  btnMinimize: 'Perkecil',
-  btnNormal: 'Normal',
-  btnExpand: 'Perbesar',
-  btnClose: 'Tutup',
-  ariaRestore: 'Pulihkan browser',
-  ariaMinimize: 'Perkecil browser',
-  ariaNormal: 'Ukuran normal browser',
-  ariaExpand: 'Perbesar browser',
-  ariaClose: 'Tutup browser',
-  btnBack: 'Kembali',
-  btnForward: 'Maju',
-  btnReload: 'Muat Ulang',
-  ariaBack: 'Mundur',
-  ariaForward: 'Maju',
-  ariaReload: 'Muat ulang halaman',
-  ariaUrlInput: 'Alamat URL browser',
-  urlPlaceholder: 'Masukkan URL HTTPS aman...',
-  btnGo: 'Buka',
-  bookmarksAria: 'Bookmark aman',
-  bookmarkSecurityLabel: 'Pusat Keamanan',
-  bookmarkOsmLabel: 'Peta OSM',
-  secHubHeading: 'Pusat Keamanan My_Office',
-  secHubSubtitle: (agentCount, teamCount) =>
-    `Kantor korporat modern 44m x 28m dengan ${agentCount} agen lintas ${teamCount} tim spesialis, Ruang Meeting 20 kursi, Auditorium, Pantry, dan Ruangan Server MCP.`,
-  btnViewOrchestrator: 'Lihat Orchestrator',
-  crewListAria: 'Daftar tim dan agen aktif',
-  crewTeamsTitle: 'Tim & Agen Aktif',
-  cardDataIntegrity: 'Integritas Data Agen',
-  cardDataValid: 'Valid',
-  cardDataInvalid: 'Bermasalah',
-  cardSandbox: 'Sandbox Browser',
-  cardSandboxOn: 'Aktif (HTTPS Saja)',
-  cardSandboxOff: 'Nonaktif',
-  cardBlockedUrls: 'URL Diblokir',
-  cardRedactedSecrets: 'Rahasia Disensor',
-  lockSectionAria: 'Kunci Akses Lokal',
-  lockSectionTitle: 'Kunci Akses Browser',
-  lockSectionDesc:
-    'Menggunakan hash PBKDF2-SHA256 dan jeda otomatis setelah 5 kali salah. Kunci ini melindungi tampilan browser lokal, bukan pengganti otentikasi server saat online.',
-  lockCreateLabel: 'Buat kode akses (minimal 8 karakter)',
-  lockCreatePlaceholder: 'Minimal 8 karakter...',
-  lockGenRandom: 'Buat Kode Acak',
-  lockEnableBtn: 'Aktifkan Kunci',
-  lockGeneratedPrefix: 'Kode dibuat:',
-  lockGeneratedMsg: 'Kode acak dibuat. Simpan kode ini sebelum mengaktifkan kunci.',
-  lockEnabledMsg: 'Kunci akses aktif untuk sesi ini.',
-  lockEnableFailed: 'Gagal mengaktifkan kunci akses.',
-  lockDisabledMsg: 'Kunci akses telah dimatikan.',
-  lockDisableFailed: 'Gagal mematikan kunci akses.',
-  lockStatusPrefix: 'Status kunci:',
-  lockStatusActive: 'Aktif dan Terbuka',
-  lockNowBtn: 'Kunci Sekarang',
-  lockDisableLabel: 'Matikan kunci (masukkan kode saat ini)',
-  lockDisablePlaceholder: 'Kode akses saat ini',
-  lockDisableBtn: 'Matikan Kunci',
-  auditSectionAria: 'Log Audit Keamanan',
-  auditSectionTitle: 'Log Audit Runtime',
-  auditClearBtn: 'Bersihkan Log',
-  auditEmpty: 'Belum ada kejadian keamanan yang tercatat pada sesi ini.',
-  frameShowing: (url) => `Menampilkan: ${url}`,
-  frameOpenNewTab: 'Buka di tab baru',
-  frameSandboxTitle: 'Halaman eksternal sandbox',
-  lockOverlayAria: 'Kunci Keamanan My_Office',
-  lockOverlayTitle: 'My_Office Terkunci',
-  lockCorruptedDesc:
-    'Data kunci akses lokal tidak terbaca atau rusak. Demi keamanan, tampilan tetap terkunci sampai konfigurasi direset.',
-  lockCorruptedReset: 'Reset Konfigurasi Kunci',
-  lockLockedDesc: 'Masukkan kode akses untuk membuka tampilan kantor dan panel kontrol.',
-  lockCodeLabel: 'Kode akses',
-  lockCodePlaceholder: 'Masukkan kode akses...',
-  lockChecking: 'Memeriksa...',
-  lockUnlockBtn: 'Buka Kunci',
-  lockWrongCode: 'Kode akses tidak cocok.',
-  lockCheckError: 'Gagal memeriksa kode akses.',
 }
 
 const EN_DICT: UiDictionary = {
   appTitle: 'Agent Office',
   appHint: 'Click a monitor, character, or MCP rack to inspect details',
   toolbarAria: 'Office workspace controls',
-  browserOpen: 'Browser',
-  browserClose: 'Close Browser Panel',
   orchestratorBtn: 'Orchestrator',
   serverRoomBtn: 'MCP Server',
   settingsBtn: 'Settings',
@@ -420,85 +256,6 @@ const EN_DICT: UiDictionary = {
   mcpSectionTitle: 'Server Room (MCP)',
   mcpSummaryLine: (healthy, error) => `${healthy} Healthy · ${error} Error`,
   mcpTimeout: 'TIMEOUT',
-  browserRegionAria: 'Center browser panel',
-  browserTitle: 'Office Browser',
-  pillInternalSafe: 'Internal Safe',
-  pillHttpsSandbox: 'HTTPS Sandbox',
-  btnRestore: 'Restore',
-  btnMinimize: 'Minimize',
-  btnNormal: 'Normal',
-  btnExpand: 'Expand',
-  btnClose: 'Close',
-  ariaRestore: 'Restore browser',
-  ariaMinimize: 'Minimize browser',
-  ariaNormal: 'Normal browser size',
-  ariaExpand: 'Expand browser',
-  ariaClose: 'Close browser',
-  btnBack: 'Back',
-  btnForward: 'Forward',
-  btnReload: 'Reload',
-  ariaBack: 'Go back',
-  ariaForward: 'Go forward',
-  ariaReload: 'Reload page',
-  ariaUrlInput: 'Browser URL address',
-  urlPlaceholder: 'Enter a safe HTTPS URL...',
-  btnGo: 'Open',
-  bookmarksAria: 'Safe bookmarks',
-  bookmarkSecurityLabel: 'Security Center',
-  bookmarkOsmLabel: 'OSM Map',
-  secHubHeading: 'My_Office Security Center',
-  secHubSubtitle: (agentCount, teamCount) =>
-    `Modern 44m x 28m corporate studio with ${agentCount} agents across ${teamCount} specialist teams, 20-seat Meeting Room, Auditorium, Pantry, and MCP Server Room.`,
-  btnViewOrchestrator: 'View Orchestrator',
-  crewListAria: 'Active teams and agents list',
-  crewTeamsTitle: 'Active Teams & Agents',
-  cardDataIntegrity: 'Agent Data Integrity',
-  cardDataValid: 'Valid',
-  cardDataInvalid: 'Invalid',
-  cardSandbox: 'Browser Sandbox',
-  cardSandboxOn: 'Active (HTTPS Only)',
-  cardSandboxOff: 'Disabled',
-  cardBlockedUrls: 'Blocked URLs',
-  cardRedactedSecrets: 'Redacted Secrets',
-  lockSectionAria: 'Local Access Lock',
-  lockSectionTitle: 'Browser Access Lock',
-  lockSectionDesc:
-    'Uses PBKDF2-SHA256 hashing and automatic throttling after 5 failed attempts. Protects the local browser view; not a replacement for server authentication.',
-  lockCreateLabel: 'Create access code (minimum 8 characters)',
-  lockCreatePlaceholder: 'Minimum 8 characters...',
-  lockGenRandom: 'Generate Random Code',
-  lockEnableBtn: 'Enable Lock',
-  lockGeneratedPrefix: 'Generated code:',
-  lockGeneratedMsg: 'Random code generated. Save this code before enabling the lock.',
-  lockEnabledMsg: 'Access lock is active for this session.',
-  lockEnableFailed: 'Failed to enable access lock.',
-  lockDisabledMsg: 'Access lock has been disabled.',
-  lockDisableFailed: 'Failed to disable access lock.',
-  lockStatusPrefix: 'Lock status:',
-  lockStatusActive: 'Active & Unlocked',
-  lockNowBtn: 'Lock Now',
-  lockDisableLabel: 'Disable lock (enter current code)',
-  lockDisablePlaceholder: 'Current access code',
-  lockDisableBtn: 'Disable Lock',
-  auditSectionAria: 'Security Audit Log',
-  auditSectionTitle: 'Runtime Audit Log',
-  auditClearBtn: 'Clear Log',
-  auditEmpty: 'No security events recorded in this session yet.',
-  frameShowing: (url) => `Showing: ${url}`,
-  frameOpenNewTab: 'Open in new tab',
-  frameSandboxTitle: 'Sandboxed external page',
-  lockOverlayAria: 'My_Office Security Lock',
-  lockOverlayTitle: 'My_Office Locked',
-  lockCorruptedDesc:
-    'Local access lock data is unreadable or corrupted. For safety, the view stays locked until the configuration is reset.',
-  lockCorruptedReset: 'Reset Lock Configuration',
-  lockLockedDesc: 'Enter your access code to unlock the office view and control panel.',
-  lockCodeLabel: 'Access code',
-  lockCodePlaceholder: 'Enter access code...',
-  lockChecking: 'Verifying...',
-  lockUnlockBtn: 'Unlock',
-  lockWrongCode: 'Access code does not match.',
-  lockCheckError: 'Failed to verify access code.',
 }
 
 const ROOM_LABELS_EN: Record<RoomId, { label: string; summary: string }> = {
@@ -1071,28 +828,6 @@ export function localizeMcpServer(server: McpServerNode, locale: Locale): McpSer
     healthyDiagnostic: tr.healthyDiagnostic,
     errorDiagnostic: tr.errorDiagnostic,
   }
-}
-
-const URL_ERROR_EN: Record<UrlValidationErrorCode, string> = {
-  EMPTY: 'Enter a target URL first.',
-  TOO_LONG: 'URL exceeds the 2048-character limit.',
-  CONTROL_CHAR: 'URL contains disallowed control characters.',
-  DANGEROUS_SCHEME: 'This URL scheme is blocked for browser security.',
-  INVALID_FORMAT: 'Invalid URL format.',
-  DISALLOWED_PROTOCOL: 'Only HTTPS URLs are allowed in the browser panel.',
-  EMBEDDED_CREDENTIALS: 'URLs with embedded username or password are rejected.',
-  PRIVATE_NETWORK: 'Access to local or private network addresses is blocked.',
-}
-
-export function localizeUrlError(
-  code: UrlValidationErrorCode,
-  fallbackReason: string,
-  locale: Locale,
-): string {
-  if (locale === 'en') {
-    return URL_ERROR_EN[code] ?? fallbackReason
-  }
-  return fallbackReason
 }
 
 export function localizeStepTitle(title: string | null, locale: Locale): string | null {

@@ -105,15 +105,6 @@ describe('App', () => {
     expect(screen.getByTestId('status-badge').textContent).toContain('◌')
   })
 
-  it('panel browser terbuka di tengah dan bisa ditutup serta dibuka lagi', () => {
-    render(<App source={source} controls={source} />)
-    expect(screen.getByRole('region', { name: 'Panel browser tengah' })).toBeTruthy()
-    fireEvent.click(screen.getByRole('button', { name: 'Tutup browser' }))
-    expect(screen.queryByRole('region', { name: 'Panel browser tengah' })).toBeNull()
-    fireEvent.click(screen.getByRole('button', { name: 'Browser' }))
-    expect(screen.getByRole('region', { name: 'Panel browser tengah' })).toBeTruthy()
-  })
-
   it('mendukung pergantian tema siang/malam dan mode wallpaper', () => {
     render(<App source={source} controls={source} />)
     fireEvent.click(screen.getByRole('button', { name: 'Mode Malam' }))
@@ -121,14 +112,14 @@ describe('App', () => {
     expect(screen.getByRole('button', { name: 'Mode Siang' })).toBeTruthy()
 
     fireEvent.click(screen.getByRole('button', { name: 'Mode Wallpaper' }))
-    expect(screen.queryByRole('region', { name: 'Panel browser tengah' })).toBeNull()
+    expect(screen.queryByRole('heading', { level: 1 })).toBeNull()
     expect(screen.getByRole('button', { name: 'Keluar Wallpaper' })).toBeTruthy()
 
     fireEvent.click(screen.getByRole('button', { name: 'Keluar Wallpaper' }))
-    expect(screen.getByRole('region', { name: 'Panel browser tengah' })).toBeTruthy()
+    expect(screen.getByRole('heading', { level: 1 })).toBeTruthy()
   })
 
-  it('pemilih kamera ruangan memuat 16 pilihan dan dapat diganti serta direset', () => {
+  it('pemilih kamera ruangan memuat 18 pilihan dan dapat diganti serta direset', () => {
     render(<App source={source} controls={source} />)
     const select = screen.getByLabelText('Pilih ruangan kamera') as HTMLSelectElement
     expect(select.options).toHaveLength(OFFICE_ROOMS.length)
@@ -140,12 +131,11 @@ describe('App', () => {
 
   it('mendukung toggle Mode Bahasa ID / EN secara konsisten dan menyimpannya ke localStorage', () => {
     render(<App source={source} controls={source} />)
-    expect(screen.getByText('Pusat Keamanan My_Office')).toBeTruthy()
+    expect(screen.getByRole('button', { name: 'Mode Malam' })).toBeTruthy()
 
     fireEvent.click(screen.getByRole('button', { name: 'Ganti bahasa antarmuka' }))
     expect(document.documentElement.lang).toBe('en')
     expect(window.localStorage.getItem(LANGUAGE_STORAGE_KEY)).toBe('en')
-    expect(screen.getByText('My_Office Security Center')).toBeTruthy()
     expect(screen.getByRole('button', { name: 'Night Mode' })).toBeTruthy()
     expect(screen.getByRole('button', { name: 'Reset Camera' })).toBeTruthy()
     expect(screen.getByRole('button', { name: 'Start' })).toBeTruthy()
@@ -153,7 +143,7 @@ describe('App', () => {
 
     fireEvent.click(screen.getByRole('button', { name: 'Switch interface language' }))
     expect(document.documentElement.lang).toBe('id')
-    expect(screen.getByText('Pusat Keamanan My_Office')).toBeTruthy()
+    expect(screen.getByRole('button', { name: 'Mode Malam' })).toBeTruthy()
   })
 
   it('menyediakan kontrol suara (Mute/Unmute, Volume, dan Ambien)', () => {

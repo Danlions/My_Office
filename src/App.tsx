@@ -11,9 +11,6 @@ import {
   type OfficeTheme,
   type TimeMode,
 } from './office3d/OfficeScene'
-import { AccessLockManager } from './security/accessLock'
-import { securityMonitor } from './security/securityMonitor'
-import { INTERNAL_SECURITY_URL } from './security/urlPolicy'
 import {
   checkLocalBridgeHealth,
   dispatchTaskToLocalBridge,
@@ -22,9 +19,7 @@ import {
   type ProjectFolder,
 } from './services/localBridgeClient'
 import { AgentPopup } from './ui/AgentPopup'
-import { CenterBrowserPanel } from './ui/CenterBrowserPanel'
 import { CommandPanel } from './ui/CommandPanel'
-import { LockOverlay } from './ui/LockOverlay'
 import { McpPopup } from './ui/McpPopup'
 import { OfficeCanvas, type OfficeSceneApi } from './ui/OfficeCanvas'
 import { SettingsPanel } from './ui/SettingsPanel'
@@ -74,7 +69,6 @@ function OfficeAppContent({ source, controls }: AppProps) {
   const { locale, toggleLocale, t } = useLanguage()
   const snapshot = useOfficeSnapshot(source)
   const audioSettings = useSyncExternalStore(soundEngine.subscribe, soundEngine.getSettings)
-  const lockManager = useMemo(() => new AccessLockManager(), [])
 
   const [selectedAgentId, setSelectedAgentId] = useState<string | null>(null)
   const [selectedMcpId, setSelectedMcpId] = useState<string | null>(null)
@@ -93,20 +87,8 @@ function OfficeAppContent({ source, controls }: AppProps) {
   const [hideNames, setHideNames] = useState<boolean>(() => readBooleanStorage(HIDE_NAMES_STORAGE_KEY))
   const [settingsOpen, setSettingsOpen] = useState<boolean>(false)
   const [wallpaperMode, setWallpaperMode] = useState<boolean>(readInitialWallpaperMode)
-  const [browserOpen, setBrowserOpen] = useState<boolean>(() => !readInitialWallpaperMode())
-  const [lockStatus, setLockStatus] = useState(() => lockManager.getStatus())
   const sceneApiRef = useRef<OfficeSceneApi | null>(null)
   const prevStatusesRef = useRef<Record<string, AgentStatus> | null>(null)
-
-  const syncLockStatus = useCallback(() => {
-    const next = lockManager.getStatus()
-    setLockStatus(next)
-    securityMonitor.setLockState(next)
-  }, [lockManager])
-
-  useEffect(() => {
-    syncLockStatus()
-  }, [syncLockStatus])
 
   useEffect(() => {
     document.documentElement.dataset.theme = theme
@@ -244,13 +226,11 @@ function OfficeAppContent({ source, controls }: AppProps) {
         setSelectedAgentId(null)
       } else if (selectedMcpId) {
         setSelectedMcpId(null)
-      } else if (browserOpen) {
-        setBrowserOpen(false)
       }
     }
     window.addEventListener('keydown', onKeyDown)
     return () => window.removeEventListener('keydown', onKeyDown)
-  }, [commandPanelOpen, settingsOpen, selectedAgentId, selectedMcpId, browserOpen])
+  }, [commandPanelOpen, settingsOpen, selectedAgentId, selectedMcpId])
 
   const handleSelectAgent = useCallback((id: string | null) => {
     setSelectedAgentId(id)
@@ -266,13 +246,6 @@ function OfficeAppContent({ source, controls }: AppProps) {
     setMcpStatuses((prev) => {
       const current = prev[mcpId] ?? 'healthy'
       const next: McpHealthStatus = current === 'healthy' ? 'error' : 'healthy'
-      securityMonitor.recordEvent(
-        next === 'error' ? 'warn' : 'info',
-        'integrity',
-        next === 'error'
-          ? `Node server ${mcpId} dialihkan ke status ERROR (simulasi gangguan).`
-          : `Node server ${mcpId} berhasil direstart dan kembali SEHAT.`,
-      )
       return { ...prev, [mcpId]: next }
     })
   }, [])
@@ -304,8 +277,6 @@ function OfficeAppContent({ source, controls }: AppProps) {
     ? mcpStatuses[selectedMcp.id] ?? selectedMcp.initialStatus
     : 'healthy'
 
-  const isLocked = lockStatus === 'locked' || lockStatus === 'corrupted'
-
   return (
     <main className={`app ${wallpaperMode ? 'app--wallpaper' : ''}`}>
       <OfficeCanvas
@@ -334,7 +305,6 @@ function OfficeAppContent({ source, controls }: AppProps) {
             onClick={() => {
               soundEngine.playClick()
               setWallpaperMode(false)
-              setBrowserOpen(true)
             }}
           >
             {t.wallpaperExit}
@@ -348,18 +318,6 @@ function OfficeAppContent({ source, controls }: AppProps) {
               <p className="app-hint">{t.appHint}</p>
             </div>
             <nav className="hud-toolbar" aria-label={t.toolbarAria}>
-              <button
-                type="button"
-                className={`hud-btn ${browserOpen ? 'hud-btn--active' : ''}`}
-                aria-pressed={browserOpen}
-                onMouseEnter={() => soundEngine.playHover()}
-                onClick={() => {
-                  soundEngine.playClick()
-                  setBrowserOpen((open) => !open)
-                }}
-              >
-                {browserOpen ? t.browserClose : t.browserOpen}
-              </button>
               <button
                 type="button"
                 className={`hud-btn ${selectedAgentId === '00-orchestrator' ? 'hud-btn--active' : ''}`}
@@ -504,7 +462,6 @@ function OfficeAppContent({ source, controls }: AppProps) {
                 onMouseEnter={() => soundEngine.playHover()}
                 onClick={() => {
                   soundEngine.playClick()
-                  setBrowserOpen(false)
                   setSettingsOpen(false)
                   setSelectedAgentId(null)
                   setSelectedMcpId(null)
@@ -587,25 +544,6 @@ function OfficeAppContent({ source, controls }: AppProps) {
             onClose={() => setSettingsOpen(false)}
           />
 
-          <CenterBrowserPanel
-            isOpen={browserOpen}
-            initialUrl={INTERNAL_SECURITY_URL}
-            lockManager={lockManager}
-            onLockStateChange={syncLockStatus}
-            onSelectAgent={handleSelectAgent}
-            onSelectOrchestrator={() => handleSelectAgent('00-orchestrator')}
-            mcpStatuses={mcpStatuses}
-            onSelectMcp={(mcpId) => {
-              handleSelectMcp(mcpId)
-              handleJumpToServerRoom()
-            }}
-            onJumpToServerRoom={() => {
-              handleJumpToServerRoom()
-              setBrowserOpen(false)
-            }}
-            onClose={() => setBrowserOpen(false)}
-          />
-
           {commandPanelOpen && (
             <CommandPanel
               agents={AGENTS}
@@ -650,14 +588,6 @@ function OfficeAppContent({ source, controls }: AppProps) {
 
           {controls && <SimulationBar snapshot={snapshot} controls={controls} />}
         </>
-      )}
-
-      {isLocked && (
-        <LockOverlay
-          status={lockStatus}
-          lockManager={lockManager}
-          onUnlock={syncLockStatus}
-        />
       )}
     </main>
   )

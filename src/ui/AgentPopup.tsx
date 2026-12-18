@@ -1,11 +1,9 @@
-import { useEffect, useState } from 'react'
+import { useState } from 'react'
 import { soundEngine } from '../audio/soundEngine'
 import { getLocalizedStatusDisplay } from '../domain/statusPresentation'
 import type { Agent, AgentState, NodeKind } from '../domain/types'
 import { useLanguage } from '../i18n/LanguageContext'
 import { localizeAgent, localizeAgentNote } from '../i18n/translations'
-import { sanitizeDisplayText } from '../security/sanitize'
-import { securityMonitor } from '../security/securityMonitor'
 import { WorkflowMesh } from './WorkflowMesh'
 
 interface AgentPopupProps {
@@ -20,25 +18,13 @@ export function AgentPopup({ agent, state, onClose }: AgentPopupProps) {
   const { locale, t } = useLanguage()
   const localizedAgent = localizeAgent(agent, locale)
   const display = getLocalizedStatusDisplay(state.status, locale)
-  const rawNote = localizeAgentNote(state.note, locale)
-  const sanitizedNote = rawNote ? sanitizeDisplayText(rawNote) : null
+  const note = localizeAgentNote(state.note, locale)
 
   const [detailInfoOpen, setDetailInfoOpen] = useState(true)
   const [skillsOpen, setSkillsOpen] = useState(true)
   const [meshOpen, setMeshOpen] = useState(true)
   const [nodeListOpen, setNodeListOpen] = useState(false)
   const skills = localizedAgent.skills ?? []
-
-  useEffect(() => {
-    if (sanitizedNote && sanitizedNote.redactedCount > 0) {
-      securityMonitor.recordEvent(
-        'warn',
-        'redaction',
-        `Menyensor ${sanitizedNote.redactedCount} pola rahasia pada catatan agen ${localizedAgent.name}.`,
-        sanitizedNote.redactedCount,
-      )
-    }
-  }, [localizedAgent.name, sanitizedNote?.redactedCount, state.note])
 
   return (
     <aside role="dialog" aria-label={t.popupAria(localizedAgent.name)} className="agent-popup">
@@ -102,7 +88,7 @@ export function AgentPopup({ agent, state, onClose }: AgentPopupProps) {
                 <span>{t.specFileLabel}:</span> <code>{localizedAgent.specFile}</code>
               </p>
             )}
-            {sanitizedNote ? <p className="agent-popup__note">{sanitizedNote.text}</p> : null}
+            {note ? <p className="agent-popup__note">{note}</p> : null}
           </div>
         )}
       </section>

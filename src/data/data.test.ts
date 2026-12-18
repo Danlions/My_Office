@@ -74,8 +74,8 @@ describe('data agen Tim Agent Iky (13 agen), ruangan & server MCP', () => {
     expect(validateScenario(SCENARIO, AGENTS)).toEqual([])
   })
 
-  it('OFFICE_ROOMS mencakup overview, seluruh ruang tim, fasilitas korporat, Ruangan Server MCP, dan area outdoor', () => {
-    expect(OFFICE_ROOMS).toHaveLength(18)
+  it('OFFICE_ROOMS mencakup overview, seluruh ruang tim, fasilitas korporat, dan Ruangan Server MCP', () => {
+    expect(OFFICE_ROOMS).toHaveLength(16)
     expect(OFFICE_ROOMS[0]?.id).toBe('overview')
     const roomIds = OFFICE_ROOMS.map((r) => r.id)
     expect(roomIds).toContain('orchestrator-suite')
@@ -93,16 +93,15 @@ describe('data agen Tim Agent Iky (13 agen), ruangan & server MCP', () => {
     expect(roomIds).toContain('auditorium')
     expect(roomIds).toContain('pantry')
     expect(roomIds).toContain('lobby')
-    expect(roomIds).toContain('outdoor-pool')
-    expect(roomIds).toContain('outdoor-garden')
   })
 
-  it('MCP_SERVERS valid dan memuat node MCP yang bagus (healthy) maupun error', () => {
+  it('MCP_SERVERS valid dan memuat 12 rak server MCP yang bagus (healthy) maupun error', () => {
+    expect(MCP_SERVERS).toHaveLength(12)
     expect(validateMcpServers(MCP_SERVERS)).toEqual([])
     const healthy = MCP_SERVERS.filter((s) => s.initialStatus === 'healthy')
     const errors = MCP_SERVERS.filter((s) => s.initialStatus === 'error')
-    expect(healthy.length).toBeGreaterThanOrEqual(3)
-    expect(errors.length).toBeGreaterThanOrEqual(2)
+    expect(healthy.length).toBeGreaterThanOrEqual(8)
+    expect(errors.length).toBeGreaterThanOrEqual(3)
   })
 
   it('setiap agen memiliki skill unik non-tumpang tindih, file spesifikasi agents/<id>.md valid, dan sinkron dengan AGENTS.md', () => {

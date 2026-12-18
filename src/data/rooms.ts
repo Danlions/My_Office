@@ -15,8 +15,6 @@ export type RoomId =
   | 'auditorium'
   | 'pantry'
   | 'lobby'
-  | 'outdoor-pool'
-  | 'outdoor-garden'
 
 export interface RoomPreset {
   id: RoomId
@@ -90,8 +88,8 @@ export const OFFICE_ROOMS: readonly RoomPreset[] = [
   },
   {
     id: 'room-file-manager',
-    label: 'Ruang File Manager (09)',
-    summary: 'Ruang tata kelola struktur folder snake_case, pengarsipan ke _archive/, dan pencatatan docs/decisions/.',
+    label: 'Gudang Arsip & File Manager (09)',
+    summary: 'Gudang arsip berisi rak box dokumen, tata kelola folder snake_case, dan pengarsipan ke _archive/.',
     cameraPos: [-12.6, 8.2, 18.2],
     cameraTarget: [-17.8, 0.9, 10.6],
   },
@@ -111,11 +109,11 @@ export const OFFICE_ROOMS: readonly RoomPreset[] = [
   },
   {
     id: 'server-room',
-    label: 'Ruangan Server (MCP)',
+    label: 'Ruangan Server (12 Rak MCP)',
     summary:
-      'Pusat data MCP berisi 6 rak server MCP interaktif yang menampilkan node sehat (hijau) maupun node error (merah).',
+      'Pusat data MCP tertutup berisi 12 rak server interaktif dalam 2 baris yang menampilkan node sehat (hijau) maupun error (merah).',
     cameraPos: [23.2, 8.4, 18.0],
-    cameraTarget: [18.0, 1.0, 10.6],
+    cameraTarget: [17.8, 1.0, 10.6],
   },
   {
     id: 'meeting',
@@ -142,22 +140,8 @@ export const OFFICE_ROOMS: readonly RoomPreset[] = [
   {
     id: 'lobby',
     label: 'Lobby & Resepsionis',
-    summary: 'Pintu masuk utama berlantai marmer dengan meja resepsionis elegan dan lounge tamu.',
+    summary: 'Pintu masuk utama berlantai marmer dengan meja resepsionis elegan dan lounge beanbag santai.',
     cameraPos: [0.0, 8.0, 19.6],
     cameraTarget: [0.0, 0.9, 10.8],
-  },
-  {
-    id: 'outdoor-pool',
-    label: 'Kolam & Santai Outdoor',
-    summary: 'Dek kayu cedar di sisi barat lengkap dengan kolam renang berkilau dan kursi santai.',
-    cameraPos: [-32.5, 9.2, 12.0],
-    cameraTarget: [-25.8, 0.4, 0.5],
-  },
-  {
-    id: 'outdoor-garden',
-    label: 'Taman & Teras Game',
-    summary: 'Halaman rumput, jalan setapak, lampu taman, serta teras timur berisi meja biliar dan pingpong.',
-    cameraPos: [32.5, 9.5, 13.5],
-    cameraTarget: [25.6, 0.8, 0.0],
   },
 ]

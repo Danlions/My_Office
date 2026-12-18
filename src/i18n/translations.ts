@@ -292,8 +292,8 @@ const ROOM_LABELS_EN: Record<RoomId, { label: string; summary: string }> = {
     summary: 'Final quality gate for 12-supervisor reviewing completeness, rule compliance, and PASS / REVISE / BLOCK verdicts.',
   },
   'room-file-manager': {
-    label: 'File & Archive Room (1 Agent)',
-    summary: 'Workspace for 09-file-manager governing snake_case folders, naming consistency, and _archive/ hygiene.',
+    label: 'Archive Warehouse & File Manager (1 Agent)',
+    summary: 'Archive warehouse with stacked document box racks for 09-file-manager governing snake_case folders and _archive/ hygiene.',
   },
   'room-release': {
     label: 'Release & Deploy Room (1 Agent)',
@@ -304,8 +304,8 @@ const ROOM_LABELS_EN: Record<RoomId, { label: string; summary: string }> = {
     summary: 'Security audit room for 11-security checking secrets, RLS, CSP, CORS, dependencies, and MCP safety.',
   },
   'server-room': {
-    label: 'Server Room (MCP)',
-    summary: 'Interactive MCP data center housing 6 server racks showing both healthy (green) and error (red) nodes.',
+    label: 'Server Room (12 MCP Racks)',
+    summary: 'Enclosed MCP data center housing 12 server racks in 2 rows showing both healthy (green) and error (red) nodes.',
   },
   meeting: {
     label: 'Main Meeting Room',
@@ -321,15 +321,7 @@ const ROOM_LABELS_EN: Record<RoomId, { label: string; summary: string }> = {
   },
   lobby: {
     label: 'Lobby & Reception',
-    summary: 'Marble main entrance with elegant reception counter and executive guest waiting lounge.',
-  },
-  'outdoor-pool': {
-    label: 'Outdoor Pool & Deck',
-    summary: 'West cedar timber deck featuring a shimmering swimming pool and poolside lounge chairs.',
-  },
-  'outdoor-garden': {
-    label: 'Garden & Game Terrace',
-    summary: 'Front lawn, stepping-stone path, bollard lights, and east terrace with billiard and ping-pong tables.',
+    summary: 'Marble main entrance with elegant reception counter and cozy beanbag waiting lounge.',
   },
 }
 
@@ -561,6 +553,54 @@ const MCP_EN: Record<
     diagnostic: 'Internal mTLS scanner daemon certificate expired; certificate rotation needed to restore auto-scans.',
     healthyDiagnostic: 'mTLS certificate rotated and SAST/CSP scanner daemon is actively monitoring all deliverables.',
     errorDiagnostic: 'Internal mTLS scanner daemon certificate expired; certificate rotation needed to restore auto-scans.',
+  },
+  'mcp-supabase-db': {
+    name: 'MCP Supabase & Postgres',
+    category: 'Database & Auth',
+    summary: 'Manages PostgreSQL connections, schema migrations, RLS policies, and Supabase endpoints.',
+    diagnostic: 'Connection pool healthy (4/40 active); replication and query indexes optimal.',
+    healthyDiagnostic: 'Connection pool healthy (4/40 active); replication and query indexes optimal.',
+    errorDiagnostic: 'Simulated connection pool exhaustion; restart node to clear idle connections.',
+  },
+  'mcp-iot-mqtt': {
+    name: 'MCP IoT MQTT & LoRa Broker',
+    category: 'IoT Telemetry',
+    summary: 'Ingests real-time ESP32 sensor telemetry, LoRa gateway packets, and actuator commands.',
+    diagnostic: 'MQTT broker receiving 120 msg/s from field nodes with zero packet loss.',
+    healthyDiagnostic: 'MQTT broker receiving 120 msg/s from field nodes with zero packet loss.',
+    errorDiagnostic: 'LoRa gateway missed keepalive heartbeat; broker restart required.',
+  },
+  'mcp-workspace-docs': {
+    name: 'MCP Google Workspace & Docs',
+    category: 'Documents & Slides',
+    summary: 'Syncs reports, Google Docs, Sheets, Slides, and Drive archives for Document & File Manager teams.',
+    diagnostic: 'Docs/Slides/Drive sync running smoothly at 31ms latency.',
+    healthyDiagnostic: 'Docs/Slides/Drive sync running smoothly at 31ms latency.',
+    errorDiagnostic: 'Drive sync token expired; restart node to refresh session.',
+  },
+  'mcp-cloudflare-edge': {
+    name: 'MCP Cloudflare Workers Edge',
+    category: 'Edge Hosting',
+    summary: 'Handles production deploys to Cloudflare Workers, DNS, preview routes, and edge health.',
+    diagnostic: 'Jakarta & Singapore Edge PoPs responding in 18ms with 200 OK.',
+    healthyDiagnostic: 'Jakarta & Singapore Edge PoPs responding in 18ms with 200 OK.',
+    errorDiagnostic: 'Edge bundle upload failed hash check; node restart required.',
+  },
+  'mcp-playwright-qa': {
+    name: 'MCP Playwright & Test Runner',
+    category: 'QA & Verification',
+    summary: 'Runs Vitest suites, headless Playwright E2E tests, and accessibility checks for Supervisor.',
+    diagnostic: 'Headless browser worker halted due to orphan sessions; restart QA node required.',
+    healthyDiagnostic: 'Playwright grid cleared and ready for automated UI/E2E verification.',
+    errorDiagnostic: 'Headless browser worker halted due to orphan sessions; restart QA node required.',
+  },
+  'mcp-context7-docs': {
+    name: 'MCP Context7 & Knowledge',
+    category: 'Library Docs',
+    summary: 'Provides up-to-date React, Three.js, Vite, and library API references across all agents.',
+    diagnostic: 'Latest library documentation index cached locally and ready.',
+    healthyDiagnostic: 'Latest library documentation index cached locally and ready.',
+    errorDiagnostic: 'Documentation index cache stale; restart node to re-sync.',
   },
 }
 

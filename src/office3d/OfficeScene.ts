@@ -12,14 +12,15 @@ import type { Agent, AgentState, AgentStatus, McpHealthStatus } from '../domain/
 import { AgentCharacter, disposeCharacterSharedResources } from './agentCharacter'
 import { AgentNavigationSystem } from './agentNavigation'
 import { createMonitorCanvas, drawMonitor } from './monitorTexture'
-import { buildOutdoorEnvironment, type OutdoorEnvironmentHandle } from './outdoorProps'
 import { resolveTimeMode, type OfficeTheme, type TimeMode } from './timeMode'
 import {
+  buildArchiveWarehouseRacks,
   buildAuditorium,
+  buildBeanbagLounge,
   buildBookshelf,
   buildBriefingCorner,
   buildCorporateReception,
-  buildFilingCabinets,
+  buildElevatorBank,
   buildFridge,
   buildGalonDispenser,
   buildGlassPartition,
@@ -33,10 +34,12 @@ import {
   buildPlant,
   buildPrinterStation,
   buildResearchPinboard,
+  buildServerRoomExtras,
   buildStudioKeyLight,
   buildTimelineSideMonitor,
   buildWall,
   buildWallProps,
+  buildWoodSlatWallWithTv,
   createOfficeMaterials,
   disposeRoundedGeometryCache,
   makeRoundedMesh,
@@ -45,6 +48,7 @@ import {
   type PaletteMaterials,
 } from './props'
 import {
+  concreteFloorTexture,
   disposeCachedTextures,
   marbleFloorTexture,
   pantryTileTexture,
@@ -126,8 +130,6 @@ export class OfficeScene {
   private readonly onSelectMcp?: (id: string | null) => void
   private readonly onHoverMcp?: (id: string | null) => void
   private readonly onProjectLabel?: (agentId: string, pos: ProjectedAgentLabel) => void
-
-  private outdoorEnv: OutdoorEnvironmentHandle | null = null
 
   private readonly mats: PaletteMaterials
   private readonly wallMat: THREE.MeshStandardMaterial
@@ -266,9 +268,6 @@ export class OfficeScene {
     this.scene.add(this.hoverRing)
 
     this.buildCorporateOffice()
-    this.outdoorEnv = buildOutdoorEnvironment(this.mats)
-    this.scene.add(this.outdoorEnv.group)
-    this.lampsGroup.add(this.outdoorEnv.lampsGroup)
     const specialistChairPlacements: ChairPlacement[] = []
     options.agents.forEach((agent, index) => {
       this.buildAgentDeskAndCharacter(agent, index, specialistChairPlacements)
@@ -332,10 +331,6 @@ export class OfficeScene {
         if (navState) {
           handle.character.syncFromNav(navState, elapsed, reducedMotion)
         }
-      }
-
-      if (!reducedMotion) {
-        this.outdoorEnv?.updateWater(elapsed)
       }
 
       // Subtle pulse on Error MCP LEDs so faulty racks stand out clearly in 3D
@@ -592,8 +587,8 @@ export class OfficeScene {
       this.sunLight.color.set('#ff9d5c')
       this.sunLight.intensity = 2.05
     } else {
-      this.scene.background = new THREE.Color('#d8e6d4')
-      this.scene.fog = new THREE.Fog('#d8e6d4', 66, 138)
+      this.scene.background = new THREE.Color('#e3e6e9')
+      this.scene.fog = new THREE.Fog('#e3e6e9', 64, 134)
       this.wallMat.color.set('#eceae4')
       this.wallCapMat.color.set('#c4c9cf')
       this.windowGlassMat.color.set('#a9d0e0')
@@ -610,8 +605,8 @@ export class OfficeScene {
   }
 
   private clampControlsTarget(): void {
-    this.controls.target.x = Math.min(28.0, Math.max(-28.0, this.controls.target.x))
-    this.controls.target.z = Math.min(18.0, Math.max(-15.0, this.controls.target.z))
+    this.controls.target.x = Math.min(20.5, Math.max(-20.5, this.controls.target.x))
+    this.controls.target.z = Math.min(13.0, Math.max(-13.0, this.controls.target.z))
     this.controls.target.y = Math.min(3.2, Math.max(0.2, this.controls.target.y))
   }
 
@@ -762,13 +757,33 @@ export class OfficeScene {
     this.scene.add(plinth)
 
     this.addFloorZone(
-      'workspace_parquet_floor',
+      'workspace_concrete_floor',
       OFFICE_BOUNDS.width,
       OFFICE_BOUNDS.depth,
       0,
       0,
       0,
-      new THREE.MeshStandardMaterial({ map: woodFloorTexture([15, 10]), roughness: 0.56 }),
+      new THREE.MeshStandardMaterial({ map: concreteFloorTexture([11, 7]), roughness: 0.42, metalness: 0.04 }),
+    )
+
+    // Warm European oak parquet in Executive Meeting, Orchestrator & Research/Library zones
+    this.addFloorZone(
+      'north_west_oak_floor',
+      21.0,
+      8.8,
+      -11.5,
+      -9.6,
+      0.004,
+      new THREE.MeshStandardMaterial({ map: woodFloorTexture([7, 3]), roughness: 0.52 }),
+    )
+    this.addFloorZone(
+      'research_oak_floor',
+      6.8,
+      7.0,
+      11.8,
+      1.1,
+      0.004,
+      new THREE.MeshStandardMaterial({ map: woodFloorTexture([3, 3]), roughness: 0.52 }),
     )
 
     // Lobby & Reception polished light marble floor (-5.6..+5.6, +7.0..+14.0)
@@ -883,8 +898,11 @@ export class OfficeScene {
       this.scene.add(wg)
     }
 
-    // 1. Main Meeting Room (20 seats!)
+    // 1. Main Meeting Room (20 seats + Wood Slat TV Wall!)
     this.scene.add(buildLargeMeetingTable(this.mats))
+    const slatTvWall = buildWoodSlatWallWithTv(this.mats)
+    slatTvWall.position.set(-21.75, 0, -9.6)
+    this.scene.add(slatTvWall)
 
     // 2. Orchestrator Suite
     const briefingCorner = buildBriefingCorner(this.mats)
@@ -895,7 +913,7 @@ export class OfficeScene {
     orchShelf.position.set(-7.6, 0, -10.2)
     this.scene.add(orchShelf)
 
-    // 3. Pantry / Coffee Bar
+    // 3. Pantry / Coffee Bar & Loft Elevator
     const pantryCounter = buildPantryCounter(this.mats)
     pantryCounter.position.set(2.5, 0, -13.35)
     this.scene.add(pantryCounter)
@@ -912,6 +930,10 @@ export class OfficeScene {
     pantryIsland.position.set(2.6, 0, -9.2)
     this.scene.add(pantryIsland)
 
+    const elevator = buildElevatorBank(this.mats)
+    elevator.position.set(7.9, 0, -13.72)
+    this.scene.add(elevator)
+
     // 4. Auditorium / Town Hall
     this.scene.add(buildAuditorium(this.mats))
 
@@ -920,24 +942,38 @@ export class OfficeScene {
     studioLight.position.set(-21.3, 0, -1.6)
     this.lampsGroup.add(studioLight)
 
-    // 6. Research Pinboard on south wall of Tim Research
+    // 6. Research & Library Pinboard + Bookshelves
     const pinboard = buildResearchPinboard(this.mats)
     pinboard.position.set(12.2, 1.48, 4.44)
     this.scene.add(pinboard)
 
-    // 7. Tim Report Filing Cabinets & Printer
-    const cabinets = buildFilingCabinets(this.mats, 4)
-    cabinets.position.set(-21.3, 0, 8.6)
-    this.scene.add(cabinets)
+    const researchShelf = buildBookshelf(this.mats, -Math.PI / 2)
+    researchShelf.position.set(14.8, 0, 1.6)
+    this.scene.add(researchShelf)
+
+    // 7. Gudang Arsip & File Manager (stacked archive boxes & steel racks) + Printer in Dokumen
+    this.scene.add(buildArchiveWarehouseRacks(this.mats))
 
     const docsPrinter = buildPrinterStation(this.mats)
-    docsPrinter.position.set(-20.4, 0, 13.3)
+    docsPrinter.position.set(-7.1, 0, 3.85)
     this.scene.add(docsPrinter)
 
-    // 8. Lobby & Reception
+    // 8. Lobby, Reception & Beanbag Lounge on Woven Rami Rug
     this.scene.add(buildCorporateReception(this.mats))
+    this.addFloorZone(
+      'beanbag_rami_rug',
+      3.8,
+      3.1,
+      -3.1,
+      11.4,
+      0.006,
+      new THREE.MeshStandardMaterial({ map: rugTexture('#c2ac82', [3, 3]), roughness: 0.94 }),
+    )
+    const beanbags = buildBeanbagLounge(this.mats)
+    beanbags.position.set(-3.1, 0, 11.4)
+    this.scene.add(beanbags)
 
-    // 9. Ruangan Server (MCP) — 6 interactive Healthy & Error MCP Racks + Telemetry Board
+    // 9. Ruangan Server (MCP) — 12 interactive Healthy & Error MCP Racks + Extras + Telemetry Board
     for (const mcp of MCP_SERVERS) {
       const status = this.mcpStatuses[mcp.id] ?? mcp.initialStatus
       const rack = buildMcpServerRack(this.mats, mcp.id, status)
@@ -947,6 +983,7 @@ export class OfficeScene {
       this.mcpRacks.set(mcp.id, rack)
       this.clickableMeshes.push(rack.hitbox)
     }
+    this.scene.add(buildServerRoomExtras(this.mats))
 
     const telemetryBoard = buildMcpTelemetryBoard(this.mats)
     telemetryBoard.position.set(21.75, 1.8, 10.6)

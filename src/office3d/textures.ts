@@ -40,38 +40,109 @@ function getOrCreateTexture(
 
 export function woodFloorTexture(repeat: [number, number]): THREE.CanvasTexture {
   return getOrCreateTexture(
-    `wood-${repeat[0]}x${repeat[1]}`,
+    `wood-v2-${repeat[0]}x${repeat[1]}`,
     512,
     512,
     (ctx) => {
       const rand = createRandom(17)
-      // Refined warm European oak parquet tones
-      const tones = ['#ba8a5c', '#ae7d50', '#c49669', '#b58456', '#a5764a']
+      // Natural warm European oak planks with subtle tonal variation and fine grain
+      const tones = ['#c59c72', '#bd9268', '#cca37a', '#b68b61', '#c1976d']
       const plankH = 64
       for (let row = 0; row < 512 / plankH; row += 1) {
-        let x = row % 2 === 0 ? 0 : -96
+        let x = row % 2 === 0 ? 0 : -110
         while (x < 512) {
-          const w = 128 + Math.floor(rand() * 96)
+          const w = 160 + Math.floor(rand() * 96)
           ctx.fillStyle = tones[Math.floor(rand() * tones.length)]!
           ctx.fillRect(x, row * plankH, w, plankH)
 
-          ctx.strokeStyle = 'rgba(66, 39, 18, 0.13)'
-          ctx.lineWidth = 1
-          for (let grain = 0; grain < 4; grain += 1) {
-            const y = row * plankH + 10 + rand() * (plankH - 20)
+          // Fine longitudinal wood fibers (soft alpha, zero harsh lines)
+          for (let fiber = 0; fiber < 14; fiber += 1) {
+            const fy = row * plankH + 3 + rand() * (plankH - 6)
+            const dark = rand() > 0.35
+            ctx.strokeStyle = dark ? 'rgba(92, 58, 28, 0.08)' : 'rgba(245, 224, 196, 0.1)'
+            ctx.lineWidth = 0.8 + rand() * 0.9
             ctx.beginPath()
-            ctx.moveTo(x + 4, y)
-            ctx.bezierCurveTo(x + w / 3, y + 3, x + (2 * w) / 3, y - 3, x + w - 4, y)
+            ctx.moveTo(x + 2, fy)
+            ctx.bezierCurveTo(
+              x + w * 0.33,
+              fy + (rand() - 0.5) * 2.2,
+              x + w * 0.66,
+              fy + (rand() - 0.5) * 2.2,
+              x + w - 2,
+              fy,
+            )
             ctx.stroke()
           }
 
-          ctx.fillStyle = 'rgba(54, 32, 16, 0.34)'
-          ctx.fillRect(x, row * plankH, 2, plankH)
+          // Subtle plank end bevel
+          ctx.fillStyle = 'rgba(72, 46, 24, 0.16)'
+          ctx.fillRect(x, row * plankH, 1.5, plankH)
+          ctx.fillStyle = 'rgba(255, 240, 220, 0.08)'
+          ctx.fillRect(x + 1.5, row * plankH, 1, plankH)
           x += w
         }
-        ctx.fillStyle = 'rgba(54, 32, 16, 0.32)'
-        ctx.fillRect(0, row * plankH, 512, 2)
+        ctx.fillStyle = 'rgba(72, 46, 24, 0.15)'
+        ctx.fillRect(0, row * plankH, 512, 1.5)
       }
+    },
+    repeat,
+  )
+}
+
+export function furnitureWoodTexture(tone: 'oak' | 'walnut' | 'oakDark'): THREE.CanvasTexture {
+  const palette =
+    tone === 'walnut'
+      ? { base: '#69462c', dark: 'rgba(38, 21, 11, 0.14)', light: 'rgba(156, 114, 78, 0.1)' }
+      : tone === 'oakDark'
+        ? { base: '#966b43', dark: 'rgba(58, 36, 18, 0.12)', light: 'rgba(218, 178, 134, 0.1)' }
+        : { base: '#c9a176', dark: 'rgba(98, 64, 34, 0.09)', light: 'rgba(248, 232, 208, 0.11)' }
+
+  return getOrCreateTexture(
+    `furn-wood-${tone}`,
+    256,
+    256,
+    (ctx) => {
+      const rand = createRandom(tone === 'walnut' ? 73 : tone === 'oakDark' ? 89 : 53)
+      ctx.fillStyle = palette.base
+      ctx.fillRect(0, 0, 256, 256)
+
+      for (let i = 0; i < 65; i += 1) {
+        const y = rand() * 256
+        ctx.strokeStyle = i % 3 === 0 ? palette.light : palette.dark
+        ctx.lineWidth = 0.7 + rand() * 1.4
+        ctx.beginPath()
+        ctx.moveTo(0, y)
+        ctx.bezierCurveTo(85, y + (rand() - 0.5) * 3, 170, y + (rand() - 0.5) * 3, 256, y)
+        ctx.stroke()
+      }
+    },
+    [1, 1],
+  )
+}
+
+export function concreteFloorTexture(repeat: [number, number]): THREE.CanvasTexture {
+  return getOrCreateTexture(
+    `concrete-${repeat[0]}x${repeat[1]}`,
+    512,
+    512,
+    (ctx) => {
+      const rand = createRandom(31)
+      ctx.fillStyle = '#9b9891'
+      ctx.fillRect(0, 0, 512, 512)
+
+      // Soft architectural troweled concrete mottling
+      for (let i = 0; i < 90; i += 1) {
+        const light = rand() > 0.48
+        ctx.fillStyle = light ? 'rgba(235, 232, 226, 0.06)' : 'rgba(85, 82, 76, 0.06)'
+        ctx.beginPath()
+        ctx.arc(rand() * 512, rand() * 512, 16 + rand() * 44, 0, Math.PI * 2)
+        ctx.fill()
+      }
+
+      // Subtle expansion joints
+      ctx.fillStyle = 'rgba(72, 70, 65, 0.22)'
+      ctx.fillRect(0, 255, 512, 2)
+      ctx.fillRect(255, 0, 2, 512)
     },
     repeat,
   )

@@ -32,34 +32,27 @@ export interface MeetingSeatSpec {
 
 export interface AgentRoomRouteSpec {
   roomId: string
-  /** Exact interior room bounds (walls/glass borders) for unambiguous zone detection */
   roomBounds: Rect2D
   desk: Point2D
   chair: Point2D
   readySpot: Point2D
   doneSpot: Point2D
-  /** Vertical aisle X inside the room leading straight to the doorway */
   roomAisleX: number
-  /** Horizontal aisle Z in front of desks (clear of readySpot & doneSpot) */
   frontAisleZ: number
-  /** Horizontal aisle Z behind chairs */
   backAisleZ: number
-  /** Point just inside the room doorway */
   doorInside: Point2D
-  /** Point just outside the room doorway in the corridor */
   doorOutside: Point2D
-  /** Room band: 'north' (Orchestrator), 'middle' (E-W main corridor), 'south' (South corridor + central spine) */
   band: 'north' | 'middle' | 'south'
 }
 
-/** Global building footprint (1 unit = 1 meter): 44m x 28m */
+/** Global building footprint (1 unit = 1 meter): 33m x 23m loft interior */
 export const OFFICE_BOUNDS = {
-  width: 44,
-  depth: 28,
-  minX: -22,
-  maxX: 22,
-  minZ: -14,
-  maxZ: 14,
+  width: 33,
+  depth: 23,
+  minX: -16.5,
+  maxX: 16.5,
+  minZ: -11.5,
+  maxZ: 11.5,
 } as const
 
 /** Physical agent collision metrics (in meters) */
@@ -67,188 +60,265 @@ export const AGENT_RADIUS = 0.32
 export const MIN_AGENT_SEPARATION = 0.78
 export const PREFERRED_AGENT_SEPARATION = 0.98
 
-/** Directional corridor lanes (separated by >= 0.9m to prevent head-on conflicts) */
+/** Directional corridor lanes for open-plan navigation */
 export const CORRIDOR_LANES = {
-  /** Westbound traffic (-X) inside the 2.8m-wide North E-W main corridor (Z = -5.2 .. -2.4) */
-  westboundZ: -4.25,
-  /** Eastbound traffic (+X) inside the 2.8m-wide North E-W main corridor */
-  eastboundZ: -3.35,
-  /** Northbound traffic (-Z) inside the 3.2m-wide Central N-S spine (X = -1.6 .. +1.6) */
-  northboundX: 0.6,
-  /** Southbound traffic (+Z) inside the 3.2m-wide Central N-S spine */
-  southboundX: -0.6,
-  /** Westbound traffic (-X) inside the 2.4m-wide South E-W corridor (Z = +4.6 .. +7.0) */
-  southWestboundZ: 5.35,
-  /** Eastbound traffic (+X) inside the 2.4m-wide South E-W corridor */
-  southEastboundZ: 6.25,
+  /** Main E-W corridor between north rooms and work benches (Z = -4.5) */
+  mainEastWestZ: -4.5,
+  /** N-S spine between work benches and lounge/cafe (X = -1) */
+  centralNorthSouthX: -1,
+  /** South E-W corridor past lounge/cafe (Z = 8.5) */
+  southEastWestZ: 8.5,
 } as const
 
-/** Main Meeting Room (-22..-8.0, -14..-5.2) navigation landmarks */
+/** Workbench stations (2 benches × 6 stations) — agent spawn/desk positions */
+const BENCH1_CX = -1 // bench 1 center X
+const BENCH1_Z = -1 // bench 1 Z (facing north)
+const BENCH2_CX = -1 // bench 2 center X
+const BENCH2_Z = 3.4 // bench 2 Z (facing south)
+const STATION_SPACING = 1.6
+const STATION_START_X = BENCH1_CX - (STATION_SPACING * 5) / 2 // -4.4
+
+function benchStation(side: 'north' | 'south', index: number): { desk: Point2D; chair: Point2D; readySpot: Point2D; doneSpot: Point2D } {
+  const x = STATION_START_X + index * STATION_SPACING
+  if (side === 'north') {
+    // Bench 1: facing north (monitors south), chair behind at z + 1.05
+    return {
+      desk: { x, z: BENCH1_Z },
+      chair: { x, z: BENCH1_Z + 1.05 },
+      readySpot: { x, z: BENCH1_Z - 1.5 },
+      doneSpot: { x, z: BENCH1_Z - 0.5 },
+    }
+  } else {
+    // Bench 2: facing south (monitors north), chair behind at z - 1.05
+    return {
+      desk: { x, z: BENCH2_Z },
+      chair: { x, z: BENCH2_Z - 1.05 },
+      readySpot: { x, z: BENCH2_Z + 1.5 },
+      doneSpot: { x, z: BENCH2_Z + 0.5 },
+    }
+  }
+}
+
+/** Meeting Room navigation landmarks (table at -5.5, -8; room -9..-2, -11.5..-5) */
 export const MEETING_NAV = {
-  doorOutside: { x: -9.5, z: -4.25 } as Point2D,
-  doorInside: { x: -9.5, z: -6.15 } as Point2D,
-  northAisleZ: -12.65,
-  southAisleZ: -6.4,
-  eastAisleX: -9.85,
-  /** Presentation spots along east showcase area, leaving 1.33m clear lane along eastAisleX (-9.85) */
+  doorOutside: { x: -5.5, z: -4.5 } as Point2D,
+  doorInside: { x: -5.5, z: -5.1 } as Point2D,
+  northAisleZ: -10.2,
+  southAisleZ: -6.3,
+  eastAisleX: -5.5,
   presenterSpots: [
-    { x: -8.52, z: -10.4, facing: -Math.PI * 0.55 },
-    { x: -8.52, z: -8.9, facing: -Math.PI * 0.52 },
+    { x: -7.0, z: -9.5, facing: Math.PI },
+    { x: -4.0, z: -9.5, facing: 0 },
   ] as readonly { x: number; z: number; facing: number }[],
 } as const
 
-/**
- * 20 executive conference chairs around the Grand Meeting Table (-15.8, -9.6, size 10.4m x 1.5m).
- * Easily accommodates all 13 offline agents of Tim Agent Iky with 1.00m spacing.
- */
-const MEETING_COL_XS = [
-  -11.3, -12.3, -13.3, -14.3, -15.3, -16.3, -17.3, -18.3, -19.3, -20.3,
-] as const
+/** 12 conference chairs around Meeting Table (-5.5, -8, size 7m x 1.5m) */
+const MEETING_COL_XS = [-8.5, -7.5, -6.5, -5.5, -4.5, -3.5] as const
 
 export const MEETING_SEATS: readonly MeetingSeatSpec[] = [
-  ...MEETING_COL_XS.map((x) => ({ x, z: -11.15, facing: 0, row: 'north' as const })),
-  ...MEETING_COL_XS.map((x) => ({ x, z: -8.05, facing: Math.PI, row: 'south' as const })),
+  ...MEETING_COL_XS.map((x) => ({ x, z: -10.2, facing: 0, row: 'north' as const })),
+  ...MEETING_COL_XS.map((x) => ({ x, z: -5.8, facing: Math.PI, row: 'south' as const })),
 ]
-
-function makeMiddleRoute(
-  roomId: string,
-  minX: number,
-  maxX: number,
-  deskX: number,
-  roomAisleX: number,
-  doorX: number,
-): AgentRoomRouteSpec {
-  return {
-    roomId,
-    roomBounds: { id: roomId, minX, maxX, minZ: -2.4, maxZ: 4.6 },
-    desk: { x: deskX, z: 1.6 },
-    chair: { x: deskX, z: 2.68 },
-    readySpot: { x: deskX, z: -1.4 },
-    doneSpot: { x: deskX, z: 0.3 },
-    roomAisleX,
-    frontAisleZ: -0.55,
-    backAisleZ: 3.8,
-    doorInside: { x: doorX, z: -1.5 },
-    doorOutside: { x: doorX, z: CORRIDOR_LANES.eastboundZ },
-    band: 'middle',
-  }
-}
-
-function makeSouthRoute(
-  roomId: string,
-  minX: number,
-  maxX: number,
-  deskX: number,
-  roomAisleX: number,
-  doorX: number,
-): AgentRoomRouteSpec {
-  return {
-    roomId,
-    roomBounds: { id: roomId, minX, maxX, minZ: 7.0, maxZ: 14.0 },
-    desk: { x: deskX, z: 10.6 },
-    chair: { x: deskX, z: 11.68 },
-    readySpot: { x: deskX, z: 7.95 },
-    doneSpot: { x: deskX, z: 9.65 },
-    roomAisleX,
-    frontAisleZ: 8.8,
-    backAisleZ: 12.85,
-    doorInside: { x: doorX, z: 7.95 },
-    doorOutside: { x: doorX, z: CORRIDOR_LANES.southEastboundZ },
-    band: 'south',
-  }
-}
 
 /** Exact routing & workstation layout for all 13 agents of Tim Agent Iky */
 export const AGENT_ROOM_ROUTES: Record<string, AgentRoomRouteSpec> = {
-  // 00. Orchestrator — Executive Command Suite (-8.0..-1.0, -14.0..-5.2)
+  // 00. Orchestrator — CEO Room (NW: -16..-9, -11..-5)
   '00-orchestrator': {
-    roomId: 'orchestrator-suite',
-    roomBounds: { id: 'orchestrator-suite', minX: -8.0, maxX: -1.0, minZ: -14.0, maxZ: -5.2 },
-    desk: { x: -5.0, z: -10.2 },
-    chair: { x: -5.0, z: -8.9 },
-    readySpot: { x: -3.2, z: -8.1 },
-    doneSpot: { x: -3.8, z: -6.9 },
-    roomAisleX: -2.1,
-    frontAisleZ: -7.2,
-    backAisleZ: -7.2,
-    doorInside: { x: -2.1, z: -6.2 },
-    doorOutside: { x: -2.1, z: CORRIDOR_LANES.westboundZ },
+    roomId: 'ceo-room',
+    roomBounds: { id: 'ceo-room', minX: -16, maxX: -9, minZ: -11, maxZ: -5 },
+    desk: { x: -13, z: -9.2 },
+    chair: { x: -13, z: -8.15 },
+    readySpot: { x: -13, z: -10.5 },
+    doneSpot: { x: -13, z: -7.5 },
+    roomAisleX: -12.5,
+    frontAisleZ: -5.5,
+    backAisleZ: -7.5,
+    doorInside: { x: -12.5, z: -5.5 },
+    doorOutside: { x: -12.5, z: -4.5 },
     band: 'north',
   },
 
-  // Studio Video & Konten (-22.0..-14.0): 06-video-motion & 07-konten-edukasi-motivasi
-  '06-video-motion': makeMiddleRoute('room-video', -22.0, -14.0, -19.6, -14.85, -14.85),
-  '07-konten-edukasi-motivasi': makeMiddleRoute('room-video', -22.0, -14.0, -17.0, -14.85, -14.85),
+  // Workbench 1 (facing north) — stations 0-5
+  '01-iot-mekatronika': {
+    roomId: 'workbench-north',
+    roomBounds: { id: 'workbench-north', minX: -9, maxX: 7, minZ: -4.5, maxZ: 1.5 },
+    ...benchStation('north', 0),
+    roomAisleX: -1,
+    frontAisleZ: -4.5,
+    backAisleZ: 1.5,
+    doorInside: { x: -1, z: -4.5 },
+    doorOutside: { x: -1, z: -4.5 },
+    band: 'middle',
+  },
+  '02-software-web': {
+    roomId: 'workbench-north',
+    roomBounds: { id: 'workbench-north', minX: -9, maxX: 7, minZ: -4.5, maxZ: 1.5 },
+    ...benchStation('north', 1),
+    roomAisleX: -1,
+    frontAisleZ: -4.5,
+    backAisleZ: 1.5,
+    doorInside: { x: -1, z: -4.5 },
+    doorOutside: { x: -1, z: -4.5 },
+    band: 'middle',
+  },
+  '03-ui-ux': {
+    roomId: 'workbench-north',
+    roomBounds: { id: 'workbench-north', minX: -9, maxX: 7, minZ: -4.5, maxZ: 1.5 },
+    ...benchStation('north', 2),
+    roomAisleX: -1,
+    frontAisleZ: -4.5,
+    backAisleZ: 1.5,
+    doorInside: { x: -1, z: -4.5 },
+    doorOutside: { x: -1, z: -4.5 },
+    band: 'middle',
+  },
+  '04-dokumen': {
+    roomId: 'workbench-north',
+    roomBounds: { id: 'workbench-north', minX: -9, maxX: 7, minZ: -4.5, maxZ: 1.5 },
+    ...benchStation('north', 3),
+    roomAisleX: -1,
+    frontAisleZ: -4.5,
+    backAisleZ: 1.5,
+    doorInside: { x: -1, z: -4.5 },
+    doorOutside: { x: -1, z: -4.5 },
+    band: 'middle',
+  },
+  '05-3d-animasi': {
+    roomId: 'workbench-north',
+    roomBounds: { id: 'workbench-north', minX: -9, maxX: 7, minZ: -4.5, maxZ: 1.5 },
+    ...benchStation('north', 4),
+    roomAisleX: -1,
+    frontAisleZ: -4.5,
+    backAisleZ: 1.5,
+    doorInside: { x: -1, z: -4.5 },
+    doorOutside: { x: -1, z: -4.5 },
+    band: 'middle',
+  },
+  '06-video-motion': {
+    roomId: 'workbench-north',
+    roomBounds: { id: 'workbench-north', minX: -9, maxX: 7, minZ: -4.5, maxZ: 1.5 },
+    ...benchStation('north', 5),
+    roomAisleX: -1,
+    frontAisleZ: -4.5,
+    backAisleZ: 1.5,
+    doorInside: { x: -1, z: -4.5 },
+    doorOutside: { x: -1, z: -4.5 },
+    band: 'middle',
+  },
 
-  // Studio Desain & 3D (-14.0..-7.8): 03-ui-ux & 05-3d-animasi
-  '03-ui-ux': makeMiddleRoute('room-3d-uiux', -14.0, -7.8, -12.35, -8.7, -8.7),
-  '05-3d-animasi': makeMiddleRoute('room-3d-uiux', -14.0, -7.8, -10.35, -8.7, -8.7),
-
-  // Ruang Dokumen (-7.8..-1.6): 04-dokumen
-  '04-dokumen': makeMiddleRoute('room-dokumen', -7.8, -1.6, -5.2, -2.5, -2.5),
-
-  // Lab Engineering IoT & Web (+1.6..+8.4): 01-iot-mekatronika & 02-software-web
-  '01-iot-mekatronika': makeMiddleRoute('room-software-iot', 1.6, 8.4, 4.35, 2.5, 2.5),
-  '02-software-web': makeMiddleRoute('room-software-iot', 1.6, 8.4, 6.45, 2.5, 2.5),
-
-  // Ruang Researcher (+8.4..+15.2): 08-researcher-rekomendasi
-  '08-researcher-rekomendasi': makeMiddleRoute('room-research', 8.4, 15.2, 12.1, 9.3, 9.3),
-
-  // Ruang Supervisor (+15.2..+22.0): 12-supervisor
-  '12-supervisor': makeMiddleRoute('room-supervisor', 15.2, 22.0, 18.8, 16.1, 16.1),
-
-  // Ruang File Manager (-22.0..-13.6): 09-file-manager
-  '09-file-manager': makeSouthRoute('room-file-manager', -22.0, -13.6, -17.7, -14.55, -14.55),
-
-  // Ruang Release (-13.6..-5.6): 10-release
-  '10-release': makeSouthRoute('room-release', -13.6, -5.6, -9.9, -6.6, -6.6),
-
-  // Ruang Security (+5.6..+13.6): 11-security
-  '11-security': makeSouthRoute('room-security', 5.6, 13.6, 9.8, 6.6, 6.6),
+  // Workbench 2 (facing south) — stations 0-5
+  '07-konten-edukasi-motivasi': {
+    roomId: 'workbench-south',
+    roomBounds: { id: 'workbench-south', minX: -9, maxX: 7, minZ: 1.5, maxZ: 6.5 },
+    ...benchStation('south', 0),
+    roomAisleX: -1,
+    frontAisleZ: 1.5,
+    backAisleZ: 6.5,
+    doorInside: { x: -1, z: 1.5 },
+    doorOutside: { x: -1, z: 1.5 },
+    band: 'middle',
+  },
+  '08-researcher-rekomendasi': {
+    roomId: 'workbench-south',
+    roomBounds: { id: 'workbench-south', minX: -9, maxX: 7, minZ: 1.5, maxZ: 6.5 },
+    ...benchStation('south', 1),
+    roomAisleX: -1,
+    frontAisleZ: 1.5,
+    backAisleZ: 6.5,
+    doorInside: { x: -1, z: 1.5 },
+    doorOutside: { x: -1, z: 1.5 },
+    band: 'middle',
+  },
+  '09-file-manager': {
+    roomId: 'workbench-south',
+    roomBounds: { id: 'workbench-south', minX: -9, maxX: 7, minZ: 1.5, maxZ: 6.5 },
+    ...benchStation('south', 2),
+    roomAisleX: -1,
+    frontAisleZ: 1.5,
+    backAisleZ: 6.5,
+    doorInside: { x: -1, z: 1.5 },
+    doorOutside: { x: -1, z: 1.5 },
+    band: 'middle',
+  },
+  '10-release': {
+    roomId: 'workbench-south',
+    roomBounds: { id: 'workbench-south', minX: -9, maxX: 7, minZ: 1.5, maxZ: 6.5 },
+    ...benchStation('south', 3),
+    roomAisleX: -1,
+    frontAisleZ: 1.5,
+    backAisleZ: 6.5,
+    doorInside: { x: -1, z: 1.5 },
+    doorOutside: { x: -1, z: 1.5 },
+    band: 'middle',
+  },
+  '11-security': {
+    roomId: 'workbench-south',
+    roomBounds: { id: 'workbench-south', minX: -9, maxX: 7, minZ: 1.5, maxZ: 6.5 },
+    ...benchStation('south', 4),
+    roomAisleX: -1,
+    frontAisleZ: 1.5,
+    backAisleZ: 6.5,
+    doorInside: { x: -1, z: 1.5 },
+    doorOutside: { x: -1, z: 1.5 },
+    band: 'middle',
+  },
+  '12-supervisor': {
+    roomId: 'workbench-south',
+    roomBounds: { id: 'workbench-south', minX: -9, maxX: 7, minZ: 1.5, maxZ: 6.5 },
+    ...benchStation('south', 5),
+    roomAisleX: -1,
+    frontAisleZ: 1.5,
+    backAisleZ: 6.5,
+    doorInside: { x: -1, z: 1.5 },
+    doorOutside: { x: -1, z: 1.5 },
+    band: 'middle',
+  },
 }
 
 /** Architectural walls & glass partitions (single source of truth for 3D scene & collision boxes) */
 export const ARCHITECTURAL_SEGMENTS: readonly WallSegmentSpec[] = [
-  // Outer perimeter (44m x 28m Loft Interior — rendered with steel-grid loft windows on N/W & glass railings on S/E)
-  { id: 'outer_wall_north', from: [-22, -14], to: [22, -14], height: 3.6, thickness: 0.28, kind: 'wall' },
-  { id: 'outer_wall_west', from: [-22, -14], to: [-22, 14], height: 3.6, thickness: 0.28, kind: 'wall' },
-  { id: 'outer_wall_south_west', from: [-22, 14], to: [-2.4, 14], height: 1.25, thickness: 0.2, kind: 'wall' },
-  { id: 'outer_wall_south_east', from: [2.4, 14], to: [22, 14], height: 1.25, thickness: 0.2, kind: 'wall' },
-  { id: 'outer_wall_east', from: [22, -14], to: [22, 14], height: 1.25, thickness: 0.2, kind: 'wall' },
+  // Perimeter: North (steel-grid loft windows)
+  { id: 'outer_north', from: [-16.5, -11.5], to: [16.5, -11.5], height: 4.2, thickness: 0.5, kind: 'wall', panels: 6 },
+  // Perimeter: West (steel-grid loft windows)
+  { id: 'outer_west', from: [-16.5, -11.5], to: [-16.5, 11.5], height: 4.2, thickness: 0.5, kind: 'wall', panels: 4 },
+  // Perimeter: South (glass railing)
+  { id: 'outer_south', from: [-16.5, 11.5], to: [16.5, 11.5], height: 1.25, thickness: 0.2, kind: 'wall' },
+  // Perimeter: East (glass railing)
+  { id: 'outer_east', from: [16.5, -11.5], to: [16.5, 11.5], height: 1.25, thickness: 0.2, kind: 'wall' },
 
-  // North band vertical dividers (Z = -14.0 .. -5.2)
-  { id: 'div_meeting_orch', from: [-8.0, -14], to: [-8.0, -5.2], height: 3.2, kind: 'glass', panels: 4 },
-  { id: 'div_orch_pantry', from: [-1.0, -14], to: [-1.0, -5.2], height: 3.2, kind: 'glass', panels: 4 },
-  { id: 'div_pantry_auditorium', from: [6.5, -14], to: [6.5, -5.2], height: 3.2, thickness: 0.22, kind: 'wall' },
+  // CEO Room partitions
+  { id: 'ceo_wall_s', from: [-9, -11.5], to: [-9, -5], height: 3.4, thickness: 0.15, kind: 'wall' },
+  { id: 'ceo_wall_e', from: [-9, -5], to: [-2, -5], height: 3.4, thickness: 0.15, kind: 'wall' },
+  { id: 'ceo_glass_w1', from: [-16.5, -5], to: [-13.1, -5], height: 3.4, kind: 'glass', panels: 3 },
+  { id: 'ceo_glass_w2', from: [-11.9, -5], to: [-9, -5], height: 3.4, kind: 'glass', panels: 2 },
 
-  // North band south glass facade along Main E-W Corridor (Z = -5.2)
-  { id: 'meeting_glass_south_w', from: [-22, -5.2], to: [-10.45, -5.2], height: 3.2, kind: 'glass', panels: 5 },
-  { id: 'meeting_glass_south_e', from: [-8.55, -5.2], to: [-8.0, -5.2], height: 3.2, kind: 'glass', panels: 1 },
-  { id: 'orch_glass_south_w', from: [-8.0, -5.2], to: [-3.0, -5.2], height: 3.2, kind: 'glass', panels: 3 },
-  { id: 'orch_glass_south_e', from: [-1.2, -5.2], to: [-1.0, -5.2], height: 3.2, kind: 'glass', panels: 1 },
-  { id: 'pantry_glass_south_w', from: [-1.0, -5.2], to: [1.2, -5.2], height: 3.2, kind: 'glass', panels: 1 },
-  { id: 'pantry_glass_south_e', from: [4.2, -5.2], to: [6.5, -5.2], height: 3.2, kind: 'glass', panels: 1 },
-  { id: 'aud_glass_south_w', from: [6.5, -5.2], to: [7.4, -5.2], height: 3.2, kind: 'glass', panels: 1 },
-  { id: 'aud_glass_south_e', from: [9.6, -5.2], to: [22.0, -5.2], height: 3.2, kind: 'glass', panels: 5 },
+  // Meeting Room (fully glazed)
+  { id: 'mtg_glass_n', from: [-9, -11.5], to: [-2, -11.5], height: 3.4, kind: 'glass', panels: 4 },
+  { id: 'mtg_glass_e', from: [-2, -11.5], to: [-2, -5], height: 3.4, kind: 'glass', panels: 3 },
+  { id: 'mtg_glass_s', from: [-2, -5], to: [-9, -5], height: 3.4, kind: 'glass', panels: 3 },
+  { id: 'mtg_glass_w', from: [-9, -5], to: [-9, -11.5], height: 3.4, kind: 'glass', panels: 4 },
 
-  // Open-plan Loft center: no heavy walls blocking the middle workspace!
-  // Only subtle glass acoustic screen flanking the central spine
-  { id: 'div_dokumen_spine', from: [-1.6, -1.6], to: [-1.6, 3.6], height: 1.45, kind: 'glass', panels: 2 },
-  { id: 'div_spine_eng', from: [1.6, -1.6], to: [1.6, 3.6], height: 1.45, kind: 'glass', panels: 2 },
+  // Library
+  { id: 'lib_glass_n', from: [-2, -11.5], to: [5, -11.5], height: 3.4, kind: 'glass', panels: 4 },
+  { id: 'lib_glass_e', from: [5, -11.5], to: [5, -5], height: 3.4, kind: 'glass', panels: 3 },
+  { id: 'lib_wall_s', from: [5, -5], to: [-2, -5], height: 3.4, thickness: 0.15, kind: 'wall' },
+  { id: 'lib_wall_w', from: [-2, -5], to: [-2, -11.5], height: 3.4, thickness: 0.15, kind: 'wall' },
 
-  // South band: Gudang Arsip & Release (glass) + Enclosed Server Room (solid wall)
-  { id: 'file_glass_north_w', from: [-22.0, 7.0], to: [-15.45, 7.0], height: 2.8, kind: 'glass', panels: 3 },
-  { id: 'release_glass_north_w', from: [-13.6, 7.0], to: [-7.5, 7.0], height: 2.6, kind: 'glass', panels: 3 },
-  { id: 'security_glass_north_e', from: [7.5, 7.0], to: [13.6, 7.0], height: 2.6, kind: 'glass', panels: 3 },
-  { id: 'server_wall_north_e', from: [15.5, 7.0], to: [22.0, 7.0], height: 3.2, thickness: 0.2, kind: 'wall' },
+  // Elevator shaft
+  { id: 'elev_n', from: [5.2, -11.5], to: [9.8, -11.5], height: 4.2, thickness: 0.2, kind: 'wall' },
+  { id: 'elev_e', from: [9.8, -11.5], to: [9.8, -8.4], height: 4.2, thickness: 0.2, kind: 'wall' },
+  { id: 'elev_s', from: [9.8, -8.4], to: [5.2, -8.4], height: 4.2, thickness: 0.2, kind: 'wall' },
+  { id: 'elev_w', from: [5.2, -8.4], to: [5.2, -11.5], height: 4.2, thickness: 0.2, kind: 'wall' },
 
-  // South band vertical dividers (Z = +7.0 .. +14.0)
-  { id: 'div_file_release', from: [-13.6, 7.0], to: [-13.6, 14.0], height: 2.8, kind: 'glass', panels: 3 },
-  { id: 'div_release_lobby', from: [-5.6, 7.0], to: [-5.6, 14.0], height: 2.6, kind: 'glass', panels: 3 },
-  { id: 'div_lobby_security', from: [5.6, 7.0], to: [5.6, 14.0], height: 2.6, kind: 'glass', panels: 3 },
-  { id: 'div_security_server', from: [13.6, 7.0], to: [13.6, 14.0], height: 3.2, thickness: 0.2, kind: 'wall' },
-  { id: 'server_wall_east', from: [22.0, 7.0], to: [22.0, 14.0], height: 3.2, thickness: 0.22, kind: 'wall' },
-  { id: 'server_wall_south', from: [13.6, 14.0], to: [22.0, 14.0], height: 3.2, thickness: 0.22, kind: 'wall' },
+  // Server Room (fully enclosed)
+  { id: 'srv_n', from: [10, -11.5], to: [16, -11.5], height: 3.4, thickness: 0.2, kind: 'wall' },
+  { id: 'srv_e', from: [16, -11.5], to: [16, -5], height: 3.4, thickness: 0.2, kind: 'wall' },
+  { id: 'srv_s_e', from: [12, -5], to: [16, -5], height: 3.4, thickness: 0.2, kind: 'wall' },
+  { id: 'srv_s_w1', from: [10, -5], to: [11.5, -5], height: 3.4, thickness: 0.2, kind: 'wall' },
+  { id: 'srv_w', from: [10, -5], to: [10, -11.5], height: 3.4, thickness: 0.2, kind: 'wall' },
+
+  // Lounge screen
+  { id: 'lounge_screen', from: [-16.5, 5], to: [-7, 5], height: 1.45, kind: 'glass', panels: 4 },
 ]
 
 function segmentToRect(seg: WallSegmentSpec): Rect2D {
@@ -291,16 +361,31 @@ function buildMcpRackObstacles(): Rect2D[] {
 
 /** Solid furniture collision footprints (tables, desks, counters, sofas, racks, stage) */
 export const FURNITURE_OBSTACLES: readonly Rect2D[] = [
-  { id: 'meeting_table', minX: -21.0, maxX: -10.6, minZ: -10.35, maxZ: -8.85 },
-  { id: 'orch_briefing_table', minX: -3.2, maxX: -1.8, minZ: -12.5, maxZ: -11.1 },
-  { id: 'pantry_north_bar', minX: -0.5, maxX: 5.8, minZ: -13.8, maxZ: -12.7 },
-  { id: 'pantry_island', minX: 1.2, maxX: 4.0, minZ: -9.9, maxZ: -8.6 },
-  { id: 'auditorium_stage', minX: 8.6, maxX: 21.0, minZ: -13.6, maxZ: -11.5 },
-  { id: 'auditorium_seats', minX: 9.8, maxX: 19.6, minZ: -10.2, maxZ: -6.4 },
-  { id: 'archive_west_racks', minX: -21.6, maxX: -20.7, minZ: 7.5, maxZ: 13.6 },
-  { id: 'archive_pallet', minX: -20.2, maxX: -18.8, minZ: 12.2, maxZ: 13.5 },
-  { id: 'lobby_reception', minX: 0.7, maxX: 4.3, minZ: 10.5, maxZ: 12.3 },
-  { id: 'lobby_lounge', minX: -4.8, maxX: -1.4, minZ: 10.2, maxZ: 12.8 },
+  // Meeting table
+  { id: 'meeting_table', minX: -8.5, maxX: -2.5, minZ: -10.35, maxZ: -5.65 },
+  // CEO desk + credenza
+  { id: 'ceo_desk', minX: -14.2, maxX: -11.8, minZ: -9.7, maxZ: -8.7 },
+  { id: 'ceo_credenza', minX: -14, maxX: -12, minZ: -7.8, maxZ: -7.2 },
+  // Workbench 1 (6 stations)
+  { id: 'bench1', minX: -5.6, maxX: 3.2, minZ: -1.75, maxZ: -0.25 },
+  // Workbench 2 (6 stations)
+  { id: 'bench2', minX: -5.6, maxX: 3.2, minZ: 2.65, maxZ: 4.15 },
+  // Library reading tables
+  { id: 'reading_table1', minX: 0.1, maxX: 1.9, minZ: -9.35, maxZ: -8.45 },
+  { id: 'reading_table2', minX: -0.3, maxX: 1.5, minZ: -9.35, maxZ: -8.45 },
+  // Cafe bar (horizontal)
+  { id: 'cafe_bar_h', minX: 9.5, maxX: 14.5, minZ: -0.35, maxZ: 0.35 },
+  // Cafe bar (vertical)
+  { id: 'cafe_bar_v', minX: 14.45, maxX: 15.15, minZ: 0.3, maxZ: 4.3 },
+  // Cafe island
+  { id: 'cafe_island', minX: 9.8, maxX: 12.2, minZ: 7.0, maxZ: 8.2 },
+  // Server racks (6)
+  { id: 'srv_rack_1', minX: 11.15, maxX: 11.85, minZ: -10.1, maxZ: -9.1 },
+  { id: 'srv_rack_2', minX: 12.65, maxX: 13.35, minZ: -10.1, maxZ: -9.1 },
+  { id: 'srv_rack_3', minX: 14.15, maxX: 14.85, minZ: -10.1, maxZ: -9.1 },
+  { id: 'srv_rack_4', minX: 11.15, maxX: 11.85, minZ: -6.9, maxZ: -5.9 },
+  { id: 'srv_rack_5', minX: 12.65, maxX: 13.35, minZ: -6.9, maxZ: -5.9 },
+  { id: 'srv_rack_6', minX: 14.15, maxX: 14.85, minZ: -6.9, maxZ: -5.9 },
   ...buildAgentDeskObstacles(),
   ...buildMcpRackObstacles(),
 ]

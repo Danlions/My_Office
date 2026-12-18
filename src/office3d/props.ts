@@ -1,6 +1,5 @@
 import * as THREE from 'three'
 import { RoundedBoxGeometry } from 'three/examples/jsm/geometries/RoundedBoxGeometry.js'
-import { MEETING_SEATS } from '../data/officeLayout'
 import type { McpHealthStatus } from '../domain/types'
 import {
   acousticWoodTexture,
@@ -689,15 +688,19 @@ export function buildLargeMeetingTable(mats: PaletteMaterials): THREE.Group {
     group.add(base)
   }
 
+  // Meeting room chairs: 6 north-facing, 6 south-facing around table at (-5.5, -8)
+  const mtgChairs: { x: number; z: number; rotationY: number }[] = []
+  for (let i = 0; i < 6; i += 1) {
+    const z = -10.8 + i * 1.0 // -10.8 to -5.8
+    mtgChairs.push({ x: -6.5, z, rotationY: Math.PI })   // north side facing south
+    mtgChairs.push({ x: -4.5, z, rotationY: 0 })         // south side facing north
+  }
+
   group.add(
     buildInstancedChairs(
       mats,
       mats.creamFabric,
-      MEETING_SEATS.map((seat) => ({
-        x: seat.x,
-        z: seat.z,
-        rotationY: seat.row === 'north' ? Math.PI : 0,
-      })),
+      mtgChairs,
       'meeting_chairs_instanced',
     ),
   )
@@ -1341,6 +1344,502 @@ export function buildLoftGlassRailing(
   }
   postInst.instanceMatrix.needsUpdate = true
   group.add(postInst)
+
+  return group
+}
+
+/**
+ * Long Work Bench with 6 dual-monitor workstations (open-plan loft style).
+ * Each station: desk surface, dual monitors, keyboard, ergonomic chair, divider.
+ */
+export function buildWorkBench(
+  mats: PaletteMaterials,
+  stations = 6,
+  spacing = 1.6,
+  facingNorth = true,
+): THREE.Group {
+  const group = new THREE.Group()
+  group.name = `workbench_${stations}stations`
+
+  const benchW = spacing * stations + 0.4
+  const benchD = 1.5
+  const deskH = 0.74
+  const deskThick = 0.04
+
+  // Main desk surface (single long slab)
+  const top = makeRoundedMesh(benchW, deskThick, benchD, mats.oak, 0.02, true, true)
+  top.position.set(0, deskH, 0)
+  top.castShadow = true
+  top.receiveShadow = true
+  group.add(top)
+
+  // Legs at ends + middle supports
+  const legCount = Math.max(3, Math.floor(stations / 2) + 2)
+  for (let i = 0; i < legCount; i += 1) {
+    const px = -benchW / 2 + 0.2 + (i / Math.max(1, legCount - 1)) * (benchW - 0.4)
+    const leg = makeRoundedMesh(0.07, deskH, benchD - 0.14, mats.charcoal, 0.02, false, true)
+    leg.position.set(px, deskH / 2, 0)
+    leg.castShadow = true
+    leg.receiveShadow = true
+    group.add(leg)
+  }
+
+  // Cable tray under desk
+  const tray = makeRoundedMesh(benchW - 0.4, 0.08, 0.22, mats.charcoal, 0.01, false, false)
+  tray.position.set(0, 0.52, 0)
+  group.add(tray)
+
+  // Per-station equipment
+  for (let i = 0; i < stations; i += 1) {
+    const sx = -benchW / 2 + 0.3 + i * spacing + (spacing - 1.2) / 2
+    const isNorth = facingNorth
+    const monitorZ = isNorth ? -0.35 : 0.35
+    const monitorRotY = isNorth ? 0 : Math.PI
+    const chairZ = isNorth ? 1.05 : -1.05
+
+    // Monitor arms (dual)
+    const armBase = makeRoundedMesh(0.12, 0.06, 0.12, mats.charcoal, 0.01, false, false)
+    armBase.position.set(sx - 0.35, deskH + 0.03, monitorZ)
+    group.add(armBase)
+    const armBase2 = armBase.clone()
+    armBase2.position.set(sx + 0.35, deskH + 0.03, monitorZ)
+    group.add(armBase2)
+
+    // Dual monitor screens
+    const screenGeo = new THREE.PlaneGeometry(0.52, 0.32)
+    const screenMat = new THREE.MeshStandardMaterial({
+      map: slidePreviewTexture(),
+      emissiveMap: slidePreviewTexture(),
+      emissive: new THREE.Color('#ffffff'),
+      emissiveIntensity: 0.35,
+      roughness: 0.25,
+    })
+    const screen1 = new THREE.Mesh(screenGeo, screenMat)
+    screen1.position.set(sx - 0.35, deskH + 0.52, monitorZ - (isNorth ? 0.02 : -0.02))
+    screen1.rotation.set(-0.15, monitorRotY, 0)
+    group.add(screen1)
+    const screen2 = new THREE.Mesh(screenGeo, screenMat)
+    screen2.position.set(sx + 0.35, deskH + 0.52, monitorZ - (isNorth ? 0.02 : -0.02))
+    screen2.rotation.set(-0.15, monitorRotY, 0)
+    group.add(screen2)
+
+    // Keyboard
+    const kb = makeRoundedMesh(0.48, 0.02, 0.16, mats.charcoal, 0.005, false, false)
+    kb.position.set(sx, deskH + 0.025, isNorth ? 0.2 : -0.2)
+    group.add(kb)
+
+    // Desk divider between stations (except last)
+    if (i < stations - 1) {
+      const div = makeRoundedMesh(0.03, 0.35, 0.5, mats.glassFrosted, 0.005, false, false)
+      div.position.set(sx + spacing / 2, deskH + 0.175, 0)
+      group.add(div)
+    }
+  }
+
+  return group
+}
+
+/**
+ * Library Reading Table with 2 chairs (face-to-face or side-by-side).
+ */
+export function buildReadingTable(
+  mats: PaletteMaterials,
+  chairs = 2,
+  facingEachOther = true,
+): THREE.Group {
+  const group = new THREE.Group()
+  group.name = 'reading_table'
+
+  const tableW = 1.8
+  const tableD = 0.9
+  const tableH = 0.74
+
+  const top = makeRoundedMesh(tableW, 0.04, tableD, mats.walnut, 0.02, true, true)
+  top.position.set(0, tableH, 0)
+  top.castShadow = true
+  top.receiveShadow = true
+  group.add(top)
+
+  // 4 legs
+  for (const lx of [-tableW / 2 + 0.1, tableW / 2 - 0.1]) {
+    for (const lz of [-tableD / 2 + 0.1, tableD / 2 - 0.1]) {
+      const leg = makeRoundedMesh(0.055, tableH, 0.055, mats.charcoal, 0.02, false, true)
+      leg.position.set(lx, tableH / 2, lz)
+      leg.castShadow = true
+      leg.receiveShadow = true
+      group.add(leg)
+    }
+  }
+
+  // Table lamp
+  const lampBase = makeRoundedMesh(0.12, 0.03, 0.12, mats.brassAccent, 0.01, false, false)
+  lampBase.position.set(0, tableH + 0.015, -0.25)
+  group.add(lampBase)
+  const lampShade = makeRoundedMesh(0.28, 0.18, 0.28, mats.creamFabric, 0.02, false, false)
+  lampShade.position.set(0, tableH + 0.16, -0.25)
+  group.add(lampShade)
+  const lampGlow = new THREE.Mesh(
+    new THREE.SphereGeometry(0.12, 8, 6),
+    new THREE.MeshBasicMaterial({ color: '#fff8e0', transparent: true, opacity: 0.15 })
+  )
+  lampGlow.position.set(0, tableH + 0.22, -0.25)
+  group.add(lampGlow)
+
+  // Book stack
+  const bookColors = ['#1d4ed8', '#b91c1c', '#15803d', '#b45309', '#475569']
+  for (let b = 0; b < 3; b += 1) {
+    const book = makeRoundedMesh(0.18, 0.02 + b * 0.01, 0.24, new THREE.MeshStandardMaterial({
+      color: bookColors[b % bookColors.length]!, roughness: 0.75
+    }), 0.005, false, false)
+    book.position.set(0.4 - b * 0.15, tableH + 0.02 + b * 0.03, 0.2)
+    group.add(book)
+  }
+
+  return group
+}
+
+/**
+ * Cafe L-Bar with wood slat front (oak slats on charcoal frame).
+ * Includes countertop, bar stools positions, back bar shelving.
+ */
+export function buildCafeBar(mats: PaletteMaterials): THREE.Group {
+  const group = new THREE.Group()
+  group.name = 'cafe_bar'
+
+  // Main bar: 5m long, 0.7m deep, 1.1m high
+  const barW = 5.0
+  const barD = 0.7
+  const barH = 1.1
+  const counterThick = 0.04
+
+  // Countertop (light stone)
+  const counter = makeRoundedMesh(barW, counterThick, barD, mats.marbleLight, 0.015, true, true)
+  counter.position.set(0, barH, 0)
+  counter.castShadow = true
+  counter.receiveShadow = true
+  group.add(counter)
+
+  // Front face: wood slats
+  const slatCount = 24
+  const slatInst = new THREE.InstancedMesh(
+    new THREE.BoxGeometry(0.05, 0.9, 0.04),
+    mats.oak,
+    slatCount,
+  )
+  slatInst.castShadow = true
+  slatInst.receiveShadow = true
+  const dummy = new THREE.Object3D()
+  for (let i = 0; i < slatCount; i += 1) {
+    dummy.position.set(-barW / 2 + 0.1 + i * (barW - 0.2) / (slatCount - 1), barH / 2, -barD / 2 - 0.02)
+    dummy.updateMatrix()
+    slatInst.setMatrixAt(i, dummy.matrix)
+  }
+  slatInst.instanceMatrix.needsUpdate = true
+  group.add(slatInst)
+
+  // Base cabinet
+  const base = makeRoundedMesh(barW - 0.2, barH - counterThick, barD - 0.1, mats.charcoal, 0.02, true, true)
+  base.position.set(0, (barH - counterThick) / 2, 0)
+  group.add(base)
+
+  // Back bar shelving (bottles, glasses)
+  const backBar = makeRoundedMesh(barW - 0.3, 1.6, 0.3, mats.oakDark, 0.02, true, true)
+  backBar.position.set(0, barH + 0.8, barD / 2 + 0.15)
+  group.add(backBar)
+
+  // Bottles on back bar (instanced)
+  const bottleCount = 12
+  const bottleInst = new THREE.InstancedMesh(
+    new THREE.CylinderGeometry(0.025, 0.035, 0.28, 8),
+    new THREE.MeshStandardMaterial({ roughness: 0.3, metalness: 0.1 }),
+    bottleCount,
+  )
+  const bottleDummy = new THREE.Object3D()
+  for (let i = 0; i < bottleCount; i += 1) {
+    const bx = -barW / 2 + 0.25 + (i % 6) * (barW - 0.5) / 5
+    const bz = barD / 2 + 0.15 + (i >= 6 ? 0.1 : 0)
+    bottleDummy.position.set(bx, barH + 0.9, bz)
+    bottleDummy.scale.set(1, 1, 1)
+    bottleDummy.updateMatrix()
+    bottleInst.setMatrixAt(i, bottleDummy.matrix)
+  }
+  bottleInst.instanceMatrix.needsUpdate = true
+  group.add(bottleInst)
+
+  // Espresso machine (left side)
+  const espresso = makeRoundedMesh(0.45, 0.55, 0.4, mats.metal, 0.1, true, false)
+  espresso.position.set(-barW / 2 + 0.5, barH + 0.275, -0.05)
+  group.add(espresso)
+  const portafilter = makeRoundedMesh(0.08, 0.08, 0.15, mats.charcoal, 0.01, false, false)
+  portafilter.position.set(-barW / 2 + 0.5, barH + 0.35, -0.25)
+  group.add(portafilter)
+
+  // Grinder (next to espresso)
+  const grinder = makeRoundedMesh(0.2, 0.38, 0.2, mats.charcoal, 0.1, true, false)
+  grinder.position.set(-barW / 2 + 0.9, barH + 0.19, -0.05)
+  group.add(grinder)
+
+  return group
+}
+
+/**
+ * Cafe Island with sink, tap, and prep area.
+ */
+export function buildCafeIsland(mats: PaletteMaterials): THREE.Group {
+  const group = new THREE.Group()
+  group.name = 'cafe_island'
+
+  const w = 2.4
+  const d = 1.2
+  const h = 0.9
+  const topThick = 0.035
+
+  // Countertop
+  const top = makeRoundedMesh(w, topThick, d, mats.marbleLight, 0.01, true, true)
+  top.position.set(0, h, 0)
+  top.castShadow = true
+  top.receiveShadow = true
+  group.add(top)
+
+  // Base
+  const base = makeRoundedMesh(w - 0.2, h - topThick, d - 0.15, mats.oak, 0.02, true, true)
+  base.position.set(0, (h - topThick) / 2, 0)
+  group.add(base)
+
+  // Sink (integrated)
+  const sink = makeRoundedMesh(0.45, 0.03, 0.38, mats.metal, 0.02, false, false)
+  sink.position.set(-0.6, h + 0.015, 0)
+  group.add(sink)
+  const sinkBowl = makeRoundedMesh(0.4, 0.18, 0.33, new THREE.MeshStandardMaterial({
+    color: '#e8e8e8', roughness: 0.1, metalness: 0.85
+  }), 0.03, false, false)
+  sinkBowl.position.set(-0.6, h - 0.08, 0)
+  group.add(sinkBowl)
+
+  // Tap
+  const tap = makeRoundedMesh(0.03, 0.25, 0.03, mats.brassAccent, 0.01, false, false)
+  tap.position.set(-0.6, h + 0.25, 0.22)
+  group.add(tap)
+
+  // Microwave on right
+  const microwave = makeRoundedMesh(0.38, 0.28, 0.35, mats.charcoal, 0.02, true, false)
+  microwave.position.set(0.8, h + 0.14, -0.15)
+  group.add(microwave)
+  const mwDisplay = new THREE.Mesh(
+    new THREE.PlaneGeometry(0.12, 0.06),
+    new THREE.MeshBasicMaterial({ color: '#00ff44' })
+  )
+  mwDisplay.position.set(0.8, h + 0.2, -0.33)
+  mwDisplay.rotation.y = Math.PI / 2
+  group.add(mwDisplay)
+
+  // Coffee machine on far right
+  const coffee = makeRoundedMesh(0.32, 0.42, 0.3, mats.metal, 0.15, true, false)
+  coffee.position.set(1.15, h + 0.21, 0.15)
+  group.add(coffee)
+
+  return group
+}
+
+/**
+ * Bar Stool (low back, metal frame, oak seat).
+ */
+export function buildBarStool(mats: PaletteMaterials, height = 0.78): THREE.Group {
+  const group = new THREE.Group()
+  group.name = 'bar_stool'
+
+  const seatH = height
+  const seatW = 0.36
+  const seatD = 0.36
+
+  // Seat
+  const seat = makeRoundedMesh(seatW, 0.04, seatD, mats.oak, 0.02, true, true)
+  seat.position.set(0, seatH, 0)
+  seat.castShadow = true
+  seat.receiveShadow = true
+  group.add(seat)
+
+  // Foot ring
+  const footRing = new THREE.Mesh(
+    new THREE.TorusGeometry(0.18, 0.012, 8, 16),
+    mats.metal
+  )
+  footRing.rotation.x = -Math.PI / 2
+  footRing.position.set(0, seatH * 0.38, 0)
+  group.add(footRing)
+
+  // 4 legs
+  for (const lx of [-seatW / 2 + 0.04, seatW / 2 - 0.04]) {
+    for (const lz of [-seatD / 2 + 0.04, seatD / 2 - 0.04]) {
+      const leg = makeRoundedMesh(0.025, seatH, 0.025, mats.metal, 0.01, false, true)
+      leg.position.set(lx, seatH / 2, lz)
+      leg.castShadow = true
+      leg.receiveShadow = true
+      group.add(leg)
+    }
+  }
+
+  // Low back
+  const back = makeRoundedMesh(seatW, 0.28, 0.03, mats.oak, 0.02, false, false)
+  back.position.set(0, seatH + 0.14, seatD / 2 - 0.015)
+  group.add(back)
+
+  return group
+}
+
+/**
+ * Executive Desk (large, walnut, with pedestal drawer unit).
+ */
+export function buildExecutiveDesk(mats: PaletteMaterials): THREE.Group {
+  const group = new THREE.Group()
+  group.name = 'executive_desk'
+
+  const w = 2.4
+  const d = 1.1
+  const h = 0.76
+  const topThick = 0.05
+
+  // Top
+  const top = makeRoundedMesh(w, topThick, d, mats.walnut, 0.02, true, true)
+  top.position.set(0, h, 0)
+  top.castShadow = true
+  top.receiveShadow = true
+  group.add(top)
+
+  // Left pedestal (3 drawers)
+  const pedW = 0.42
+  const pedH = h - topThick
+  const pedD = d - 0.12
+  const pedestal = makeRoundedMesh(pedW, pedH, pedD, mats.oakDark, 0.02, false, true)
+  pedestal.position.set(-w / 2 + pedW / 2 + 0.05, pedH / 2, 0)
+  group.add(pedestal)
+  // Drawer fronts
+  for (let i = 0; i < 3; i += 1) {
+    const front = makeRoundedMesh(pedW - 0.04, 0.18, 0.03, mats.oakDark, 0.01, false, false)
+    front.position.set(-w / 2 + pedW / 2 + 0.05, 0.15 + i * 0.22, pedD / 2 + 0.02)
+    group.add(front)
+    const handle = makeRoundedMesh(0.1, 0.015, 0.02, mats.brassAccent, 0.005, false, false)
+    handle.position.set(-w / 2 + pedW / 2 + 0.05, 0.15 + i * 0.22, pedD / 2 + 0.04)
+    group.add(handle)
+  }
+
+  // Right legs (2)
+  for (const lx of [w / 2 - 0.1]) {
+    for (const lz of [-d / 2 + 0.1, d / 2 - 0.1]) {
+      const leg = makeRoundedMesh(0.06, h - topThick, 0.06, mats.charcoal, 0.02, false, true)
+      leg.position.set(lx, (h - topThick) / 2, lz)
+      leg.castShadow = true
+      leg.receiveShadow = true
+      group.add(leg)
+    }
+  }
+
+  // Modesty panel
+  const modesty = makeRoundedMesh(w - pedW - 0.2, 0.45, 0.03, mats.walnut, 0.01, false, false)
+  modesty.position.set(0.1, h - 0.25, 0)
+  group.add(modesty)
+
+  return group
+}
+
+/**
+ * Credenza / Sideboard (low storage behind executive desk).
+ */
+export function buildCredenza(mats: PaletteMaterials): THREE.Group {
+  const group = new THREE.Group()
+  group.name = 'credenza'
+
+  const w = 2.0
+  const d = 0.5
+  const h = 0.72
+
+  const body = makeRoundedMesh(w, h, d, mats.walnut, 0.02, true, true)
+  body.position.set(0, h / 2, 0)
+  body.castShadow = true
+  body.receiveShadow = true
+  group.add(body)
+
+  // 4 doors
+  for (let i = 0; i < 4; i += 1) {
+    const door = makeRoundedMesh(w / 4 - 0.03, h - 0.1, 0.03, mats.walnut, 0.01, false, false)
+    door.position.set(-w / 2 + w / 8 + i * w / 4, 0, d / 2 + 0.02)
+    group.add(door)
+    const handle = makeRoundedMesh(0.08, 0.015, 0.02, mats.brassAccent, 0.005, false, false)
+    handle.position.set(-w / 2 + w / 8 + i * w / 4, -0.05, d / 2 + 0.04)
+    group.add(handle)
+  }
+
+  // Top decor: plant + lamp
+  const plant = buildPlant(mats, 0.8)
+  plant.position.set(-0.6, h + 0.05, -0.1)
+  group.add(plant)
+
+  const lampBase = makeRoundedMesh(0.1, 0.03, 0.1, mats.brassAccent, 0.01, false, false)
+  lampBase.position.set(0.6, h + 0.015, -0.1)
+  group.add(lampBase)
+  const lampShade = makeRoundedMesh(0.25, 0.16, 0.25, mats.creamFabric, 0.02, false, false)
+  lampShade.position.set(0.6, h + 0.15, -0.1)
+  group.add(lampShade)
+
+  return group
+}
+
+/**
+ * Side Table (small, oak, for lounge).
+ */
+export function buildSideTable(mats: PaletteMaterials): THREE.Group {
+  const group = new THREE.Group()
+  group.name = 'side_table'
+
+  const w = 0.45
+  const d = 0.45
+  const h = 0.55
+
+  const top = makeRoundedMesh(w, 0.03, d, mats.oak, 0.01, true, true)
+  top.position.set(0, h, 0)
+  top.castShadow = true
+  top.receiveShadow = true
+  group.add(top)
+
+  // Single central stem
+  const stem = makeRoundedMesh(0.05, h - 0.03, 0.05, mats.charcoal, 0.01, false, true)
+  stem.position.set(0, (h - 0.03) / 2, 0)
+  group.add(stem)
+  const base = makeRoundedMesh(0.25, 0.02, 0.25, mats.charcoal, 0.01, false, true)
+  base.position.set(0, 0.01, 0)
+  group.add(base)
+
+  return group
+}
+
+/**
+ * LED Strip for Server Rack (animated green/amber).
+ * Returns a group with userData.ledMeshes for per-frame animation.
+ */
+export function buildLEDStrip(mats: PaletteMaterials, rackHeight = 2.1, ledCount = 9): THREE.Group {
+  const group = new THREE.Group()
+  group.name = 'led_strip'
+
+  const strip = makeRoundedMesh(0.55, 0.04, 0.02, mats.charcoal, 0.01, false, false)
+  strip.position.set(0, 0.3, -0.51)
+  group.add(strip)
+
+  const ledGeo = new THREE.BoxGeometry(0.045, 0.025, 0.015)
+  const ledMatGreen = new THREE.MeshBasicMaterial({ color: '#4fd18a' })
+  const ledMatAmber = new THREE.MeshBasicMaterial({ color: '#ffd166' })
+  const ledMeshes: THREE.Mesh[] = []
+
+  for (let i = 0; i < ledCount; i += 1) {
+    const led = new THREE.Mesh(ledGeo, i % 2 === 0 ? ledMatGreen : ledMatAmber)
+    led.position.set(0, 0.3 + i * (rackHeight - 0.4) / (ledCount - 1), -0.52)
+    group.add(led)
+    ledMeshes.push(led)
+  }
+
+  // Store reference for animation
+  group.userData.ledMeshes = ledMeshes
+  group.userData.ledMatGreen = ledMatGreen
+  group.userData.ledMatAmber = ledMatAmber
 
   return group
 }

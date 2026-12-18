@@ -16,16 +16,22 @@ import { resolveTimeMode, type OfficeTheme, type TimeMode } from './timeMode'
 import {
   buildArchiveWarehouseRacks,
   buildAuditorium,
+  buildBarStool,
   buildBeanbagLounge,
   buildBookshelf,
   buildBriefingCorner,
+  buildCafeBar,
+  buildCafeIsland,
   buildCorporateReception,
+  buildCredenza,
   buildElevatorBank,
+  buildExecutiveDesk,
   buildFridge,
   buildGalonDispenser,
   buildGlassPartition,
   buildInstancedChairs,
   buildLargeMeetingTable,
+  buildLEDStrip,
   buildLoftGlassRailing,
   buildLoftWindowWall,
   buildMcpServerRack,
@@ -35,13 +41,17 @@ import {
   buildPantryIsland,
   buildPlant,
   buildPrinterStation,
+  buildReadingTable,
   buildResearchPinboard,
   buildServerRoomExtras,
+  buildSideTable,
+  buildCoffeeTable,
   buildStudioKeyLight,
   buildTimelineSideMonitor,
   buildWall,
   buildWallProps,
   buildWoodSlatWallWithTv,
+  buildWorkBench,
   createOfficeMaterials,
   disposeRoundedGeometryCache,
   makeRoundedMesh,
@@ -120,6 +130,7 @@ export class OfficeScene {
   private readonly characters = new Map<string, CharacterHandle>()
   private readonly mcpRacks = new Map<string, McpRackHandle>()
   private readonly agentsById = new Map<string, Agent>()
+  private readonly agentSlotIndex = new Map<string, number>()
   private readonly clickableMeshes: THREE.Object3D[] = []
   private readonly navigation: AgentNavigationSystem
   private readonly lastProjectedLabels = new Map<string, ProjectedAgentLabel>()
@@ -342,6 +353,24 @@ export class OfficeScene {
         this.mats.ledRed.emissiveIntensity = 1.45
       }
 
+      // Animate Server Room LED strips (green/amber scrolling)
+      const serverStrips = this.lampsGroup.userData.serverLedStrips as THREE.Group[] | undefined
+      if (serverStrips && !reducedMotion) {
+        for (const strip of serverStrips) {
+          const ledMeshes = strip.userData.ledMeshes as THREE.Mesh[] | undefined
+          const matGreen = strip.userData.ledMatGreen as THREE.MeshBasicMaterial | undefined
+          const matAmber = strip.userData.ledMatAmber as THREE.MeshBasicMaterial | undefined
+          if (ledMeshes && matGreen && matAmber) {
+            for (let i = 0; i < ledMeshes.length; i += 1) {
+              // Scroll pattern: shift colors based on time
+              const phase = (elapsed * 3 + i * 0.8) % 2
+              const mesh = ledMeshes[i]
+              if (mesh) mesh.material = phase < 1 ? matGreen : matAmber
+            }
+          }
+        }
+      }
+
       this.syncSelectionRings(elapsed, reducedMotion)
       if (!this.hideNames && !this.wallpaperMode) {
         this.projectLabels()
@@ -433,7 +462,8 @@ export class OfficeScene {
       const state = states[agentId]
       if (!state) continue
       handle.status = state.status
-      this.navigation.setAgentStatus(agentId, state.status)
+      const slotIndex = this.agentSlotIndex.get(agentId) ?? 0
+      this.navigation.setAgentStatus(agentId, state.status, slotIndex)
     }
   }
 
@@ -767,293 +797,366 @@ export class OfficeScene {
   }
 
   private buildCorporateOffice(): void {
-    // 44m x 28m architectural base plinth & warm European oak parquet main floor
-    const plinth = makeRoundedMesh(
-      OFFICE_BOUNDS.width + 0.6,
-      0.3,
-      OFFICE_BOUNDS.depth + 0.6,
-      this.mats.charcoal,
-      0.04,
-      false,
-      true,
-      'office_plinth',
-    )
+    // Building envelope: 33m x 23m footprint (loft interior), plinth & base floor
+    const BUILD_W = 33
+    const BUILD_D = 23
+    const plinth = makeRoundedMesh(BUILD_W + 0.6, 0.3, BUILD_D + 0.6, this.mats.charcoal, 0.04, false, true, 'office_plinth')
     plinth.position.set(0, -0.16, 0)
     this.scene.add(plinth)
 
+    // Base concrete floor (entire footprint)
     this.addFloorZone(
-      'workspace_concrete_floor',
-      OFFICE_BOUNDS.width,
-      OFFICE_BOUNDS.depth,
-      0,
-      0,
-      0,
-      new THREE.MeshStandardMaterial({ map: concreteFloorTexture([22, 14]), roughness: 0.46, metalness: 0.03 }),
+      'base_concrete_floor',
+      BUILD_W,
+      BUILD_D,
+      0, 0, 0,
+      new THREE.MeshStandardMaterial({ map: concreteFloorTexture([17, 12]), roughness: 0.46, metalness: 0.03 }),
     )
 
-    // Warm European oak parquet in Executive Meeting, Orchestrator & Research/Library zones
-    this.addFloorZone(
-      'north_west_oak_floor',
-      21.0,
-      8.8,
-      -11.5,
-      -9.6,
-      0.004,
-      new THREE.MeshStandardMaterial({ map: woodFloorTexture([7, 3]), roughness: 0.52 }),
-    )
-    this.addFloorZone(
-      'research_oak_floor',
-      6.8,
-      7.0,
-      11.8,
-      1.1,
-      0.004,
-      new THREE.MeshStandardMaterial({ map: woodFloorTexture([3, 3]), roughness: 0.52 }),
-    )
+    // --- PERIMETER ARCHITECTURE ---
+    // North wall: steel-grid loft windows (6 bays)
+    this.scene.add(buildLoftWindowWall([-BUILD_W/2, -BUILD_D/2], [BUILD_W/2, -BUILD_D/2], 4.2, this.mats, this.windowGlassMat, 6))
+    // West wall: steel-grid loft windows (4 bays)
+    this.scene.add(buildLoftWindowWall([-BUILD_W/2, -BUILD_D/2], [-BUILD_W/2, BUILD_D/2], 4.2, this.mats, this.windowGlassMat, 4))
+    // South edge: glass railing with oak curb
+    this.scene.add(buildLoftGlassRailing([-BUILD_W/2, BUILD_D/2], [BUILD_W/2, BUILD_D/2], this.mats))
+    // East edge: glass railing with oak curb
+    this.scene.add(buildLoftGlassRailing([BUILD_W/2, -BUILD_D/2], [BUILD_W/2, BUILD_D/2], this.mats))
+    // Corner columns
+    const corners: [number, number][] = [[-BUILD_W/2, -BUILD_D/2], [BUILD_W/2, -BUILD_D/2], [-BUILD_W/2, BUILD_D/2], [BUILD_W/2, BUILD_D/2]]
+    for (const [cx, cz] of corners) {
+      const col = makeRoundedMesh(0.5, 4.2, 0.5, this.mats.steelGrey, 0.02, true, true)
+      col.position.set(cx, 2.1, cz)
+      this.scene.add(col)
+    }
 
-    // Lobby & Reception polished light marble floor (-5.6..+5.6, +7.0..+14.0)
-    this.addFloorZone(
-      'lobby_marble_floor',
-      11.2,
-      7.0,
-      0,
-      10.5,
-      0.005,
-      new THREE.MeshStandardMaterial({ map: marbleFloorTexture([5, 3]), roughness: 0.24, metalness: 0.06 }),
-    )
+    // --- FLOOR ZONES (room-specific finishes) ---
+    // 1. CEO Room (NW): oak parquet + carpet
+    this.addFloorZone('ceo_oak', 7, 6, -12.5, -8, 0.004, new THREE.MeshStandardMaterial({ map: woodFloorTexture([7, 3]), roughness: 0.52 }))
+    this.addFloorZone('ceo_carpet', 4.4, 3.4, -13, -7.8, 0.005, new THREE.MeshStandardMaterial({ map: rugTexture('#3a5a4f', [4, 3]), roughness: 0.9 }))
 
-    // Auditorium stone/marble floor (+6.5..+22.0, -14.0..-5.2)
-    this.addFloorZone(
-      'auditorium_marble_floor',
-      15.5,
-      8.8,
-      14.25,
-      -9.6,
-      0.005,
-      new THREE.MeshStandardMaterial({ map: marbleFloorTexture([6, 4]), roughness: 0.28, metalness: 0.05 }),
-    )
+    // 2. Meeting Room (North center): oak parquet + carpet
+    this.addFloorZone('meeting_oak', 7, 6, -5.5, -8, 0.004, new THREE.MeshStandardMaterial({ map: woodFloorTexture([7, 3]), roughness: 0.52 }))
+    this.addFloorZone('meeting_carpet', 4.2, 5, -5.5, -8.1, 0.005, new THREE.MeshStandardMaterial({ map: rugTexture('#44546a', [4, 5]), roughness: 0.92 }))
 
-    // Pantry terrazzo stone tile floor (-1.0..+6.5, -14.0..-5.2)
-    this.addFloorZone(
-      'pantry_tile_floor',
-      7.5,
-      8.8,
-      2.75,
-      -9.6,
-      0.005,
-      new THREE.MeshStandardMaterial({ map: pantryTileTexture([4, 5]), roughness: 0.36 }),
-    )
+    // 3. Library (NE): oak parquet
+    this.addFloorZone('library_oak', 7, 6, 4.5, -8, 0.004, new THREE.MeshStandardMaterial({ map: woodFloorTexture([7, 3]), roughness: 0.52 }))
 
-    // Ruangan Server MCP anti-static technical raised tile floor (+13.6..+22.0, +7.0..+14.0)
-    this.addFloorZone(
-      'server_room_floor',
-      8.4,
-      7.0,
-      17.8,
-      10.5,
-      0.006,
-      new THREE.MeshStandardMaterial({ map: serverFloorTexture([5, 4]), roughness: 0.34, metalness: 0.16 }),
-    )
+    // 4. Elevator lobby (North center-east): concrete
+    // (base concrete already covers)
 
-    // Executive architectural carpets
-    this.addFloorZone(
-      'meeting_carpet',
-      12.4,
-      6.4,
-      -15.1,
-      -9.6,
-      0.006,
-      new THREE.MeshStandardMaterial({ map: rugTexture('#44546a', [6, 3]), roughness: 0.92 }),
-    )
-    this.addFloorZone(
-      'orchestrator_carpet',
-      5.6,
-      6.2,
-      -4.5,
-      -9.6,
-      0.006,
-      new THREE.MeshStandardMaterial({ map: rugTexture('#3a5a4f', [3, 3]), roughness: 0.9 }),
-    )
-    this.addFloorZone(
-      'security_carpet',
-      6.8,
-      5.6,
-      9.6,
-      10.5,
-      0.006,
-      new THREE.MeshStandardMaterial({ map: rugTexture('#3f4e5d', [3, 3]), roughness: 0.9 }),
-    )
+    // 5. Server Room (NE corner): raised anti-static tile
+    this.addFloorZone('server_floor', 6, 6, 13, -8, 0.006, new THREE.MeshStandardMaterial({ map: serverFloorTexture([6, 6]), roughness: 0.34, metalness: 0.16 }))
 
-    // Build perimeter walls with Industrial Loft steel-grid windows (N/W) & sleek glass railings (S/E),
-    // and interior partitions directly from ARCHITECTURAL_SEGMENTS
-    for (const seg of ARCHITECTURAL_SEGMENTS) {
-      if (seg.id === 'outer_wall_north') {
-        this.scene.add(buildLoftWindowWall(seg.from, seg.to, seg.height, this.mats, this.windowGlassMat, 8))
-      } else if (seg.id === 'outer_wall_west') {
-        this.scene.add(buildLoftWindowWall(seg.from, seg.to, seg.height, this.mats, this.windowGlassMat, 5))
-      } else if (
-        seg.id === 'outer_wall_south_west' ||
-        seg.id === 'outer_wall_south_east' ||
-        seg.id === 'outer_wall_east'
-      ) {
-        this.scene.add(buildLoftGlassRailing(seg.from, seg.to, this.mats))
-      } else if (seg.kind === 'wall') {
-        this.scene.add(
-          buildWall(
-            seg.from,
-            seg.to,
-            seg.height,
-            this.wallMat,
-            this.wallCapMat,
-            seg.thickness ?? 0.24,
-            seg.id,
-          ),
-        )
-      } else {
-        this.scene.add(
-          buildGlassPartition(seg.from, seg.to, seg.height, this.mats, seg.panels ?? 3, seg.id),
-        )
+    // 6. Work Benches (Central): concrete (base)
+    // 7. Lounge (SW): rami woven rug
+    this.addFloorZone('lounge_rami', 6.4, 5.6, -11.5, 7.2, 0.006, new THREE.MeshStandardMaterial({ map: rugTexture('#b59f5f', [6, 5]), roughness: 0.94 }))
+
+    // 8. Cafe/Kitchen (SE): concrete + tile at bar
+    this.addFloorZone('cafe_tile', 5.3, 0.9, 12, 1, 0.004, new THREE.MeshStandardMaterial({ map: pantryTileTexture([5, 1]), roughness: 0.36 }))
+
+    // --- INTERIOR PARTITIONS ---
+    // CEO room: solid walls on S & E, glass front on W with door gap
+    this.scene.add(buildWall([-9, -11], [-9, -5], 3.4, this.wallMat, this.wallCapMat, 0.15, 'ceo_wall_south'))
+    this.scene.add(buildWall([-9, -5], [-2, -5], 3.4, this.wallMat, this.wallCapMat, 0.15, 'ceo_wall_east'))
+    // CEO front glass wall with door gap at x=-12.5, width 1.2
+    this.scene.add(buildGlassPartition([-16, -5], [-13.1, -5], 3.4, this.mats, 3, 'ceo_glass_w'))
+    this.scene.add(buildGlassPartition([-11.9, -5], [-9, -5], 3.4, this.mats, 2, 'ceo_glass_e'))
+
+    // Meeting room: glass on all sides, wood slat feature wall on west side (inside)
+    this.scene.add(buildGlassPartition([-9, -11], [-2, -11], 3.4, this.mats, 4, 'mtg_glass_n'))
+    this.scene.add(buildGlassPartition([-2, -11], [-2, -5], 3.4, this.mats, 3, 'mtg_glass_e'))
+    this.scene.add(buildGlassPartition([-2, -5], [-9, -5], 3.4, this.mats, 3, 'mtg_glass_s'))
+    this.scene.add(buildGlassPartition([-9, -5], [-9, -11], 3.4, this.mats, 4, 'mtg_glass_w'))
+
+    // Library: glass on west, solid on east
+    this.scene.add(buildGlassPartition([-2, -11], [5, -11], 3.4, this.mats, 4, 'lib_glass_n'))
+    this.scene.add(buildGlassPartition([5, -11], [5, -5], 3.4, this.mats, 3, 'lib_glass_e'))
+    this.scene.add(buildWall([5, -5], [-2, -5], 3.4, this.wallMat, this.wallCapMat, 0.15, 'lib_wall_s'))
+    this.scene.add(buildWall([-2, -5], [-2, -11], 3.4, this.wallMat, this.wallCapMat, 0.15, 'lib_wall_w'))
+
+    // Elevator shaft: solid walls
+    this.scene.add(buildWall([5.2, -11], [9.8, -11], 4.2, this.wallMat, this.wallCapMat, 0.2, 'elev_n'))
+    this.scene.add(buildWall([9.8, -11], [9.8, -8.4], 4.2, this.wallMat, this.wallCapMat, 0.2, 'elev_e'))
+    this.scene.add(buildWall([9.8, -8.4], [5.2, -8.4], 4.2, this.wallMat, this.wallCapMat, 0.2, 'elev_s'))
+    this.scene.add(buildWall([5.2, -8.4], [5.2, -11], 4.2, this.wallMat, this.wallCapMat, 0.2, 'elev_w'))
+
+    // Server room: fully enclosed solid walls with secure door gap at (11.5, -5)
+    this.scene.add(buildWall([10, -11], [16, -11], 3.4, this.wallMat, this.wallCapMat, 0.2, 'srv_n'))
+    this.scene.add(buildWall([16, -11], [16, -5], 3.4, this.wallMat, this.wallCapMat, 0.2, 'srv_e'))
+    this.scene.add(buildWall([12, -5], [16, -5], 3.4, this.wallMat, this.wallCapMat, 0.2, 'srv_s_e'))
+    this.scene.add(buildWall([10, -5], [11.5, -5], 3.4, this.wallMat, this.wallCapMat, 0.2, 'srv_s_w1')) // door gap 11.5-12
+    this.scene.add(buildWall([10, -5], [10, -11], 3.4, this.wallMat, this.wallCapMat, 0.2, 'srv_w'))
+
+    // Lounge separation: low glass screen on north edge
+    this.scene.add(buildGlassPartition([-16, 5], [-7, 5], 1.45, this.mats, 4, 'lounge_screen'))
+
+    // Cafe bar front: wood slat screen on west side of bar
+    // (handled in buildCafeBar)
+
+    // --- FURNITURE & PROPS ---
+
+    // 1. CEO ROOM (NW: -16..-9, -11..-5)
+    // Executive desk facing glass front
+    const execDesk = buildExecutiveDesk(this.mats)
+    execDesk.position.set(-13, 0, -9.2)
+    execDesk.rotation.y = Math.PI // facing south toward glass
+    this.scene.add(execDesk)
+
+    // Credenza behind desk
+    const credenza = buildCredenza(this.mats)
+    credenza.position.set(-13, 0, -7.5)
+    this.scene.add(credenza)
+
+    // Bookshelf on east wall
+    const ceoShelf = buildBookshelf(this.mats, Math.PI / 2)
+    ceoShelf.position.set(-9.3, 0, -8)
+    this.scene.add(ceoShelf)
+
+    // 2 guest chairs in front of desk
+    const guestChair1 = buildOfficeChair(this.mats, this.mats.leatherDark, 0, false)
+    guestChair1.position.set(-14.2, 0, -10.1)
+    guestChair1.rotation.y = 0
+    this.scene.add(guestChair1)
+    const guestChair2 = buildOfficeChair(this.mats, this.mats.leatherDark, 0, false)
+    guestChair2.position.set(-11.8, 0, -10.1)
+    guestChair2.rotation.y = 0
+    this.scene.add(guestChair2)
+
+    // Side table with plant
+    const sideTable1 = buildSideTable(this.mats)
+    sideTable1.position.set(-15.2, 0, -6.5)
+    this.scene.add(sideTable1)
+
+    // Plants
+    const plant1 = buildPlant(this.mats, 1.1)
+    plant1.position.set(-15.3, 0, -10.2)
+    this.scene.add(plant1)
+    const plant2 = buildPlant(this.mats, 0.9)
+    plant2.position.set(-9.8, 0, -5.7)
+    this.scene.add(plant2)
+
+    // 2. MEETING ROOM (North center: -9..-2, -11..-5)
+    // Large meeting table (6 each side = 12 seats)
+    const mtgTable = buildLargeMeetingTable(this.mats)
+    mtgTable.position.set(-5.5, 0, -8)
+    this.scene.add(mtgTable)
+
+    // Wood slat TV wall on west wall
+    const mtgTvWall = buildWoodSlatWallWithTv(this.mats)
+    mtgTvWall.position.set(-8.9, 0, -8)
+    mtgTvWall.rotation.y = Math.PI / 2 // facing east
+    this.scene.add(mtgTvWall)
+
+    // 12 conference chairs (6 north, 6 south) - instanced
+    const mtgChairOffsets: [number, number][] = []
+    for (let i = 0; i < 6; i += 1) {
+      const z = -10.8 + i * 1.0 // -10.8 to -5.8
+      mtgChairOffsets.push([-6.5, z]) // north side facing south
+      mtgChairOffsets.push([-4.5, z]) // south side facing north
+    }
+    this.scene.add(buildInstancedChairs(this.mats, this.mats.chairFabric, mtgChairOffsets.map(([x,z])=>({x,z,rotationY: x<-5.5?Math.PI:0})), 'meeting_chairs_instanced'))
+
+    // Plants
+    const mtgPlant = buildPlant(this.mats, 1.0)
+    mtgPlant.position.set(-2.6, 0, -10.3)
+    this.scene.add(mtgPlant)
+
+    // 3. LIBRARY (NE: -2..5, -11..-5)
+    // Double bookshelves on east wall
+    const libShelf1 = buildBookshelf(this.mats, -Math.PI / 2)
+    libShelf1.position.set(3.2, 0, -8)
+    this.scene.add(libShelf1)
+    const libShelf2 = buildBookshelf(this.mats, -Math.PI / 2)
+    libShelf2.position.set(3.2, 0, -6.4)
+    this.scene.add(libShelf2)
+
+    // Two reading tables with chairs
+    const readingTable1 = buildReadingTable(this.mats, 2, true)
+    readingTable1.position.set(1.0, 0, -8.9)
+    readingTable1.rotation.y = Math.PI / 2
+    this.scene.add(readingTable1)
+    const readingTable2 = buildReadingTable(this.mats, 2, true)
+    readingTable2.position.set(0.6, 0, -8.9)
+    readingTable2.rotation.y = -Math.PI / 2
+    this.scene.add(readingTable2)
+
+    // Reading chairs (4 total) - instanced
+    const readingChairs: [number, number][] = [
+      [0.9, -8.9], [0.6, -8.9], [1.0, -8.0], [0.6, -8.0]
+    ]
+    this.scene.add(buildInstancedChairs(this.mats, this.mats.creamFabric, readingChairs.map(([x,z])=>({x,z,rotationY: 0})), 'reading_chairs_instanced'))
+
+    // Small side table
+    const libSide = buildSideTable(this.mats)
+    libSide.position.set(-0.9, 0, -6.3)
+    this.scene.add(libSide)
+
+    // Plant
+    const libPlant = buildPlant(this.mats, 1.0)
+    libPlant.position.set(4.3, 0, -5.7)
+    this.scene.add(libPlant)
+
+    // 4. ELEVATOR (North center-east: 5.2..9.8, -11..-8.4)
+    const elevator = buildElevatorBank(this.mats)
+    elevator.position.set(7.5, 0, -9.7)
+    this.scene.add(elevator)
+
+    // 5. SERVER ROOM (NE corner: 10..16, -11..-5)
+    // 6 server racks (3 each side facing each other)
+    const srvRackPositions: [number, number, number][] = [
+      [11.5, -9.6, 1],   [13, -9.6, 1],   [14.5, -9.6, 1],   // west row facing east
+      [11.5, -6.4, -1],  [13, -6.4, -1],  [14.5, -6.4, -1],  // east row facing west
+    ]
+    const ledStrips: THREE.Group[] = []
+    for (const [rx, rz, facing] of srvRackPositions) {
+      const rack = buildMcpServerRack(this.mats, `server_${rx}_${rz}`, 'healthy')
+      rack.group.position.set(rx, 0, rz)
+      rack.group.rotation.y = facing === 1 ? 0 : Math.PI
+      this.scene.add(rack.group)
+      this.mcpRacks.set(`server_${rx}_${rz}`, rack)
+      this.clickableMeshes.push(rack.hitbox)
+
+      // LED strip on each rack
+      const led = buildLEDStrip(this.mats, 2.1, 9)
+      led.position.set(rx, 0, rz + (facing === 1 ? 0.55 : -0.55))
+      led.rotation.y = facing === 1 ? 0 : Math.PI
+      this.scene.add(led)
+      ledStrips.push(led)
+    }
+    // Store for animation
+    this.lampsGroup.userData.serverLedStrips = ledStrips
+
+    // Server room extras (cable tray, AC, badge reader, extinguisher)
+    this.scene.add(buildServerRoomExtras(this.mats))
+
+    // 6. WORK BENCHES (Central open plan: two benches × 6 stations)
+    // Bench 1: facing north (monitors south), at z = -1
+    const bench1 = buildWorkBench(this.mats, 6, 1.6, true) // facingNorth = true
+    bench1.position.set(-1, 0, -1)
+    this.scene.add(bench1)
+
+    // Bench 2: facing south (monitors north), at z = 3.4
+    const bench2 = buildWorkBench(this.mats, 6, 1.6, false) // facingNorth = false
+    bench2.position.set(-1, 0, 3.4)
+    this.scene.add(bench2)
+
+    // Chairs for benches (12 total) - instanced
+    const benchChairOffsets: ChairPlacement[] = []
+    // Bench 1 chairs (behind stations, facing north)
+    for (let i = 0; i < 6; i += 1) {
+      const sx = -4.4 + i * 1.6 // bench1 spans ~ -5.6 to 3.2
+      benchChairOffsets.push({ x: sx, z: -1 + 1.05, rotationY: 0 })
+    }
+    // Bench 2 chairs (behind stations, facing south)
+    for (let i = 0; i < 6; i += 1) {
+      const sx = -4.4 + i * 1.6
+      benchChairOffsets.push({ x: sx, z: 3.4 - 1.05, rotationY: Math.PI })
+    }
+    this.scene.add(buildInstancedChairs(this.mats, this.mats.chairFabric, benchChairOffsets, 'bench_chairs_instanced'))
+
+    // 7. LOUNGE (SW: -16..-7, 5..11)
+    const beanbags = buildBeanbagLounge(this.mats)
+    beanbags.position.set(-11.5, 0, 7.2)
+    this.scene.add(beanbags)
+
+    // Side tables with plants
+    const sideTables: [number, number][] = [
+      [-12.2, 6.9], [-10.3, 7.1], [-13.2, 9.7], [-9.3, 8.9]
+    ]
+    for (const [x, z] of sideTables) {
+      const st = buildSideTable(this.mats)
+      st.position.set(x, 0, z)
+      this.scene.add(st)
+      // Small plant on some
+      if (Math.random() > 0.5) {
+        const p = buildPlant(this.mats, 0.6)
+        p.position.set(x + 0.1, 0, z + 0.1)
+        this.scene.add(p)
       }
     }
 
-    // Architectural navy accent feature panel behind Meeting Room board
-    const meetingAccent = makeRoundedMesh(13.6, 3.2, 0.08, this.mats.slateNavy, 0.01, false, true)
-    meetingAccent.position.set(-15.0, 1.6, -13.86)
-    this.scene.add(meetingAccent)
+    // Coffee table with succulents
+    const coffeeTable = buildCoffeeTable(this.mats)
+    coffeeTable.position.set(-11.5, 0, 3.6)
+    this.scene.add(coffeeTable)
 
-    // 1. Main Meeting Room (20 seats + Wood Slat TV Wall!)
-    this.scene.add(buildLargeMeetingTable(this.mats))
-    const slatTvWall = buildWoodSlatWallWithTv(this.mats)
-    slatTvWall.position.set(-21.75, 0, -9.6)
-    this.scene.add(slatTvWall)
-
-    // 2. Orchestrator Suite
-    const briefingCorner = buildBriefingCorner(this.mats)
-    briefingCorner.position.set(-2.5, 0, -11.8)
-    this.scene.add(briefingCorner)
-
-    const orchShelf = buildBookshelf(this.mats, Math.PI / 2)
-    orchShelf.position.set(-7.6, 0, -10.2)
-    this.scene.add(orchShelf)
-
-    // 3. Pantry / Coffee Bar & Loft Elevator
-    const pantryCounter = buildPantryCounter(this.mats)
-    pantryCounter.position.set(2.5, 0, -13.35)
-    this.scene.add(pantryCounter)
-
-    const fridge = buildFridge(this.mats)
-    fridge.position.set(5.3, 0, -13.3)
-    this.scene.add(fridge)
-
-    const galon = buildGalonDispenser(this.mats)
-    galon.position.set(-0.2, 0, -13.35)
-    this.scene.add(galon)
-
-    const pantryIsland = buildPantryIsland(this.mats)
-    pantryIsland.position.set(2.6, 0, -9.2)
-    this.scene.add(pantryIsland)
-
-    const elevator = buildElevatorBank(this.mats)
-    elevator.position.set(7.9, 0, -13.72)
-    this.scene.add(elevator)
-
-    // 4. Auditorium / Town Hall
-    this.scene.add(buildAuditorium(this.mats))
-
-    // 5. Tim VideoProducer Studio Softbox Key Light (inside lampsGroup so Hide Lampu hides it too!)
-    const studioLight = buildStudioKeyLight(this.mats)
-    studioLight.position.set(-21.3, 0, -1.6)
-    this.lampsGroup.add(studioLight)
-
-    // 6. Research & Library Pinboard + Bookshelves
-    const pinboard = buildResearchPinboard(this.mats)
-    pinboard.position.set(12.2, 1.48, 4.44)
-    this.scene.add(pinboard)
-
-    const researchShelf = buildBookshelf(this.mats, -Math.PI / 2)
-    researchShelf.position.set(14.8, 0, 1.6)
-    this.scene.add(researchShelf)
-
-    // 7. Gudang Arsip & File Manager (stacked archive boxes & steel racks) + Printer in Dokumen
-    this.scene.add(buildArchiveWarehouseRacks(this.mats))
-
-    const docsPrinter = buildPrinterStation(this.mats)
-    docsPrinter.position.set(-7.1, 0, 3.85)
-    this.scene.add(docsPrinter)
-
-    // 8. Lobby, Reception & Beanbag Lounge on Woven Rami Rug
-    this.scene.add(buildCorporateReception(this.mats))
-    this.addFloorZone(
-      'beanbag_rami_rug',
-      3.8,
-      3.1,
-      -3.1,
-      11.4,
-      0.006,
-      new THREE.MeshStandardMaterial({ map: rugTexture('#c2ac82', [3, 3]), roughness: 0.94 }),
-    )
-    const beanbags = buildBeanbagLounge(this.mats)
-    beanbags.position.set(-3.1, 0, 11.4)
-    this.scene.add(beanbags)
-
-    // 9. Ruangan Server (MCP) — 12 interactive Healthy & Error MCP Racks + Extras + Telemetry Board
-    for (const mcp of MCP_SERVERS) {
-      const status = this.mcpStatuses[mcp.id] ?? mcp.initialStatus
-      const rack = buildMcpServerRack(this.mats, mcp.id, status)
-      rack.group.position.set(mcp.position.x, 0, mcp.position.z)
-      rack.group.rotation.y = mcp.rotationY
-      this.scene.add(rack.group)
-      this.mcpRacks.set(mcp.id, rack)
-      this.clickableMeshes.push(rack.hitbox)
-    }
-    this.scene.add(buildServerRoomExtras(this.mats))
-
-    const telemetryBoard = buildMcpTelemetryBoard(this.mats)
-    telemetryBoard.position.set(21.75, 1.8, 10.6)
-    telemetryBoard.rotation.y = -Math.PI / 2
-    this.scene.add(telemetryBoard)
-
-    // Shared wall props (Meeting Whiteboard, Pantry Clock, Executive Art)
-    this.scene.add(buildWallProps(this.mats))
-
-    // Architectural corner plants placed cleanly outside all walkways
-    const plantCoords: [number, number, number][] = [
-      [-21.2, -13.1, 1.1],
-      [-8.5, -13.1, 0.95],
-      [-1.5, -13.1, 0.95],
-      [7.2, -13.1, 1.05],
-      [-4.9, 13.1, 1.05],
-      [4.9, 13.1, 1.05],
+    // Floor plants in lounge corners
+    const loungePlants: [number, number][] = [
+      [-15.3, 3.6], [-15.3, 10.2], [-8, 10.2]
     ]
-    for (const [px, pz, scale] of plantCoords) {
-      const plant = buildPlant(this.mats, scale)
-      plant.position.set(px, 0, pz)
-      this.scene.add(plant)
+    for (const [x, z] of loungePlants) {
+      const p = buildPlant(this.mats, 1.0)
+      p.position.set(x, 0, z)
+      this.scene.add(p)
     }
 
-    // Linear Architectural Ceiling LED Light Bars (inside lampsGroup so Hide Lampu hides them cleanly!)
+    // 8. CAFE / KITCHEN (SE: 7..15, 0..11)
+    // L-Bar (horizontal along z=0 from x=9.6 to 14.4, vertical along x=14.8 from z=0.3 to 4.3)
+    const cafeBar = buildCafeBar(this.mats)
+    cafeBar.position.set(12, 0, 0) // center of horizontal bar
+    cafeBar.rotation.y = 0
+    this.scene.add(cafeBar)
+
+    // Vertical bar segment (separate group for the L-shape)
+    const cafeBarV = buildCafeBar(this.mats)
+    cafeBarV.position.set(14.8, 0, 2.3)
+    cafeBarV.rotation.y = -Math.PI / 2
+    this.scene.add(cafeBarV)
+
+    // Cafe Island with sink
+    const cafeIsland = buildCafeIsland(this.mats)
+    cafeIsland.position.set(11, 0, 7.6)
+    this.scene.add(cafeIsland)
+
+    // Bar stools (horizontal bar: 4, vertical bar: 3, island: 2)
+    const stoolOffsets: ChairPlacement[] = [
+      { x: 9.6, z: -0.9, rotationY: -Math.PI/2 },
+      { x: 11.4, z: -0.9, rotationY: -Math.PI/2 },
+      { x: 13.4, z: -0.9, rotationY: -Math.PI/2 },
+      { x: 14.4, z: -0.9, rotationY: -Math.PI/2 }, // horizontal
+      { x: 14.8, z: 1.4, rotationY: 0 },
+      { x: 14.8, z: 2.4, rotationY: 0 },
+      { x: 14.8, z: 3.4, rotationY: 0 }, // vertical
+      { x: 10.6, z: 7.6, rotationY: Math.PI },
+      { x: 11.4, z: 7.6, rotationY: Math.PI }, // island
+    ]
+    const stoolsGroup = new THREE.Group()
+    for (const { x, z, rotationY } of stoolOffsets) {
+      const stool = buildBarStool(this.mats, 0.78)
+      stool.position.set(x, 0, z)
+      stool.rotation.y = rotationY
+      stoolsGroup.add(stool)
+    }
+    this.scene.add(stoolsGroup)
+
+    // Fridge & coffee machine near vertical bar
+    const cafeFridge = buildFridge(this.mats)
+    cafeFridge.position.set(13.4, 0, 7.6)
+    this.scene.add(cafeFridge)
+
+    // Plants in cafe corners
+    const cafePlants: [number, number][] = [[15.2, 10.2], [8, 2.6]]
+    for (const [x, z] of cafePlants) {
+      const p = buildPlant(this.mats, 1.0)
+      p.position.set(x, 0, z)
+      this.scene.add(p)
+    }
+
+    // --- CEILING LIGHTS (Architectural linear LED bars in housings) ---
     const linearLights: [number, number, number, number][] = [
-      [-15.0, -9.6, 5.2, 0.24], // Meeting Room
-      [-4.5, -9.6, 2.8, 0.22],  // Orchestrator Suite
-      [2.7, -9.6, 2.6, 0.22],   // Pantry
-      [14.4, -9.6, 5.2, 0.24],  // Auditorium
-      [-10.5, -3.8, 6.4, 0.2],  // Main Corridor West
-      [10.5, -3.8, 6.4, 0.2],   // Main Corridor East
-      [-18.2, 1.2, 3.2, 0.22],  // Tim VideoProducer
-      [-11.0, 1.2, 2.4, 0.22],  // Tim Script
-      [-4.8, 1.2, 2.4, 0.22],   // Team Design
-      [5.0, 1.2, 2.4, 0.22],    // Tim Dev
-      [11.8, 1.2, 2.4, 0.22],   // Tim Research
-      [18.6, 1.2, 2.4, 0.22],   // Tim Reviewer
-      [-17.8, 10.5, 2.8, 0.22], // Tim Report
-      [-9.6, 10.5, 2.8, 0.22],  // Tim Deploy & Git
-      [0.0, 10.5, 3.4, 0.24],   // Lobby
-      [9.6, 10.5, 2.8, 0.22],   // Tim Security
-      [18.0, 10.5, 3.0, 0.22],  // Ruangan Server MCP
+      [-12.5, -8, 3.5, 0.2],   // CEO Room
+      [-5.5, -8, 3.5, 0.2],    // Meeting Room
+      [1.5, -8, 3.5, 0.2],     // Library
+      [7.5, -9.6, 2.5, 0.2],   // Elevator lobby
+      [13, -8, 3, 0.2],        // Server Room
+      [-1, 1.2, 8, 0.18],      // Work Bench 1
+      [-1, 5.8, 8, 0.18],      // Work Bench 2
+      [-11.5, 7.2, 3.2, 0.2],  // Lounge
+      [12, 1.2, 5.5, 0.2],     // Cafe horizontal
+      [14.8, 2.3, 4, 0.2],     // Cafe vertical
+      [11, 7.6, 2.4, 0.18],    // Cafe Island
     ]
-    // Batch all 17 architectural ceiling LED light bars into single draw calls,
-    // each wrapped in a slim charcoal housing so it reads as a luminaire instead of
-    // a white slab floating over the floor.
     const housingGeo = new THREE.BoxGeometry(1, 0.085, 1)
     const housingMat = new THREE.MeshStandardMaterial({ color: '#c3cad2', roughness: 0.4, metalness: 0.5 })
     const housingInst = new THREE.InstancedMesh(housingGeo, housingMat, linearLights.length)
@@ -1078,16 +1181,29 @@ export class OfficeScene {
     this.lampsGroup.add(housingInst)
     this.lampsGroup.add(ledInst)
 
-    // Performance optimization: Only 2 wide strategic non-shadow evening fill lights (vs 13 PointLights!)
-    for (const [px, pz] of [
-      [-11.0, 0.0],
-      [11.0, 0.0],
-    ] as const) {
+    // Evening fill lights
+    for (const [px, pz] of [[-6, 0], [8, 0]] as const) {
       const point = new THREE.PointLight('#fff0d6', 1.0, 36, 1.35)
       point.position.set(px, 4.4, pz)
       this.scene.add(point)
       this.eveningFillLights.push(point)
     }
+
+    // --- CORNER PLANTS (architectural) ---
+    const cornerPlants: [number, number, number][] = [
+      [-16.2, -10.5, 1.2],  // NW corner
+      [15.5, -10.5, 1.1],   // NE corner
+      [-15.5, 10.5, 1.1],   // SW corner
+      [15.5, 10.5, 1.0],    // SE corner
+    ]
+    for (const [px, pz, scale] of cornerPlants) {
+      const plant = buildPlant(this.mats, scale)
+      plant.position.set(px, 0, pz)
+      this.scene.add(plant)
+    }
+
+    // --- SHARED WALL PROPS ---
+    this.scene.add(buildWallProps(this.mats))
   }
 
   private buildAgentDeskAndCharacter(
@@ -1096,107 +1212,109 @@ export class OfficeScene {
     specialistChairs: ChairPlacement[],
   ): void {
     this.agentsById.set(agent.id, agent)
+    this.agentSlotIndex.set(agent.id, slotIndex)
 
     const isLead = agent.id === '00-orchestrator'
-    const deskWidth = isLead ? 2.35 : 1.48
-    const deskDepth = isLead ? 1.08 : 0.82
     const route = AGENT_ROOM_ROUTES[agent.id]
 
-    const deskGroup = new THREE.Group()
-    deskGroup.name = `desk_${agent.id}`
-    deskGroup.position.set(agent.desk.x, 0, agent.desk.z)
-
-    const top = makeRoundedMesh(
-      deskWidth,
-      0.08,
-      deskDepth,
-      isLead ? this.mats.walnut : this.mats.oak,
-      0.025,
-      true,
-      true,
-    )
-    top.position.y = 0.78
-    deskGroup.add(top)
-
-    const pedestal = makeRoundedMesh(
-      0.34,
-      0.72,
-      deskDepth - 0.12,
-      isLead ? this.mats.charcoal : this.mats.drawer,
-      0.02,
-      false,
-      true,
-    )
-    pedestal.position.set(deskWidth / 2 - 0.2, 0.36, 0)
-    deskGroup.add(pedestal)
-
-    const leftLeg = makeRoundedMesh(0.07, 0.72, deskDepth - 0.14, this.mats.charcoal, 0.02, false, true)
-    leftLeg.position.set(-deskWidth / 2 + 0.08, 0.36, 0)
-    deskGroup.add(leftLeg)
-
-    const keyboard = makeRoundedMesh(0.54, 0.03, 0.2, this.mats.charcoal, 0.01, false, false)
-    keyboard.position.set(0, 0.835, 0.18)
-    deskGroup.add(keyboard)
-
-    // Main interactive status monitor
-    const neck = makeRoundedMesh(0.075, 0.34, 0.075, this.mats.charcoal, 0.01, false, false)
-    neck.position.set(0, 0.98, -0.22)
-    deskGroup.add(neck)
-
-    const bezelW = isLead ? 1.56 : 1.04
-    const bezelH = isLead ? 1.12 : 0.78
-    const bezel = makeRoundedMesh(bezelW, bezelH, 0.065, this.mats.charcoal, 0.02, false, false)
-    bezel.position.set(0, 1.44, -0.2)
-    deskGroup.add(bezel)
-
-    const initialTex = this.getSharedMonitorTexture('off', this.locale)
-    const screenMat = new THREE.MeshStandardMaterial({
-      map: initialTex,
-      emissiveMap: initialTex,
-      emissive: new THREE.Color('#ffffff'),
-      emissiveIntensity: 0.16,
-      roughness: 0.25,
-    })
-    const screen = new THREE.Mesh(
-      new THREE.PlaneGeometry(bezelW - 0.1, bezelH - 0.1),
-      screenMat,
-    )
-    screen.position.set(0, 1.44, -0.165)
-    screen.userData.agentId = agent.id
-    deskGroup.add(screen)
-
-    // Signature side monitor for Orchestrator & Video & Motion
-    if (agent.id === '00-orchestrator' || agent.id === '06-video-motion') {
-      const sideMon = buildTimelineSideMonitor(this.mats)
-      sideMon.position.set(isLead ? 0.92 : -0.56, 0.82, -0.16)
-      sideMon.rotation.y = isLead ? -0.35 : 0.32
-      deskGroup.add(sideMon)
-    }
-
-    this.monitors.push({
-      agentId: agent.id,
-      mesh: screen,
-      screenMat,
-      lastKey: `off:${this.locale}`,
-    })
-    this.clickableMeshes.push(screen)
-
-    const chairOffsetZ = route ? route.chair.z - agent.desk.z : 1.08
     if (isLead) {
-      const chair = buildOfficeChair(this.mats, this.mats.leatherDark, 0, false)
-      chair.position.set(0, 0, chairOffsetZ)
-      deskGroup.add(chair)
-    } else {
-      specialistChairs.push({
-        x: agent.desk.x,
-        z: agent.desk.z + chairOffsetZ,
-        rotationY: 0,
+      // Orchestrator: Executive desk already built in buildCorporateOffice at (-13, 0, -9.2)
+      // Add monitor on the executive desk
+      const monitorGroup = new THREE.Group()
+      monitorGroup.name = `monitor_${agent.id}`
+      monitorGroup.position.set(-13, 0, -9.2)
+
+      const neck = makeRoundedMesh(0.075, 0.34, 0.075, this.mats.charcoal, 0.01, false, false)
+      neck.position.set(0, 0.98, -0.22)
+      monitorGroup.add(neck)
+
+      const bezelW = 1.56
+      const bezelH = 1.12
+      const bezel = makeRoundedMesh(bezelW, bezelH, 0.065, this.mats.charcoal, 0.02, false, false)
+      bezel.position.set(0, 1.44, -0.2)
+      monitorGroup.add(bezel)
+
+      const initialTex = this.getSharedMonitorTexture('off', this.locale)
+      const screenMat = new THREE.MeshStandardMaterial({
+        map: initialTex,
+        emissiveMap: initialTex,
+        emissive: new THREE.Color('#ffffff'),
+        emissiveIntensity: 0.16,
+        roughness: 0.25,
       })
+      const screen = new THREE.Mesh(
+        new THREE.PlaneGeometry(bezelW - 0.1, bezelH - 0.1),
+        screenMat,
+      )
+      screen.position.set(0, 1.44, -0.165)
+      screen.userData.agentId = agent.id
+      monitorGroup.add(screen)
+
+      // Side monitor
+      const sideMon = buildTimelineSideMonitor(this.mats)
+      sideMon.position.set(0.92, 0.82, -0.16)
+      sideMon.rotation.y = -0.35
+      monitorGroup.add(sideMon)
+
+      this.monitors.push({
+        agentId: agent.id,
+        mesh: screen,
+        screenMat,
+        lastKey: `off:${this.locale}`,
+      })
+      this.clickableMeshes.push(screen)
+
+      this.scene.add(monitorGroup)
+
+      // Executive chair already added in buildCorporateOffice (leatherDark at desk)
+    } else {
+      // Workbench agents: monitors are part of the workbench (buildWorkBench)
+      // Just track the monitor mesh for status updates
+      // Find the workbench monitor for this agent's station
+      const stationIndex = this.getWorkbenchStationIndex(agent.id)
+      if (stationIndex >= 0) {
+        // The workbench has dual monitors per station
+        // We create invisible clickable meshes at monitor positions for interaction
+        const bench = stationIndex < 6 ? 'north' : 'south'
+        const localIdx = stationIndex % 6
+        const sx = -4.4 + localIdx * 1.6
+        const bz = bench === 'north' ? -1 : 3.4
+        const monitorZ = bench === 'north' ? -0.35 : 0.35
+        const monitorRotY = bench === 'north' ? 0 : Math.PI
+
+        // Left monitor clickable
+        const screenGeo = new THREE.PlaneGeometry(0.52, 0.32)
+        const screenMat = new THREE.MeshStandardMaterial({
+          transparent: true,
+          opacity: 0,
+          depthWrite: false,
+        })
+        const screen1 = new THREE.Mesh(screenGeo, screenMat)
+        screen1.position.set(sx - 0.35, 1.26, monitorZ - (bench === 'north' ? 0.02 : -0.02))
+        screen1.rotation.set(-0.15, monitorRotY, 0)
+        screen1.userData.agentId = agent.id
+        this.scene.add(screen1)
+
+        const screen2 = new THREE.Mesh(screenGeo, screenMat)
+        screen2.position.set(sx + 0.35, 1.26, monitorZ - (bench === 'north' ? 0.02 : -0.02))
+        screen2.rotation.set(-0.15, monitorRotY, 0)
+        screen2.userData.agentId = agent.id
+        this.scene.add(screen2)
+
+        this.monitors.push({
+          agentId: agent.id,
+          mesh: screen1,
+          screenMat: screen1.material as THREE.MeshStandardMaterial,
+          lastKey: `off:${this.locale}`,
+        })
+        this.clickableMeshes.push(screen1)
+        this.clickableMeshes.push(screen2)
+      }
+
+      // Chairs are instanced in buildCorporateOffice
     }
 
-    this.scene.add(deskGroup)
-
-    // Spawn character seated neatly at its assigned Main Meeting Room chair
+    // Spawn character at its assigned chair (from navigation system)
     const initialNav = this.navigation.getAgent(agent.id)!
     const character = new AgentCharacter(
       agent.id,
@@ -1209,5 +1327,15 @@ export class OfficeScene {
     this.scene.add(character.group)
     this.clickableMeshes.push(character.hitbox)
     this.characters.set(agent.id, { agent, character, status: 'off' })
+  }
+
+  private getWorkbenchStationIndex(agentId: string): number {
+    const workbenchAgents = [
+      '01-iot-mekatronika', '02-software-web', '03-ui-ux',
+      '04-dokumen', '05-3d-animasi', '06-video-motion',
+      '07-konten-edukasi-motivasi', '08-researcher-rekomendasi',
+      '09-file-manager', '10-release', '11-security', '12-supervisor',
+    ]
+    return workbenchAgents.indexOf(agentId)
   }
 }

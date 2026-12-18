@@ -116,6 +116,7 @@ export function SettingsPanel({
             <button
               type="button"
               className="hud-btn hud-btn--lang"
+              aria-label={t.langToggleAria}
               onMouseEnter={() => soundEngine.playHover()}
               onClick={() => {
                 soundEngine.playClick()

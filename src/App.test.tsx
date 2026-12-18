@@ -107,9 +107,16 @@ describe('App', () => {
 
   it('mendukung pergantian tema siang/malam dan mode wallpaper', () => {
     render(<App source={source} controls={source} />)
+    // Theme toggle sekarang di panel Pengaturan
+    fireEvent.click(screen.getByRole('button', { name: 'Pengaturan' }))
+    expect(screen.getByRole('dialog', { name: 'Panel pengaturan kantor' })).toBeTruthy()
+
     fireEvent.click(screen.getByRole('button', { name: 'Mode Malam' }))
     expect(document.documentElement.dataset.theme).toBe('evening')
     expect(screen.getByRole('button', { name: 'Mode Siang' })).toBeTruthy()
+
+    // Tutup panel dulu sebelum cek wallpaper
+    fireEvent.keyDown(window, { key: 'Escape' })
 
     fireEvent.click(screen.getByRole('button', { name: 'Mode Wallpaper' }))
     expect(screen.queryByRole('heading', { level: 1 })).toBeNull()
@@ -131,38 +138,58 @@ describe('App', () => {
 
   it('mendukung toggle Mode Bahasa ID / EN secara konsisten dan menyimpannya ke localStorage', () => {
     render(<App source={source} controls={source} />)
-    expect(screen.getByRole('button', { name: 'Mode Malam' })).toBeTruthy()
+    // Time mode pills masih ada di toolbar: Siang, Sunset, Malam, Otomatis
+    expect(screen.getByText('Malam')).toBeTruthy()
+    // Toolbar buttons yang masih ada (bahasa Indonesia default)
+    expect(screen.getByRole('button', { name: 'Reset Kamera' })).toBeTruthy()
+    expect(screen.getByRole('button', { name: 'Mulai' })).toBeTruthy()
+    expect(screen.getByRole('list', { name: 'Legenda status' })).toBeTruthy()
+
+    // Buka panel Pengaturan untuk toggle bahasa
+    fireEvent.click(screen.getByRole('button', { name: 'Pengaturan' }))
+    expect(screen.getByRole('dialog', { name: 'Panel pengaturan kantor' })).toBeTruthy()
 
     fireEvent.click(screen.getByRole('button', { name: 'Ganti bahasa antarmuka' }))
     expect(document.documentElement.lang).toBe('en')
     expect(window.localStorage.getItem(LANGUAGE_STORAGE_KEY)).toBe('en')
-    expect(screen.getByRole('button', { name: 'Night Mode' })).toBeTruthy()
-    expect(screen.getByRole('button', { name: 'Reset Camera' })).toBeTruthy()
-    expect(screen.getByRole('button', { name: 'Start' })).toBeTruthy()
-    expect(screen.getByRole('list', { name: 'Status legend' })).toBeTruthy()
+    expect(screen.getByRole('button', { name: 'Switch interface language' })).toBeTruthy()
 
     fireEvent.click(screen.getByRole('button', { name: 'Switch interface language' }))
     expect(document.documentElement.lang).toBe('id')
-    expect(screen.getByRole('button', { name: 'Mode Malam' })).toBeTruthy()
+
+    // Tutup panel
+    fireEvent.keyDown(window, { key: 'Escape' })
+    expect(screen.queryByRole('dialog', { name: 'Panel pengaturan kantor' })).toBeNull()
+    
+    // Toolbar tetap ada setelah panel ditutup
+    expect(screen.getByText('Malam')).toBeTruthy()
   })
 
-  it('menyediakan kontrol suara (Mute/Unmute, Volume, dan Ambien)', () => {
+  it('menyediakan kontrol suara (Mute/Unmute, Volume, dan Ambien) di panel Pengaturan', () => {
     render(<App source={source} controls={source} />)
+    // Buka panel Pengaturan
+    fireEvent.click(screen.getByRole('button', { name: 'Pengaturan' }))
+    expect(screen.getByRole('dialog', { name: 'Panel pengaturan kantor' })).toBeTruthy()
+
     const muteBtn = screen.getByRole('button', { name: 'Suara' })
     fireEvent.click(muteBtn)
     expect(screen.getByRole('button', { name: 'Bisu' })).toBeTruthy()
     fireEvent.click(screen.getByRole('button', { name: 'Bisu' }))
     expect(screen.getByRole('button', { name: 'Suara' })).toBeTruthy()
 
-    const slider = screen.getByLabelText('Volume suara efek') as HTMLInputElement
+    const slider = screen.getByRole('slider', { name: /Volume suara efek/i }) as HTMLInputElement
     fireEvent.change(slider, { target: { value: '75' } })
     expect(slider.value).toBe('75')
 
-    const ambientBtn = screen.getByRole('button', { name: 'Aktifkan atau matikan suara ambient kantor' })
+    const ambientBtn = screen.getByRole('button', { name: 'Ambien' })
     fireEvent.click(ambientBtn)
     expect(ambientBtn.textContent).toBe('Ambien Aktif')
     fireEvent.click(ambientBtn)
     expect(ambientBtn.textContent).toBe('Ambien')
+
+    // Tutup panel
+    fireEvent.keyDown(window, { key: 'Escape' })
+    expect(screen.queryByRole('dialog', { name: 'Panel pengaturan kantor' })).toBeNull()
   })
 
   it('mendukung Mode Hide Lampu dan Fitur Hide Name di toolbar serta Pengaturan dan menyimpannya ke localStorage', () => {

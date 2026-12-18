@@ -329,17 +329,6 @@ function OfficeAppContent({ source, controls }: AppProps) {
               >
                 {t.orchestratorBtn}
               </button>
-              <button
-                type="button"
-                className={`hud-btn ${selectedRoomId === 'server-room' ? 'hud-btn--active' : ''}`}
-                onMouseEnter={() => soundEngine.playHover()}
-                onClick={() => {
-                  soundEngine.playSelect()
-                  handleJumpToServerRoom()
-                }}
-              >
-                {t.serverRoomBtn}
-              </button>
               <label htmlFor="room-camera-select" className="sr-only">
                 {t.roomSelectAria}
               </label>
@@ -400,41 +389,6 @@ function OfficeAppContent({ source, controls }: AppProps) {
               </div>
               <button
                 type="button"
-                className="hud-btn"
-                onMouseEnter={() => soundEngine.playHover()}
-                onClick={() => {
-                  soundEngine.playClick()
-                  setTimeMode((prev) => (prev === 'evening' ? 'day' : 'evening'))
-                }}
-              >
-                {theme === 'day' ? t.themeToNight : t.themeToDay}
-              </button>
-              <button
-                type="button"
-                className={`hud-btn ${hideLights ? 'hud-btn--active' : ''}`}
-                aria-pressed={hideLights}
-                onMouseEnter={() => soundEngine.playHover()}
-                onClick={() => {
-                  soundEngine.playClick()
-                  setHideLights((prev) => !prev)
-                }}
-              >
-                {hideLights ? t.hideLightsBtnOn : t.hideLightsBtnOff}
-              </button>
-              <button
-                type="button"
-                className={`hud-btn ${hideNames ? 'hud-btn--active' : ''}`}
-                aria-pressed={hideNames}
-                onMouseEnter={() => soundEngine.playHover()}
-                onClick={() => {
-                  soundEngine.playClick()
-                  setHideNames((prev) => !prev)
-                }}
-              >
-                {hideNames ? t.hideNamesBtnOn : t.hideNamesBtnOff}
-              </button>
-              <button
-                type="button"
                 className={`hud-btn ${settingsOpen ? 'hud-btn--active' : ''}`}
                 aria-pressed={settingsOpen}
                 onMouseEnter={() => soundEngine.playHover()}
@@ -470,63 +424,6 @@ function OfficeAppContent({ source, controls }: AppProps) {
               >
                 {t.wallpaperEnter}
               </button>
-
-              {/* Language Mode Toggle (ID / EN) */}
-              <button
-                type="button"
-                className="hud-btn hud-btn--lang"
-                aria-label={t.langToggleAria}
-                onMouseEnter={() => soundEngine.playHover()}
-                onClick={() => {
-                  soundEngine.playClick()
-                  toggleLocale()
-                }}
-              >
-                {locale === 'id' ? 'ID / EN' : 'EN / ID'}
-              </button>
-
-              {/* Procedural Sound Controls */}
-              <div className="hud-audio-group">
-                <button
-                  type="button"
-                  className={`hud-btn ${!audioSettings.muted ? 'hud-btn--subtle-on' : ''}`}
-                  aria-pressed={!audioSettings.muted}
-                  onMouseEnter={() => soundEngine.playHover()}
-                  onClick={() => {
-                    soundEngine.toggleMuted()
-                    soundEngine.playClick()
-                  }}
-                >
-                  {audioSettings.muted ? t.soundMuted : t.soundOn}
-                </button>
-                <label htmlFor="hud-volume-slider" className="sr-only">
-                  {t.soundVolumeAria}
-                </label>
-                <input
-                  id="hud-volume-slider"
-                  type="range"
-                  className="hud-volume-slider"
-                  min={0}
-                  max={100}
-                  step={5}
-                  value={Math.round(audioSettings.volume * 100)}
-                  aria-label={t.soundVolumeAria}
-                  onChange={(e) => soundEngine.setVolume(Number(e.target.value) / 100)}
-                />
-                <button
-                  type="button"
-                  className={`hud-btn ${audioSettings.ambientEnabled && !audioSettings.muted ? 'hud-btn--active' : ''}`}
-                  aria-pressed={audioSettings.ambientEnabled}
-                  aria-label={t.ambientAria}
-                  onMouseEnter={() => soundEngine.playHover()}
-                  onClick={() => {
-                    soundEngine.playClick()
-                    soundEngine.toggleAmbient()
-                  }}
-                >
-                  {audioSettings.ambientEnabled ? t.ambientOn : t.ambientOff}
-                </button>
-              </div>
             </nav>
           </header>
 

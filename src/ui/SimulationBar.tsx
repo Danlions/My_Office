@@ -2,6 +2,7 @@ import { soundEngine } from '../audio/soundEngine'
 import type { OfficeSnapshot, SimulationControls } from '../domain/types'
 import { useLanguage } from '../i18n/LanguageContext'
 import { localizeStepTitle } from '../i18n/translations'
+import { Icon, IconButton } from './Icon'
 
 interface SimulationBarProps {
   snapshot: OfficeSnapshot
@@ -26,43 +27,40 @@ export function SimulationBar({ snapshot, controls }: SimulationBarProps) {
       </div>
       <div className="simulation-bar__actions">
         {phase === 'running' && (
-          <button
-            type="button"
+          <IconButton
+            icon="pause"
+            label={t.simPause}
+            tooltip="above"
             className="sim-btn sim-btn--primary"
-            onMouseEnter={() => soundEngine.playHover()}
             onClick={() => {
               soundEngine.playClick()
               controls.pause()
             }}
-          >
-            {t.simPause}
-          </button>
+          />
         )}
         {phase === 'paused' && (
-          <button
-            type="button"
+          <IconButton
+            icon="play"
+            label={t.simResume}
+            tooltip="above"
             className="sim-btn sim-btn--primary"
-            onMouseEnter={() => soundEngine.playHover()}
             onClick={() => {
               soundEngine.playClick()
               controls.play()
             }}
-          >
-            {t.simResume}
-          </button>
+          />
         )}
         {(phase === 'idle' || phase === 'finished' || phase === null) && (
-          <button
-            type="button"
+          <IconButton
+            icon="play"
+            label={t.simPlay}
+            tooltip="above"
             className="sim-btn sim-btn--primary"
-            onMouseEnter={() => soundEngine.playHover()}
             onClick={() => {
               soundEngine.playClick()
               controls.play()
             }}
-          >
-            {t.simPlay}
-          </button>
+          />
         )}
         {phase === 'waiting_approval' && (
           <button
@@ -74,11 +72,14 @@ export function SimulationBar({ snapshot, controls }: SimulationBarProps) {
               controls.approve()
             }}
           >
+            <Icon name="approve" size={18} />
             {t.simApprove}
           </button>
         )}
-        <button
-          type="button"
+        <IconButton
+          icon="reset"
+          label={t.simReset}
+          tooltip="above"
           className="sim-btn"
           onMouseEnter={() => {
             if (phase !== 'idle') soundEngine.playHover()
@@ -88,9 +89,7 @@ export function SimulationBar({ snapshot, controls }: SimulationBarProps) {
             controls.reset()
           }}
           disabled={phase === 'idle'}
-        >
-          {t.simReset}
-        </button>
+        />
       </div>
     </section>
   )

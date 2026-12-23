@@ -1047,16 +1047,10 @@ export function buildServerRoomExtras(mats: PaletteMaterials): THREE.Group {
 
   // Door badge reader
   const reader = makeRoundedMesh(0.12, 0.2, 0.05, mats.charcoal, 0.01, false, false)
-  reader.position.set(11.65, 1.32, -4.87)
+  reader.position.set(12.92, 1.32, -4.87)
   const readerLed = new THREE.Mesh(new THREE.BoxGeometry(0.04, 0.04, 0.02), mats.ledGreen)
-  readerLed.position.set(11.65, 1.38, -4.84)
+  readerLed.position.set(12.92, 1.38, -4.84)
   group.add(reader, readerLed)
-
-  // Red fire extinguisher near entrance
-  const tankMat = new THREE.MeshStandardMaterial({ color: '#b91c1c', roughness: 0.42 })
-  const tank = new THREE.Mesh(getCachedCylinder(0.09, 0.09, 0.46, 12), tankMat)
-  tank.position.set(12.1, 0.23, -4.78)
-  group.add(tank)
 
   return group
 }

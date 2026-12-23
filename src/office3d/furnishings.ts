@@ -1,5 +1,16 @@
 import * as THREE from 'three'
-import { CEO_DESK, HUDDLE_TABLE, MEETING_SEATS, MEETING_TABLE, type Point2D } from '../data/officeLayout'
+import {
+  CEO_DESK,
+  CEO_GUEST_CHAIRS,
+  HUDDLE_CHAIR_ANGLES,
+  HUDDLE_TABLE,
+  LOUNGE_BEANBAGS,
+  LOUNGE_X,
+  MEETING_SEATS,
+  MEETING_TABLE,
+  type PlantSpec,
+  type Point2D,
+} from '../data/officeLayout'
 import { Kit, type Placement } from './kit'
 import type { PaletteMaterials } from './props'
 import { laptopScreenTexture } from './textures'
@@ -13,10 +24,10 @@ function seeded(seed: number): () => number {
   }
 }
 
-const BOOK_COLORS = ['#274c77', '#8c2f39', '#2e6f58', '#b7791f', '#475569', '#e9e2d2', '#5b3a5e', '#c65d3b', '#1f2937', '#7d8f69']
+export const BOOK_COLORS = ['#274c77', '#8c2f39', '#2e6f58', '#b7791f', '#475569', '#e9e2d2', '#5b3a5e', '#c65d3b', '#1f2937', '#7d8f69']
 
 /** A row of individual books standing on `y`, spines towards +z. */
-function drawBooks(kit: Kit, x0: number, x1: number, y: number, z: number, maxHeight: number, seed: number): void {
+export function drawBooks(kit: Kit, x0: number, x1: number, y: number, z: number, maxHeight: number, seed: number): void {
   const rand = seeded(seed)
   let x = x0
   while (x < x1 - 0.03) {
@@ -33,15 +44,7 @@ function drawBooks(kit: Kit, x0: number, x1: number, y: number, z: number, maxHe
   }
 }
 
-export type PlantKind = 'monstera' | 'fig' | 'snake' | 'palm'
-
-export interface PlantSpec extends Point2D {
-  kind: PlantKind
-  scale?: number
-  y?: number
-}
-
-const LEAF_GREENS = ['#2f6b45', '#3b7d52', '#4c8f5f', '#28593a']
+export const LEAF_GREENS = ['#2f6b45', '#3b7d52', '#4c8f5f', '#28593a']
 
 function drawPlant(kit: Kit, mats: PaletteMaterials, { x, z, y = 0, kind, scale = 1 }: PlantSpec, seed: number): void {
   const s = scale
@@ -204,7 +207,7 @@ export function buildMeetingSet(mats: PaletteMaterials): THREE.Group {
   return group
 }
 
-function drawArmchair(kit: Kit, mats: PaletteMaterials, fabric: THREE.Material | string): void {
+export function drawArmchair(kit: Kit, mats: PaletteMaterials, fabric: THREE.Material | string): void {
   for (const sx of [-1, 1]) for (const sz of [-1, 1]) kit.cyl(mats.walnut, 0.022, 0.014, 0.18, [sx * 0.3, 0.09, sz * 0.27], { seg: 10, rot: [sz * -0.12, 0, sx * 0.12] })
   kit.box(fabric, [0.76, 0.16, 0.72], [0, 0.26, 0], { r: 0.05, cast: true })
   kit.box(fabric, [0.54, 0.13, 0.56], [0, 0.4, 0.05], { r: 0.055, cast: true })
@@ -212,7 +215,7 @@ function drawArmchair(kit: Kit, mats: PaletteMaterials, fabric: THREE.Material |
   for (const side of [-1, 1]) kit.box(fabric, [0.13, 0.34, 0.68], [side * 0.33, 0.44, 0.01], { r: 0.055, cast: true })
 }
 
-function drawFloorLamp(kit: Kit, mats: PaletteMaterials, x: number, z: number): void {
+export function drawFloorLamp(kit: Kit, mats: PaletteMaterials, x: number, z: number): void {
   kit.cyl(mats.brassAccent, 0.15, 0.16, 0.022, [x, 0.011, z], { seg: 22 })
   kit.tube(mats.brassAccent, [[x, 0.02, z], [x, 1.3, z], [x + 0.08, 1.62, z + 0.05], [x + 0.26, 1.66, z + 0.16]], 0.011)
   kit.lathe(mats.creamFabric, [[0.17, 0], [0.12, 0.2], [0, 0.205]], [x + 0.28, 1.42, z + 0.17], { seg: 20, cast: true })
@@ -225,7 +228,7 @@ export function buildCeoSuite(mats: PaletteMaterials, leadChair: Placement): THR
   const w = 2.4
   const d = 1.1
   const top = 0.78
-  kit.at(CEO_DESK.x, 0, CEO_DESK.z, 0, () => {
+  kit.at(CEO_DESK.x, 0, CEO_DESK.z, Math.PI, () => {
     kit.box(mats.walnut, [w, 0.05, d], [0, top - 0.025, 0], { r: 0.014, cast: true })
     kit.box(mats.leatherDark, [1.3, 0.004, 0.62], [0, top + 0.001, 0.12])
     kit.box(mats.brassAccent, [w - 0.04, 0.012, d - 0.04], [0, top - 0.058, 0])
@@ -246,7 +249,7 @@ export function buildCeoSuite(mats: PaletteMaterials, leadChair: Placement): THR
   })
 
   // Low credenza with books, art object, and a globe
-  kit.at(-13, 0, -7.5, 0, () => {
+  kit.at(CEO_DESK.x, 0, -10.98, 0, () => {
     kit.box(mats.walnut, [2, 0.56, 0.5], [0, 0.4, 0], { r: 0.012, cast: true })
     kit.box(mats.marbleLight, [2.04, 0.025, 0.53], [0, 0.693, 0], { r: 0.006 })
     for (let i = 0; i < 4; i += 1) {
@@ -276,8 +279,8 @@ export function buildCeoSuite(mats: PaletteMaterials, leadChair: Placement): THR
     kit.build('ceo_furniture'),
     executive.buildInstanced('ceo_chair', [leadChair]),
     guest.buildInstanced('ceo_guest_chairs', [
-      { x: -14.35, z: -10.5, rotationY: 0.12 },
-      { x: -11.65, z: -10.5, rotationY: -0.12 },
+      { ...CEO_GUEST_CHAIRS[0]!, rotationY: Math.PI - 0.14 },
+      { ...CEO_GUEST_CHAIRS[1]!, rotationY: Math.PI + 0.14 },
     ]),
   )
   return group
@@ -336,7 +339,7 @@ function drawBookcase(kit: Kit, mats: PaletteMaterials, x: number, z: number, ro
   })
 }
 
-function drawSideTable(kit: Kit, mats: PaletteMaterials, x: number, z: number): void {
+export function drawSideTable(kit: Kit, mats: PaletteMaterials, x: number, z: number): void {
   kit.cyl(mats.walnut, 0.24, 0.24, 0.025, [x, 0.52, z], { seg: 26, cast: true })
   kit.ring(mats.brassAccent, 0.24, 0.008, [x, 0.52, z], { seg: 26 })
   for (let i = 0; i < 3; i += 1) {
@@ -345,71 +348,27 @@ function drawSideTable(kit: Kit, mats: PaletteMaterials, x: number, z: number): 
   }
 }
 
-/** Library: four tall bookcases, two reading tables with lamps, and a reading corner. */
-export function buildLibrary(mats: PaletteMaterials): THREE.Group {
-  const kit = new Kit()
-  ;[-1.05, 0.55, 2.15, 3.75].forEach((x, i) => drawBookcase(kit, mats, x, -11, 0, 1.5, 2.3, i * 2 + 1))
-
-  const tables = [-0.7, 1.5]
-  for (const [index, x] of tables.entries()) {
-    kit.at(x, 0, -8.7, Math.PI / 2, () => {
-      kit.box(mats.walnut, [1.8, 0.04, 0.9], [0, 0.745, 0], { r: 0.012, cast: true })
-      kit.box(mats.oakDark, [1.62, 0.07, 0.74], [0, 0.69, 0])
-      for (const sx of [-1, 1]) for (const sz of [-1, 1]) kit.cyl(mats.walnut, 0.032, 0.02, 0.68, [sx * 0.8, 0.34, sz * 0.36], { seg: 10, cast: true })
-      // Banker's lamp with a green shade
-      kit.cyl(mats.brassAccent, 0.075, 0.085, 0.02, [0, 0.776, 0], { seg: 18 })
-      kit.cyl(mats.brassAccent, 0.009, 0.009, 0.28, [0, 0.92, 0], { seg: 8 })
-      kit.cyl('#1f6b4d', 0.055, 0.075, 0.3, [0, 1.07, 0], { rot: [0, 0, Math.PI / 2], scale: [0.8, 1, 1], seg: 16 })
-      kit.box(mats.studioLightGlow, [0.24, 0.008, 0.05], [0, 1.012, 0])
-      // Open books and a stack
-      for (const side of [-1, 1]) {
-        const bx = side * 0.42
-        for (const page of [-1, 1]) kit.box('#faf6ea', [0.13, 0.012, 0.19], [bx + page * 0.066, 0.776, side * 0.2], { rot: [0, 0, page * 0.1] })
-        for (let l = 0; l < 7; l += 1) for (const page of [-1, 1]) kit.box('#a8b0b8', [0.09, 0.001, 0.004], [bx + page * 0.066, 0.7835, side * 0.2 - 0.07 + l * 0.023], { rot: [0, 0, page * 0.1] })
-      }
-      for (let b = 0; b < 4; b += 1) kit.box(BOOK_COLORS[(index * 4 + b * 2) % BOOK_COLORS.length]!, [0.2, 0.032, 0.15], [0.72, 0.782 + b * 0.033, 0.1], { rot: [0, b * 0.14, 0] })
-    })
+/** Three-seat sofa with loose cushions and a throw. Front faces local +z. */
+export function drawSofa(kit: Kit, mats: PaletteMaterials, fabric: THREE.Material | string): void {
+  for (const sx of [-1.1, 1.1]) for (const sz of [-0.32, 0.32]) kit.cyl(mats.walnut, 0.028, 0.018, 0.14, [sx, 0.07, sz], { seg: 10 })
+  kit.box(fabric, [2.5, 0.2, 0.9], [0, 0.24, 0], { r: 0.045, cast: true })
+  for (const i of [-1, 0, 1]) {
+    kit.box(fabric, [0.7, 0.17, 0.68], [i * 0.71, 0.41, 0.08], { r: 0.06, cast: true })
+    kit.box(fabric, [0.7, 0.46, 0.2], [i * 0.71, 0.66, -0.28], { r: 0.08, rot: [-0.16, 0, 0], cast: true })
   }
-
-  kit.at(3.9, 0, -7.4, -0.8, () => drawArmchair(kit, mats, '#a4573a'))
-  drawSideTable(kit, mats, 3.05, -6.9)
-  drawFloorLamp(kit, mats, 4.5, -8.2)
-  drawBooks(kit, 2.98, 3.12, 0.533, -6.9, 0.17, 41)
-
-  const chair = new Kit()
-  for (const sx of [-1, 1]) for (const sz of [-1, 1]) chair.cyl(mats.walnut, 0.018, 0.013, 0.44, [sx * 0.19, 0.22, sz * 0.18], { seg: 8, rot: [sz * -0.07, 0, sx * 0.07], cast: true })
-  chair.box(mats.creamFabric, [0.46, 0.06, 0.44], [0, 0.465, 0], { r: 0.026, cast: true })
-  for (const side of [-1, 1]) chair.box(mats.walnut, [0.028, 0.46, 0.028], [side * 0.2, 0.68, -0.2], { rot: [-0.12, 0, 0], cast: true })
-  for (const y of [0.66, 0.77, 0.88]) chair.box(mats.walnut, [0.4, 0.055, 0.018], [0, y, -0.2 - (y - 0.68) * 0.12], { r: 0.007, rot: [-0.12, 0, 0] })
-  const seats: Placement[] = tables.flatMap((x) => [
-    { x: x - 0.75, z: -8.7, rotationY: Math.PI / 2 },
-    { x: x + 0.75, z: -8.7, rotationY: -Math.PI / 2 },
-  ])
-
-  const group = new THREE.Group()
-  group.name = 'library_furniture'
-  group.add(kit.build('library_static'), chair.buildInstanced('library_chairs', seats))
-  return group
+  for (const side of [-1, 1]) kit.box(fabric, [0.18, 0.46, 0.88], [side * 1.17, 0.43, 0], { r: 0.07, cast: true })
+  kit.box('#d9a441', [0.4, 0.38, 0.13], [-0.86, 0.68, -0.08], { r: 0.06, rot: [-0.3, 0.2, 0.1] })
+  kit.box('#efe6d6', [0.38, 0.36, 0.13], [0.9, 0.67, -0.08], { r: 0.06, rot: [-0.3, -0.24, -0.08] })
+  // Knitted throw over the arm
+  kit.box('#c9b79a', [0.2, 0.02, 0.5], [1.17, 0.672, 0.05], { r: 0.008 })
+  kit.box('#c9b79a', [0.016, 0.34, 0.5], [1.269, 0.51, 0.05], { r: 0.006 })
 }
 
 /** Lounge: three-seat sofa, armchairs, beanbags, a nested coffee table, and a lamp. */
 export function buildLounge(mats: PaletteMaterials): THREE.Group {
   const kit = new Kit()
-  const cx = -11.7
-  kit.at(cx, 0, 6.1, 0, () => {
-    for (const sx of [-1.1, 1.1]) for (const sz of [-0.32, 0.32]) kit.cyl(mats.walnut, 0.028, 0.018, 0.14, [sx, 0.07, sz], { seg: 10 })
-    kit.box(mats.sofaFabric, [2.5, 0.2, 0.9], [0, 0.24, 0], { r: 0.045, cast: true })
-    for (const i of [-1, 0, 1]) {
-      kit.box(mats.sofaFabric, [0.7, 0.17, 0.68], [i * 0.71, 0.41, 0.08], { r: 0.06, cast: true })
-      kit.box(mats.sofaFabric, [0.7, 0.46, 0.2], [i * 0.71, 0.66, -0.28], { r: 0.08, rot: [-0.16, 0, 0], cast: true })
-    }
-    for (const side of [-1, 1]) kit.box(mats.sofaFabric, [0.18, 0.46, 0.88], [side * 1.17, 0.43, 0], { r: 0.07, cast: true })
-    kit.box('#d9a441', [0.4, 0.38, 0.13], [-0.86, 0.68, -0.08], { r: 0.06, rot: [-0.3, 0.2, 0.1] })
-    kit.box('#efe6d6', [0.38, 0.36, 0.13], [0.9, 0.67, -0.08], { r: 0.06, rot: [-0.3, -0.24, -0.08] })
-    // Knitted throw over the arm
-    kit.box('#c9b79a', [0.2, 0.02, 0.5], [1.17, 0.672, 0.05], { r: 0.008 })
-    kit.box('#c9b79a', [0.016, 0.34, 0.5], [1.269, 0.51, 0.05], { r: 0.006 })
-  })
+  const cx = LOUNGE_X
+  kit.at(cx, 0, 5.9, 0, () => drawSofa(kit, mats, mats.sofaFabric))
   kit.at(cx - 2.15, 0, 7.9, Math.PI / 2 - 0.15, () => drawArmchair(kit, mats, '#c08a4a'))
   kit.at(cx + 2.15, 0, 7.9, -Math.PI / 2 + 0.15, () => drawArmchair(kit, mats, '#c08a4a'))
 
@@ -427,9 +386,8 @@ export function buildLounge(mats: PaletteMaterials): THREE.Group {
   for (let i = 0; i < 4; i += 1) kit.ball(['#f2a93b', '#c23b2e', '#7da63d', '#f2a93b'][i]!, 0.034, [cx + 0.14 + Math.cos(i * 1.6) * 0.04, 0.46, 7.6 + Math.sin(i * 1.6) * 0.04], { seg: 8 })
 
   // Beanbags: slumped teardrops with a seam and a top knot
-  const bags = [['#2fa84f', -1.35, 9.15, 0.2], ['#e2582a', 0, 9.4, 0], ['#2d6fd6', 1.35, 9.15, -0.2]] as const
-  for (const [color, dx, z, turn] of bags) {
-    kit.at(cx + dx, 0, z, turn, () => {
+  for (const { x, z, color, turn } of LOUNGE_BEANBAGS) {
+    kit.at(x, 0, z, turn, () => {
       kit.lathe(color, [[0, 0.01], [0.34, 0.02], [0.45, 0.12], [0.46, 0.22], [0.4, 0.34], [0.3, 0.46], [0.2, 0.58], [0.1, 0.68], [0.035, 0.73], [0, 0.735]], [0, 0, 0.06], { seg: 22, rot: [0.16, 0, 0], cast: true })
       kit.ball(color, 0.3, [0, 0.26, -0.12], { scale: [1.12, 0.62, 0.9], seg: 14 })
       kit.cyl(color, 0.02, 0.035, 0.05, [0, 0.745, 0.18], { seg: 8 })
@@ -442,7 +400,7 @@ export function buildLounge(mats: PaletteMaterials): THREE.Group {
   return kit.build('lounge_furniture')
 }
 
-/** West side of the open plan: a huddle table, storage wall, printer, and a mobile whiteboard. */
+/** Huddle table with a mobile whiteboard, plus the storage wall and printer beside the desks. */
 export function buildHuddleArea(mats: PaletteMaterials): THREE.Group {
   const kit = new Kit()
   const { x, z } = HUDDLE_TABLE
@@ -482,7 +440,7 @@ export function buildHuddleArea(mats: PaletteMaterials): THREE.Group {
   })
 
   // Mobile whiteboard with a sketched flow
-  kit.at(-13.2, 0, -3.1, 0.25, () => {
+  kit.at(x, 0, 6, 0, () => {
     kit.box(mats.metal, [1.7, 1.1, 0.02], [0, 1.35, 0], { r: 0.006, cast: true })
     kit.box('#fdfdfb', [1.64, 1.04, 0.006], [0, 1.35, 0.011])
     for (const side of [-1, 1]) {
@@ -511,7 +469,7 @@ export function buildHuddleArea(mats: PaletteMaterials): THREE.Group {
   group.name = 'huddle_area'
   group.add(
     kit.build('huddle_static'),
-    chair.buildInstanced('huddle_chairs', [0.6, 2.17, 3.74, 5.31].map((a) => ({ x: x + Math.sin(a) * 0.78, z: z + Math.cos(a) * 0.78, rotationY: a + Math.PI }))),
+    chair.buildInstanced('huddle_chairs', HUDDLE_CHAIR_ANGLES.map((a) => ({ x: x + Math.sin(a) * 0.78, z: z + Math.cos(a) * 0.78, rotationY: a + Math.PI }))),
   )
   return group
 }

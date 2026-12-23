@@ -4,17 +4,20 @@ import { getLocalizedStatusDisplay } from '../domain/statusPresentation'
 import type { Agent, AgentState, NodeKind } from '../domain/types'
 import { useLanguage } from '../i18n/LanguageContext'
 import { localizeAgent, localizeAgentNote } from '../i18n/translations'
+import { Icon, IconButton, STATUS_ICONS } from './Icon'
 import { WorkflowMesh } from './WorkflowMesh'
 
 interface AgentPopupProps {
   agent: Agent
   state: AgentState
+  /** What the agent does in its free time, already localized */
+  activityLabel?: string | null
   onClose: () => void
 }
 
 const KIND_ORDER: NodeKind[] = ['software', 'process', 'artifact', 'handoff']
 
-export function AgentPopup({ agent, state, onClose }: AgentPopupProps) {
+export function AgentPopup({ agent, state, activityLabel, onClose }: AgentPopupProps) {
   const { locale, t } = useLanguage()
   const localizedAgent = localizeAgent(agent, locale)
   const display = getLocalizedStatusDisplay(state.status, locale)
@@ -40,18 +43,16 @@ export function AgentPopup({ agent, state, onClose }: AgentPopupProps) {
           <h2 className="agent-popup__name">{localizedAgent.name}</h2>
           <p className="agent-popup__role">{localizedAgent.role}</p>
         </div>
-        <button
-          type="button"
-          className="agent-popup__close"
-          onMouseEnter={() => soundEngine.playHover()}
+        <IconButton
+          icon="close"
+          iconSize={16}
+          tooltip="left"
+          label={t.popupClose}
           onClick={() => {
             soundEngine.playClick()
             onClose()
           }}
-          aria-label={t.popupClose}
-        >
-          {t.popupClose}
-        </button>
+        />
       </header>
 
       <span
@@ -59,10 +60,11 @@ export function AgentPopup({ agent, state, onClose }: AgentPopupProps) {
         data-testid="status-badge"
         style={{ background: display.color }}
       >
-        {display.symbol} {display.label}
+        <Icon name={STATUS_ICONS[state.status]} size={14} /> {display.label}
+        {activityLabel && ` · ${activityLabel}`}
       </span>
 
-      {/* Collapsible Detail Info section with triangle marker (▸ / ▾) */}
+      {/* Collapsible Detail Info section with triangle marker */}
       <section className="detail-disclosure">
         <button
           type="button"
@@ -75,7 +77,7 @@ export function AgentPopup({ agent, state, onClose }: AgentPopupProps) {
           }}
         >
           <span className="triangle-marker" aria-hidden="true">
-            {detailInfoOpen ? '▾' : '▸'}
+            <Icon name={detailInfoOpen ? 'caretDown' : 'caretRight'} size={12} />
           </span>
           <span>{t.detailInfoHeading}</span>
         </button>
@@ -93,7 +95,7 @@ export function AgentPopup({ agent, state, onClose }: AgentPopupProps) {
         )}
       </section>
 
-      {/* Collapsible Agent Skills section with triangle marker (▸ / ▾) */}
+      {/* Collapsible Agent Skills section with triangle marker */}
       {skills.length > 0 && (
         <section className="detail-disclosure" aria-label={t.detailSkillsHeading(skills.length)}>
           <button
@@ -107,7 +109,7 @@ export function AgentPopup({ agent, state, onClose }: AgentPopupProps) {
             }}
           >
             <span className="triangle-marker" aria-hidden="true">
-              {skillsOpen ? '▾' : '▸'}
+              <Icon name={skillsOpen ? 'caretDown' : 'caretRight'} size={12} />
             </span>
             <span>{t.detailSkillsHeading(skills.length)}</span>
           </button>
@@ -145,7 +147,7 @@ export function AgentPopup({ agent, state, onClose }: AgentPopupProps) {
             }}
           >
             <span className="triangle-marker" aria-hidden="true">
-              {meshOpen ? '▾' : '▸'}
+              <Icon name={meshOpen ? 'caretDown' : 'caretRight'} size={12} />
             </span>
             <span>{t.popupMeshHeading}</span>
           </button>
@@ -178,7 +180,7 @@ export function AgentPopup({ agent, state, onClose }: AgentPopupProps) {
           }}
         >
           <span className="triangle-marker" aria-hidden="true">
-            {nodeListOpen ? '▾' : '▸'}
+            <Icon name={nodeListOpen ? 'caretDown' : 'caretRight'} size={12} />
           </span>
           <span>{t.detailNodesHeading(localizedAgent.graph.nodes.length)}</span>
         </button>

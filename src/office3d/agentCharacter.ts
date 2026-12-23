@@ -1,8 +1,13 @@
 import * as THREE from 'three'
 import type { AgentStatus } from '../domain/types'
 import type { ManagedAgentNavState } from './agentNavigation'
+import { HandProps } from './handProps'
+import { idlePose } from './idlePoses'
 import { joinGeometries, paintGeometry } from './kit'
+import { BODY, SEATED_HIP_Y, STANDING, solveArm, type Pose } from './pose'
 import { getRoundedBoxGeometry } from './props'
+
+export { solveArm }
 
 interface AgentAppearance {
   shirt: string
@@ -93,21 +98,6 @@ const PERSONAL_LOOKS: readonly PersonalLook[] = [
   { hairStyle: 'hijab', hair: '#3f4a78', skin: '#e8bd9b', outfit: 'suit' },
 ]
 
-/** Bone lengths and joint heights in metres; soles touch y = 0 when standing. */
-const BODY = {
-  hipY: 0.92,
-  hipX: 0.088,
-  thigh: 0.42,
-  shin: 0.42,
-  spineY: 0.98,
-  shoulderY: 1.385,
-  shoulderX: 0.188,
-  upperArm: 0.27,
-  foreArm: 0.29,
-  neckY: 1.45,
-} as const
-
-const SEATED_HIP_Y = 0.545
 /** Where the palms rest while typing, relative to the feet: over the keyboard on the desk. */
 const TYPING_HAND = { y: 0.8, z: 0.46 } as const
 
@@ -465,18 +455,6 @@ function sculptBody(look: AgentAppearance, person: PersonalLook): THREE.BufferGe
   return sculptor.finish()
 }
 
-/** Shoulder and elbow angles that put the palm `forward` and `down` metres away from the shoulder. */
-export function solveArm(forward: number, down: number): { shoulder: number; elbow: number } {
-  const upper = BODY.upperArm
-  const lower = BODY.foreArm
-  const reach = Math.min(Math.hypot(forward, down), upper + lower - 0.004)
-  const toTarget = Math.atan2(forward, down)
-  const atShoulder = Math.acos((upper * upper + reach * reach - lower * lower) / (2 * upper * reach))
-  const atElbow = Math.acos((upper * upper + lower * lower - reach * reach) / (2 * upper * lower))
-  // Negative x rotation swings a hanging limb forward
-  return { shoulder: -(toTarget - atShoulder), elbow: -(Math.PI - atElbow) }
-}
-
 let sharedRingGeo: THREE.RingGeometry | null = null
 let sharedBodyMat: THREE.MeshStandardMaterial | null = null
 let sharedHitboxMat: THREE.MeshBasicMaterial | null = null
@@ -488,39 +466,6 @@ export function disposeCharacterSharedResources(): void {
   sharedRingGeo = null
   sharedBodyMat = null
   sharedHitboxMat = null
-}
-
-interface Pose {
-  hipY: number
-  lean: number
-  headPitch: number
-  headYaw: number
-  thighL: number
-  thighR: number
-  shinL: number
-  shinR: number
-  shoulderL: number
-  shoulderR: number
-  elbowL: number
-  elbowR: number
-  /** How far the upper arms swing inwards (+) or outwards (-). */
-  armsIn: number
-}
-
-const STANDING: Pose = {
-  hipY: BODY.hipY,
-  lean: 0,
-  headPitch: 0,
-  headYaw: 0,
-  thighL: 0,
-  thighR: 0,
-  shinL: 0,
-  shinR: 0,
-  shoulderL: 0.04,
-  shoulderR: 0.04,
-  elbowL: -0.22,
-  elbowR: -0.22,
-  armsIn: -0.07,
 }
 
 const POSE_KEYS = Object.keys(STANDING) as (keyof Pose)[]
@@ -535,6 +480,7 @@ export class AgentCharacter {
   private readonly statusRing: THREE.Mesh
   private readonly statusRingMat: THREE.MeshBasicMaterial
   private readonly slotIndex: number
+  private readonly props: HandProps
   private readonly pose: Pose = { ...STANDING }
   private lastElapsed: number | null = null
   private strideDistance = 0
@@ -582,6 +528,14 @@ export class AgentCharacter {
     this.bones[BONE.head]!.scale.setScalar(1.14)
     this.group.add(body)
 
+    const palms = [BONE.foreArmL, BONE.foreArmR].map((forearm) => {
+      const palm = new THREE.Object3D()
+      palm.position.y = -BODY.foreArm
+      this.bones[forearm]!.add(palm)
+      return palm
+    })
+    this.props = new HandProps(this.group, palms[0]!, palms[1]!)
+
     this.anchor.position.set(0, 1.98, 0)
     this.group.add(this.anchor)
 
@@ -616,11 +570,20 @@ export class AgentCharacter {
     this.group.rotation.y = nav.facing
     this.updateStatusRing(nav.status)
 
-    const target = this.targetPose(nav, reducedMotion ? 0 : elapsed, reducedMotion)
+    const idle = this.isIdle(nav)
+      ? idlePose(nav.activity!, nav.seated, nav.target.hipY, nav.facing, elapsed, this.slotIndex * 0.37, reducedMotion)
+      : null
+    const target = idle?.pose ?? this.targetPose(nav, reducedMotion ? 0 : elapsed, reducedMotion)
     // Ease between poses so sitting down and standing up read as movement
     const blend = first || reducedMotion ? 1 : 1 - Math.exp(-delta * 11)
     for (const key of POSE_KEYS) this.pose[key] += (target[key] - this.pose[key]) * blend
     this.applyPose()
+    this.props.show(idle?.prop ?? null)
+    this.props.follow()
+  }
+
+  private isIdle(nav: ManagedAgentNavState): boolean {
+    return nav.activity !== null && nav.arrived && !nav.walking
   }
 
   getAnchorWorldPosition(out: THREE.Vector3): THREE.Vector3 {

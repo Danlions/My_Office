@@ -13,6 +13,8 @@ vi.mock('./ui/OfficeCanvas', () => ({
   OfficeCanvas: (props: {
     onSelectAgent: (id: string | null) => void
     onSelectMcp?: (id: string | null) => void
+    onSelectShelf?: (id: string) => void
+    onActivityChange?: (agentId: string, activity: 'coffee') => void
     hideLights?: boolean
     hideNames?: boolean
   }) => (
@@ -20,6 +22,8 @@ vi.mock('./ui/OfficeCanvas', () => ({
       <button onClick={() => props.onSelectAgent('00-orchestrator')}>pilih-monitor</button>
       <button onClick={() => props.onSelectAgent('06-video-motion')}>pilih-video-motion</button>
       <button onClick={() => props.onSelectMcp?.(MCP_SERVERS[2]!.id)}>pilih-mcp-error</button>
+      <button onClick={() => props.onSelectShelf?.('03-ui-ux')}>pilih-rak-uiux</button>
+      <button onClick={() => props.onActivityChange?.('00-orchestrator', 'coffee')}>orchestrator-ngopi</button>
     </div>
   ),
 }))
@@ -75,7 +79,7 @@ describe('App', () => {
     render(<App source={source} controls={source} />)
     fireEvent.click(screen.getByRole('button', { name: 'pilih-monitor' }))
     expect(screen.getByRole('dialog', { name: 'Detail Orchestrator' })).toBeTruthy()
-    expect(screen.getByTestId('status-badge').textContent).toContain('Mati')
+    expect(screen.getByTestId('status-badge').textContent).toContain('Santai')
     fireEvent.keyDown(window, { key: 'Escape' })
     expect(screen.queryByRole('dialog')).toBeNull()
   })
@@ -98,28 +102,26 @@ describe('App', () => {
   it('status di pop up mengikuti simulasi', () => {
     render(<App source={source} controls={source} />)
     fireEvent.click(screen.getByRole('button', { name: 'pilih-monitor' }))
-    expect(screen.getByTestId('status-badge').textContent).toContain('Mati')
+    expect(screen.getByTestId('status-badge').textContent).toContain('Santai')
     fireEvent.click(screen.getByRole('button', { name: 'Mulai' }))
     expect(screen.getByText('Menerima permintaan baru')).toBeTruthy()
     expect(screen.getByTestId('status-badge').textContent).toContain('Memuat')
-    expect(screen.getByTestId('status-badge').textContent).toContain('◌')
+    expect(screen.getByTestId('status-badge').querySelector('[data-icon="working"]')).toBeTruthy()
   })
 
   it('mendukung pergantian tema siang/malam dan mode wallpaper', () => {
     render(<App source={source} controls={source} />)
-    // Theme toggle sekarang di panel Pengaturan
+    // Mode waktu dan wallpaper ada di panel Pengaturan
     fireEvent.click(screen.getByRole('button', { name: 'Pengaturan' }))
     expect(screen.getByRole('dialog', { name: 'Panel pengaturan kantor' })).toBeTruthy()
 
-    fireEvent.click(screen.getByRole('button', { name: 'Mode Malam' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Malam' }))
     expect(document.documentElement.dataset.theme).toBe('evening')
-    expect(screen.getByRole('button', { name: 'Mode Siang' })).toBeTruthy()
-
-    // Tutup panel dulu sebelum cek wallpaper
-    fireEvent.keyDown(window, { key: 'Escape' })
+    expect(screen.getByRole('button', { name: 'Malam' }).getAttribute('aria-pressed')).toBe('true')
 
     fireEvent.click(screen.getByRole('button', { name: 'Mode Wallpaper' }))
     expect(screen.queryByRole('heading', { level: 1 })).toBeNull()
+    expect(screen.queryByRole('dialog')).toBeNull()
     expect(screen.getByRole('button', { name: 'Keluar Wallpaper' })).toBeTruthy()
 
     fireEvent.click(screen.getByRole('button', { name: 'Keluar Wallpaper' }))
@@ -138,8 +140,8 @@ describe('App', () => {
 
   it('mendukung toggle Mode Bahasa ID / EN secara konsisten dan menyimpannya ke localStorage', () => {
     render(<App source={source} controls={source} />)
-    // Time mode pills masih ada di toolbar: Siang, Sunset, Malam, Otomatis
-    expect(screen.getByText('Malam')).toBeTruthy()
+    // Mode waktu pindah ke Pengaturan, toolbar hanya berisi ikon
+    expect(screen.queryByText('Malam')).toBeNull()
     // Toolbar buttons yang masih ada (bahasa Indonesia default)
     expect(screen.getByRole('button', { name: 'Reset Kamera' })).toBeTruthy()
     expect(screen.getByRole('button', { name: 'Mulai' })).toBeTruthy()
@@ -162,7 +164,7 @@ describe('App', () => {
     expect(screen.queryByRole('dialog', { name: 'Panel pengaturan kantor' })).toBeNull()
     
     // Toolbar tetap ada setelah panel ditutup
-    expect(screen.getByText('Malam')).toBeTruthy()
+    expect(screen.getByRole('button', { name: 'Pengaturan' })).toBeTruthy()
   })
 
   it('menyediakan kontrol suara (Mute/Unmute, Volume, dan Ambien) di panel Pengaturan', () => {
@@ -243,9 +245,37 @@ describe('App', () => {
     expect(vmSkillsBtn.getAttribute('aria-expanded')).toBe('true')
   })
 
+  it('klik rak perpustakaan membuka skill milik agen itu, dan pencarian menyaring semua rak', () => {
+    render(<App source={source} controls={source} />)
+    fireEvent.click(screen.getByRole('button', { name: 'pilih-rak-uiux' }))
+    const panel = screen.getByRole('dialog', { name: 'Perpustakaan Skill' })
+    const uiux = AGENTS.find((a) => a.id === '03-ui-ux')!
+    expect(panel.querySelectorAll('[data-skill-id]')).toHaveLength(uiux.skills!.length)
+
+    const total = AGENTS.reduce((sum, a) => sum + (a.skills?.length ?? 0), 0)
+    fireEvent.change(screen.getByLabelText('Pilih rak'), { target: { value: '' } })
+    expect(panel.querySelectorAll('[data-skill-id]')).toHaveLength(total)
+
+    fireEvent.change(screen.getByLabelText('Cari skill'), { target: { value: uiux.skills![0]!.id } })
+    expect(panel.querySelector(`[data-skill-id="${uiux.skills![0]!.id}"]`)).toBeTruthy()
+    expect(panel.querySelectorAll('[data-skill-id]').length).toBeLessThan(total)
+
+    // Panel kiri bergantian: membuka Pengaturan menutup perpustakaan
+    fireEvent.click(screen.getByRole('button', { name: 'Pengaturan' }))
+    expect(screen.queryByRole('dialog', { name: 'Perpustakaan Skill' })).toBeNull()
+  })
+
+  it('pop up agen menampilkan kegiatan santainya', () => {
+    render(<App source={source} controls={source} />)
+    fireEvent.click(screen.getByRole('button', { name: 'orchestrator-ngopi' }))
+    fireEvent.click(screen.getByRole('button', { name: 'pilih-monitor' }))
+    expect(screen.getByTestId('status-badge').textContent).toContain('Santai · Ngopi')
+  })
+
   it('mendukung Mode Sunset dan Panel Komando (Chat + Pilih Folder)', () => {
     render(<App source={source} controls={source} />)
 
+    fireEvent.click(screen.getByRole('button', { name: 'Pengaturan' }))
     fireEvent.click(screen.getByRole('button', { name: 'Sunset' }))
     expect(document.documentElement.dataset.theme).toBe('sunset')
 

@@ -1,4 +1,5 @@
 import type { RoomId } from '../data/rooms'
+import type { TimeMode } from '../office3d/timeMode'
 import type { Agent, McpServerNode, NodeKind, SimulationPhase } from '../domain/types'
 
 export type Locale = 'id' | 'en'
@@ -27,8 +28,6 @@ export interface UiDictionary {
   hideNamesBtnOn: string
   hideNamesBtnOff: string
   roomSelectAria: string
-  themeToNight: string
-  themeToDay: string
   resetCamera: string
   wallpaperEnter: string
   wallpaperExit: string
@@ -40,6 +39,21 @@ export interface UiDictionary {
   ambientOff: string
   ambientAria: string
   labels3dAria: string
+  timeModeAria: string
+  timeModes: Record<TimeMode, string>
+  languageLabel: string
+  wallpaperDesc: string
+  commandPanelBtn: string
+  // Skill library
+  libraryBtn: string
+  libraryTitle: string
+  libraryClose: string
+  libraryIntro: (skills: number, shelves: number) => string
+  librarySearch: string
+  libraryShelfSelect: string
+  libraryAllShelves: string
+  libraryCount: (count: number) => string
+  libraryOpenAgent: (name: string) => string
   selectAgentAria: (name: string, status: string) => string
   statusLegendAria: string
   statusLegendHeading: string
@@ -86,7 +100,7 @@ export interface UiDictionary {
 
 const ID_DICT: UiDictionary = {
   appTitle: 'Agent Office',
-  appHint: 'Klik monitor, karakter, atau rak MCP untuk melihat detail',
+  appHint: 'Klik agen, monitor, rak buku, atau rak MCP untuk melihat detail',
   toolbarAria: 'Kontrol ruang kantor',
   orchestratorBtn: 'Orchestrator',
   serverRoomBtn: 'Server MCP',
@@ -106,8 +120,6 @@ const ID_DICT: UiDictionary = {
   hideNamesBtnOn: 'Nama Disembunyikan',
   hideNamesBtnOff: 'Nama Tampil',
   roomSelectAria: 'Pilih ruangan kamera',
-  themeToNight: 'Mode Malam',
-  themeToDay: 'Mode Siang',
   resetCamera: 'Reset Kamera',
   wallpaperEnter: 'Mode Wallpaper',
   wallpaperExit: 'Keluar Wallpaper',
@@ -119,6 +131,20 @@ const ID_DICT: UiDictionary = {
   ambientOff: 'Ambien',
   ambientAria: 'Aktifkan atau matikan suara ambient kantor',
   labels3dAria: 'Label agen di ruang 3D',
+  timeModeAria: 'Mode pencahayaan waktu',
+  timeModes: { day: 'Siang', sunset: 'Sunset', evening: 'Malam', auto: 'Otomatis' },
+  languageLabel: 'Bahasa',
+  wallpaperDesc: 'Kamera berputar pelan tanpa tombol, cocok untuk latar layar.',
+  commandPanelBtn: 'Panel',
+  libraryBtn: 'Perpustakaan Skill',
+  libraryTitle: 'Perpustakaan Skill',
+  libraryClose: 'Tutup Perpustakaan',
+  libraryIntro: (skills, shelves) => `${skills} skill di ${shelves} rak, satu rak untuk tiap agen.`,
+  librarySearch: 'Cari skill',
+  libraryShelfSelect: 'Pilih rak',
+  libraryAllShelves: 'Semua rak',
+  libraryCount: (count) => (count === 0 ? 'Tidak ada skill yang cocok' : `${count} skill ditampilkan`),
+  libraryOpenAgent: (name) => `Buka detail ${name}`,
   selectAgentAria: (name, status) => `Pilih agen ${name}, status ${status}`,
   statusLegendAria: 'Legenda status',
   statusLegendHeading: 'Status',
@@ -173,7 +199,7 @@ const ID_DICT: UiDictionary = {
 
 const EN_DICT: UiDictionary = {
   appTitle: 'Agent Office',
-  appHint: 'Click a monitor, character, or MCP rack to inspect details',
+  appHint: 'Click an agent, monitor, bookshelf, or MCP rack to inspect details',
   toolbarAria: 'Office workspace controls',
   orchestratorBtn: 'Orchestrator',
   serverRoomBtn: 'MCP Server',
@@ -193,8 +219,6 @@ const EN_DICT: UiDictionary = {
   hideNamesBtnOn: 'Names Hidden',
   hideNamesBtnOff: 'Names Visible',
   roomSelectAria: 'Select camera room',
-  themeToNight: 'Night Mode',
-  themeToDay: 'Day Mode',
   resetCamera: 'Reset Camera',
   wallpaperEnter: 'Wallpaper Mode',
   wallpaperExit: 'Exit Wallpaper',
@@ -206,6 +230,20 @@ const EN_DICT: UiDictionary = {
   ambientOff: 'Ambient',
   ambientAria: 'Toggle subtle office ambient sound',
   labels3dAria: 'Agent labels in 3D space',
+  timeModeAria: 'Time lighting mode',
+  timeModes: { day: 'Day', sunset: 'Sunset', evening: 'Night', auto: 'Auto' },
+  languageLabel: 'Language',
+  wallpaperDesc: 'The camera drifts slowly with no controls, good as a screen backdrop.',
+  commandPanelBtn: 'Panel',
+  libraryBtn: 'Skill Library',
+  libraryTitle: 'Skill Library',
+  libraryClose: 'Close Library',
+  libraryIntro: (skills, shelves) => `${skills} skills on ${shelves} shelves, one shelf per agent.`,
+  librarySearch: 'Search skills',
+  libraryShelfSelect: 'Choose a shelf',
+  libraryAllShelves: 'All shelves',
+  libraryCount: (count) => (count === 0 ? 'No matching skills' : `${count} ${count === 1 ? 'skill' : 'skills'} shown`),
+  libraryOpenAgent: (name) => `Open ${name} details`,
   selectAgentAria: (name, status) => `Select agent ${name}, status ${status}`,
   statusLegendAria: 'Status legend',
   statusLegendHeading: 'Status',
@@ -261,7 +299,7 @@ const EN_DICT: UiDictionary = {
 const ROOM_LABELS_EN: Record<RoomId, { label: string; summary: string }> = {
   overview: {
     label: 'Full Office',
-    summary: 'Overview of the 33m x 23m Tim Agent Iky 3D loft office with 13 agents, two desk blocks (3 in front, 3 behind), a glass-walled cafe and kitchen, and the MCP Server Room.',
+    summary: 'Overview of the 33m x 23m Tim Agent Iky 3D loft office with 13 agents, two desk blocks (3 in front, 3 behind), a waiting room, a skill library, a glass-walled cafe and kitchen, and the MCP Server Room.',
   },
   'orchestrator-suite': {
     label: 'Orchestrator Suite',
@@ -312,16 +350,20 @@ const ROOM_LABELS_EN: Record<RoomId, { label: string; summary: string }> = {
     summary: '12-seat conference room where the Orchestrator presents results and waits for approval from Iky.',
   },
   library: {
-    label: 'Library',
-    summary: 'Reading room with two tables, four bookcases, and a reading chair.',
+    label: 'Skill Library',
+    summary: 'Home of the 77 team skills: one shelf per agent, reading tables, and a catalogue screen. Click a shelf to open the skill list.',
   },
   pantry: {
     label: 'Cafe & Kitchen',
     summary: 'Glass-walled room with a full kitchen, a marble bar with an espresso machine and pastry case, and cafe seating.',
   },
   lounge: {
-    label: 'Lounge',
-    summary: 'Relaxed corner with a sofa, armchairs, and beanbags on a woven rug.',
+    label: 'Waiting Room',
+    summary: 'Guest waiting room opposite the lift and next to the cafe, with two sofas, armchairs, a TV, an aquarium, and magazines.',
+  },
+  'break-area': {
+    label: 'Break Area',
+    summary: 'Where agents unwind: sofa and beanbags, a huddle table, table tennis, a vending machine, and window benches.',
   },
   lobby: {
     label: 'Elevator Lobby',

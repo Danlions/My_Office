@@ -3,6 +3,7 @@ import { soundEngine } from '../audio/soundEngine'
 import type { McpHealthStatus, McpServerNode } from '../domain/types'
 import { useLanguage } from '../i18n/LanguageContext'
 import { localizeMcpServer } from '../i18n/translations'
+import { Icon, IconButton } from './Icon'
 
 interface McpPopupProps {
   server: McpServerNode
@@ -40,18 +41,16 @@ export function McpPopup({ server, status, onToggleStatus, onClose }: McpPopupPr
           <h2 className="agent-popup__name">{localized.name}</h2>
           <p className="agent-popup__role">{server.endpoint}</p>
         </div>
-        <button
-          type="button"
-          className="agent-popup__close"
-          onMouseEnter={() => soundEngine.playHover()}
+        <IconButton
+          icon="close"
+          iconSize={16}
+          tooltip="left"
+          label={t.popupClose}
           onClick={() => {
             soundEngine.playClick()
             onClose()
           }}
-          aria-label={t.popupClose}
-        >
-          {t.popupClose}
-        </button>
+        />
       </header>
 
       <div className="mcp-popup__status-row">
@@ -59,7 +58,7 @@ export function McpPopup({ server, status, onToggleStatus, onClose }: McpPopupPr
           className={`agent-popup__badge ${isHealthy ? 'mcp-badge--healthy' : 'mcp-badge--error'}`}
           data-testid="mcp-status-badge"
         >
-          {isHealthy ? `✓ ${t.mcpHealthy}` : `✕ ${t.mcpError}`}
+          <Icon name={isHealthy ? 'check' : 'warning'} size={14} /> {isHealthy ? t.mcpHealthy : t.mcpError}
         </span>
         <button
           type="button"
@@ -71,6 +70,7 @@ export function McpPopup({ server, status, onToggleStatus, onClose }: McpPopupPr
             onToggleStatus(server.id)
           }}
         >
+          <Icon name={isHealthy ? 'warning' : 'refresh'} size={16} />
           {isHealthy ? t.mcpSimulateErrorBtn : t.mcpRestartBtn}
         </button>
       </div>
@@ -87,7 +87,7 @@ export function McpPopup({ server, status, onToggleStatus, onClose }: McpPopupPr
           }}
         >
           <span className="triangle-marker" aria-hidden="true">
-            {detailOpen ? '▾' : '▸'}
+            <Icon name={detailOpen ? 'caretDown' : 'caretRight'} size={12} />
           </span>
           <span>{t.detailInfoHeading}</span>
         </button>

@@ -15,17 +15,17 @@ describe('StatusLegend', () => {
     }
   })
 
-  it('dapat diperkecil dan diperbesar kembali dengan tanda segitiga ▾/▸', () => {
+  it('dapat diperkecil dan diperbesar kembali dengan ikon panah', () => {
     render(<StatusLegend />)
     const toggle = screen.getByRole('button', { name: 'Perkecil legenda status' })
     expect(toggle.getAttribute('aria-expanded')).toBe('true')
-    expect(toggle.textContent).toContain('▾')
+    expect(toggle.querySelector('[data-icon="caretDown"]')).toBeTruthy()
 
     fireEvent.click(toggle)
     expect(screen.queryByRole('list', { name: 'Legenda status' })).toBeNull()
     const expandBtn = screen.getByRole('button', { name: 'Perbesar legenda status' })
     expect(expandBtn.getAttribute('aria-expanded')).toBe('false')
-    expect(expandBtn.textContent).toContain('▸')
+    expect(expandBtn.querySelector('[data-icon="caretRight"]')).toBeTruthy()
 
     fireEvent.click(expandBtn)
     expect(screen.getByRole('list', { name: 'Legenda status' })).toBeTruthy()

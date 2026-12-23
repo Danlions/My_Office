@@ -1,6 +1,14 @@
 import { soundEngine, type AudioSettings } from '../audio/soundEngine'
 import { useLanguage } from '../i18n/LanguageContext'
-import type { OfficeTheme } from '../office3d/OfficeScene'
+import type { TimeMode } from '../office3d/timeMode'
+import { Icon, IconButton, type IconName } from './Icon'
+
+const TIME_MODES: readonly { mode: TimeMode; icon: IconName }[] = [
+  { mode: 'day', icon: 'day' },
+  { mode: 'sunset', icon: 'sunset' },
+  { mode: 'evening', icon: 'night' },
+  { mode: 'auto', icon: 'autoTime' },
+]
 
 interface SettingsPanelProps {
   isOpen: boolean
@@ -8,8 +16,9 @@ interface SettingsPanelProps {
   onToggleHideLights: () => void
   hideNames: boolean
   onToggleHideNames: () => void
-  theme: OfficeTheme
-  onToggleTheme: () => void
+  timeMode: TimeMode
+  onTimeModeChange: (mode: TimeMode) => void
+  onEnterWallpaper: () => void
   audioSettings: AudioSettings
   onJumpToServerRoom: () => void
   onResetCamera: () => void
@@ -22,8 +31,9 @@ export function SettingsPanel({
   onToggleHideLights,
   hideNames,
   onToggleHideNames,
-  theme,
-  onToggleTheme,
+  timeMode,
+  onTimeModeChange,
+  onEnterWallpaper,
   audioSettings,
   onJumpToServerRoom,
   onResetCamera,
@@ -41,27 +51,44 @@ export function SettingsPanel({
     >
       <header className="settings-panel__header">
         <h2 className="settings-panel__title">{t.settingsTitle}</h2>
-        <button
-          type="button"
-          className="agent-popup__close"
-          onMouseEnter={() => soundEngine.playHover()}
+        <IconButton
+          icon="close"
+          iconSize={16}
+          tooltip="left"
+          label={t.settingsClose}
           onClick={() => {
             soundEngine.playClick()
             onClose()
           }}
-          aria-label={t.settingsClose}
-        >
-          {t.popupClose}
-        </button>
+        />
       </header>
 
       <div className="settings-panel__body">
         <section className="settings-group">
           <h3 className="settings-group__title">{t.settingsDisplayGroup}</h3>
 
+          <div className="time-modes" role="group" aria-label={t.timeModeAria}>
+            {TIME_MODES.map(({ mode, icon }) => (
+              <button
+                key={mode}
+                type="button"
+                className={`time-mode ${timeMode === mode ? 'time-mode--active' : ''}`}
+                aria-pressed={timeMode === mode}
+                onMouseEnter={() => soundEngine.playHover()}
+                onClick={() => {
+                  soundEngine.playClick()
+                  onTimeModeChange(mode)
+                }}
+              >
+                <Icon name={icon} size={20} />
+                {t.timeModes[mode]}
+              </button>
+            ))}
+          </div>
+
           <div className="settings-row">
             <div className="settings-row__info">
-              <strong className="settings-row__label">{t.hideLightsLabel}</strong>
+              <strong className="settings-row__label"><Icon name="lamp" size={16} /> {t.hideLightsLabel}</strong>
               <p className="settings-row__desc">{t.hideLightsDesc}</p>
             </div>
             <button
@@ -82,7 +109,7 @@ export function SettingsPanel({
 
           <div className="settings-row">
             <div className="settings-row__info">
-              <strong className="settings-row__label">{t.hideNamesLabel}</strong>
+              <strong className="settings-row__label"><Icon name="names" size={16} /> {t.hideNamesLabel}</strong>
               <p className="settings-row__desc">{t.hideNamesDesc}</p>
             </div>
             <button
@@ -104,17 +131,6 @@ export function SettingsPanel({
           <div className="settings-btn-row">
             <button
               type="button"
-              className="hud-btn"
-              onMouseEnter={() => soundEngine.playHover()}
-              onClick={() => {
-                soundEngine.playClick()
-                onToggleTheme()
-              }}
-            >
-              {theme === 'day' ? t.themeToNight : t.themeToDay}
-            </button>
-            <button
-              type="button"
               className="hud-btn hud-btn--lang"
               aria-label={t.langToggleAria}
               onMouseEnter={() => soundEngine.playHover()}
@@ -123,7 +139,21 @@ export function SettingsPanel({
                 toggleLocale()
               }}
             >
+              <Icon name="language" size={16} />
               {locale === 'id' ? 'ID / EN' : 'EN / ID'}
+            </button>
+            <button
+              type="button"
+              className="hud-btn"
+              title={t.wallpaperDesc}
+              onMouseEnter={() => soundEngine.playHover()}
+              onClick={() => {
+                soundEngine.playClick()
+                onEnterWallpaper()
+              }}
+            >
+              <Icon name="wallpaper" size={16} />
+              {t.wallpaperEnter}
             </button>
           </div>
         </section>
@@ -141,6 +171,7 @@ export function SettingsPanel({
                 soundEngine.playClick()
               }}
             >
+              <Icon name={audioSettings.muted ? 'soundOff' : 'soundOn'} size={16} />
               {audioSettings.muted ? t.soundMuted : t.soundOn}
             </button>
             <button
@@ -153,6 +184,7 @@ export function SettingsPanel({
                 soundEngine.toggleAmbient()
               }}
             >
+              <Icon name="ambient" size={16} />
               {audioSettings.ambientEnabled ? t.ambientOn : t.ambientOff}
             </button>
           </div>
@@ -183,6 +215,7 @@ export function SettingsPanel({
                 onClose()
               }}
             >
+              <Icon name="server" size={16} />
               {t.serverRoomBtn}
             </button>
             <button
@@ -195,6 +228,7 @@ export function SettingsPanel({
                 onClose()
               }}
             >
+              <Icon name="resetCamera" size={16} />
               {t.resetCamera}
             </button>
           </div>

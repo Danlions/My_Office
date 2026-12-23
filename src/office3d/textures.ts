@@ -631,6 +631,132 @@ export function laptopScreenTexture(): THREE.CanvasTexture {
   })
 }
 
+/** Round-cornered plate with one line of text, for room signs. */
+export function drawSign(canvas: HTMLCanvasElement, text: string, background: string, ink: string): void {
+  const ctx = canvas.getContext('2d')
+  if (!ctx) return
+  const { width: w, height: h } = canvas
+  ctx.fillStyle = background
+  ctx.fillRect(0, 0, w, h)
+  ctx.fillStyle = ink
+  ctx.textAlign = 'center'
+  ctx.textBaseline = 'middle'
+  let size = h * 0.52
+  do {
+    ctx.font = `600 ${size}px system-ui, sans-serif`
+    size -= 2
+  } while (size > 12 && ctx.measureText(text).width > w * 0.88)
+  ctx.fillText(text, w / 2, h * 0.53)
+}
+
+/** Welcome screen on the waiting room TV. */
+export function welcomeScreenTexture(): THREE.CanvasTexture {
+  return getOrCreateTexture('welcome-screen', 768, 432, (ctx) => {
+    const sky = ctx.createLinearGradient(0, 0, 0, 432)
+    sky.addColorStop(0, '#0f3d2e')
+    sky.addColorStop(1, '#1f7a56')
+    ctx.fillStyle = sky
+    ctx.fillRect(0, 0, 768, 432)
+    ctx.fillStyle = 'rgba(255, 255, 255, 0.07)'
+    for (let i = 0; i < 9; i += 1) ctx.fillRect(470 + i * 34, 432 - (90 + ((i * 67) % 190)), 26, 300)
+    ctx.fillStyle = '#e7c987'
+    ctx.fillRect(56, 118, 74, 7)
+    ctx.fillStyle = '#ffffff'
+    ctx.font = '700 66px system-ui, sans-serif'
+    ctx.fillText('Selamat datang', 54, 208)
+    ctx.font = '400 32px system-ui, sans-serif'
+    ctx.fillStyle = '#d6efe3'
+    ctx.fillText('Agent Office', 56, 262)
+    ctx.fillText('Silakan duduk, tim segera menemui Anda', 56, 338)
+  })
+}
+
+export interface ShelfArt {
+  title: string
+  accent: string
+  /** Names printed on the spines */
+  volumes: readonly string[]
+}
+
+/** Size of one shelf cell in the atlas: a title strip above a row of readable spines. */
+export const SHELF_ATLAS = { cols: 4, rows: 4, cellW: 512, cellH: 288, titleH: 64 } as const
+
+/** One texture for all library shelves: every cell holds a section title and its skill volumes. */
+export function skillShelfAtlasTexture(shelves: readonly ShelfArt[]): THREE.CanvasTexture {
+  const { cols, rows, cellW, cellH, titleH } = SHELF_ATLAS
+  return getOrCreateTexture('skill-shelf-atlas', cols * cellW, rows * cellH, (ctx) => {
+    shelves.forEach(({ title, accent, volumes }, i) => {
+      const x = (i % cols) * cellW
+      const y = Math.floor(i / cols) * cellH
+      ctx.fillStyle = '#16211c'
+      ctx.fillRect(x, y, cellW, titleH)
+      ctx.fillStyle = accent
+      ctx.fillRect(x, y, 14, titleH)
+      ctx.fillStyle = '#ffffff'
+      ctx.textAlign = 'left'
+      ctx.textBaseline = 'middle'
+      let size = 36
+      do {
+        ctx.font = `700 ${size}px system-ui, sans-serif`
+        size -= 2
+      } while (size > 14 && ctx.measureText(title).width > cellW - 48)
+      ctx.fillText(title, x + 30, y + titleH / 2 + 1)
+
+      const spine = cellW / volumes.length
+      const h = cellH - titleH
+      volumes.forEach((name, v) => {
+        const sx = x + v * spine
+        ctx.fillStyle = accent
+        ctx.fillRect(sx, y + titleH, spine, h)
+        ctx.fillStyle = v % 2 ? 'rgba(0, 0, 0, 0.2)' : 'rgba(255, 255, 255, 0.08)'
+        ctx.fillRect(sx, y + titleH, spine, h)
+        ctx.fillStyle = 'rgba(0, 0, 0, 0.4)'
+        ctx.fillRect(sx, y + titleH, 3, h)
+        ctx.fillStyle = '#f1dca7'
+        ctx.fillRect(sx + 3, y + titleH + 12, spine - 3, 4)
+        ctx.fillRect(sx + 3, y + cellH - 16, spine - 3, 4)
+        ctx.save()
+        ctx.translate(sx + spine / 2 + 1, y + titleH + h / 2)
+        ctx.rotate(-Math.PI / 2)
+        ctx.fillStyle = '#ffffff'
+        ctx.textAlign = 'center'
+        let font = Math.min(34, spine * 0.52)
+        do {
+          ctx.font = `600 ${font}px system-ui, sans-serif`
+          font -= 1
+        } while (font > 10 && ctx.measureText(name).width > h - 48)
+        ctx.fillText(name, 0, 0)
+        ctx.restore()
+      })
+    })
+  })
+}
+
+/** Catalogue screen on the library kiosk. */
+export function catalogScreenTexture(skillCount: number, shelfCount: number): THREE.CanvasTexture {
+  return getOrCreateTexture('catalog-screen', 320, 416, (ctx) => {
+    ctx.fillStyle = '#f7f4ec'
+    ctx.fillRect(0, 0, 320, 416)
+    ctx.fillStyle = '#175940'
+    ctx.fillRect(0, 0, 320, 92)
+    ctx.fillStyle = '#ffffff'
+    ctx.font = '700 34px system-ui, sans-serif'
+    ctx.fillText('Katalog Skill', 22, 58)
+    ctx.fillStyle = '#175940'
+    ctx.font = '800 92px system-ui, sans-serif'
+    ctx.fillText(String(skillCount), 22, 196)
+    ctx.font = '500 26px system-ui, sans-serif'
+    ctx.fillStyle = '#43505a'
+    ctx.fillText(`skill di ${shelfCount} rak`, 24, 236)
+    for (let i = 0; i < 4; i += 1) {
+      ctx.fillStyle = ['#0369a1', '#c2410c', '#4f46e5', '#0f766e'][i]!
+      ctx.fillRect(24, 270 + i * 32, 18, 18)
+      ctx.fillStyle = '#b9c1bd'
+      ctx.fillRect(54, 274 + i * 32, 210 - i * 26, 10)
+    }
+  })
+}
+
 export function disposeCachedTextures(): void {
   for (const texture of textureCache.values()) {
     texture.dispose()

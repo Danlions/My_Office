@@ -1,0 +1,143 @@
+import * as THREE from 'three'
+import { Kit } from './kit'
+
+export type HandPropKind = 'mug' | 'cup' | 'can' | 'phone' | 'book' | 'pen' | 'paddle'
+
+interface PropSpec {
+  /** Offset from the palm (or from the middle of both palms), in the agent's own space */
+  offset: readonly [number, number, number]
+  pitch: number
+  bothHands?: boolean
+  draw: (kit: Kit) => void
+}
+
+/** Origins sit where the hand holds the object; +z points away from the agent. */
+const SPECS: Record<HandPropKind, PropSpec> = {
+  mug: {
+    offset: [0, 0, 0.035],
+    pitch: 0,
+    draw: (kit) => {
+      kit.lathe('#f4f1ea', [[0, -0.045], [0.034, -0.045], [0.038, 0.05], [0.032, 0.05], [0.03, 0.03], [0, 0.03]], [0, 0, 0], { seg: 14 })
+      kit.cyl('#4a2c1a', 0.03, 0.03, 0.003, [0, 0.034, 0], { seg: 12 })
+      kit.ring('#f4f1ea', 0.021, 0.006, [-0.046, 0, 0], { rot: [Math.PI / 2, 0, 0], seg: 10 })
+    },
+  },
+  cup: {
+    offset: [0, 0, 0.035],
+    pitch: 0,
+    draw: (kit) => {
+      kit.cyl('#e8f4fb', 0.032, 0.025, 0.09, [0, 0, 0], { seg: 12 })
+      kit.cyl('#7cc4e8', 0.028, 0.028, 0.003, [0, 0.044, 0], { seg: 12 })
+    },
+  },
+  can: {
+    offset: [0, 0, 0.035],
+    pitch: 0,
+    draw: (kit) => {
+      kit.cyl('#d9432f', 0.029, 0.029, 0.11, [0, 0, 0], { seg: 12 })
+      for (const y of [-0.056, 0.056]) kit.cyl('#d5dade', 0.025, 0.025, 0.006, [0, y, 0], { seg: 12 })
+      kit.cyl('#ffffff', 0.0295, 0.0295, 0.025, [0, 0.005, 0], { seg: 12 })
+    },
+  },
+  phone: {
+    offset: [0, 0.045, 0.025],
+    pitch: -0.75,
+    draw: (kit) => {
+      kit.box('#15181c', [0.076, 0.155, 0.009], [0, 0, 0], { r: 0.004 })
+      kit.box('#8fd3ff', [0.068, 0.143, 0.002], [0, 0, -0.0055])
+      kit.box('#ffffff', [0.05, 0.03, 0.001], [0, 0.04, -0.007])
+      kit.box('#16a34a', [0.05, 0.014, 0.001], [0, -0.02, -0.007])
+    },
+  },
+  book: {
+    offset: [0, 0.05, 0.02],
+    pitch: -0.95,
+    bothHands: true,
+    draw: (kit) => {
+      for (const side of [-1, 1]) {
+        kit.box('#175940', [0.155, 0.22, 0.008], [side * 0.076, 0, 0.008], { rot: [0, side * 0.16, 0] })
+        kit.box('#faf6ea', [0.145, 0.205, 0.012], [side * 0.073, 0, -0.002], { rot: [0, side * 0.16, 0] })
+        for (let i = 0; i < 7; i += 1) kit.box('#9aa3ab', [0.1, 0.004, 0.001], [side * 0.073, 0.07 - i * 0.023, -0.009], { rot: [0, side * 0.16, 0] })
+      }
+    },
+  },
+  pen: {
+    offset: [0, 0.01, 0.04],
+    pitch: 1.35,
+    draw: (kit) => {
+      kit.cyl('#f4f4f2', 0.009, 0.009, 0.1, [0, 0, 0], { seg: 8 })
+      kit.cyl('#2563eb', 0.0095, 0.007, 0.035, [0, 0.06, 0], { seg: 8 })
+    },
+  },
+  paddle: {
+    offset: [0, 0.03, 0.03],
+    pitch: 0.35,
+    draw: (kit) => {
+      kit.cyl('#c79b63', 0.013, 0.014, 0.1, [0, 0, 0], { seg: 10 })
+      for (const [color, z] of [['#c81e1e', -0.005], ['#1b1e24', 0.005]] as const) {
+        kit.cyl(color, 0.08, 0.08, 0.01, [0, 0.12, z], { rot: [Math.PI / 2, 0, 0], seg: 22 })
+      }
+    },
+  },
+}
+
+const templates = new Map<HandPropKind, THREE.Group>()
+
+/** Small objects an agent holds, kept level in the hand while the arm moves. */
+export class HandProps {
+  private readonly owner: THREE.Object3D
+  private readonly palms: { left: THREE.Object3D; right: THREE.Object3D }
+  private readonly made = new Map<HandPropKind, THREE.Group>()
+  private readonly palmPos = new THREE.Vector3()
+  private readonly otherPos = new THREE.Vector3()
+  current: HandPropKind | null = null
+
+  constructor(owner: THREE.Object3D, left: THREE.Object3D, right: THREE.Object3D) {
+    this.owner = owner
+    this.palms = { left, right }
+  }
+
+  show(kind: HandPropKind | null): void {
+    if (kind === this.current) return
+    if (this.current) this.made.get(this.current)!.visible = false
+    this.current = kind
+    if (!kind) return
+    let prop = this.made.get(kind)
+    if (!prop) {
+      let template = templates.get(kind)
+      if (!template) {
+        const kit = new Kit()
+        SPECS[kind].draw(kit)
+        template = kit.build(`prop_${kind}`)
+        templates.set(kind, template)
+      }
+      prop = template.clone()
+      this.made.set(kind, prop)
+      this.owner.add(prop)
+    }
+    prop.visible = true
+  }
+
+  /** Call after the arms have been posed. */
+  follow(): void {
+    if (!this.current) return
+    const { offset, pitch, bothHands } = SPECS[this.current]
+    const prop = this.made.get(this.current)!
+    this.owner.updateWorldMatrix(true, false)
+    this.palms.right.updateWorldMatrix(true, false)
+    this.owner.worldToLocal(this.palms.right.getWorldPosition(this.palmPos))
+    if (bothHands) {
+      this.palms.left.updateWorldMatrix(true, false)
+      this.palmPos.add(this.owner.worldToLocal(this.palms.left.getWorldPosition(this.otherPos))).multiplyScalar(0.5)
+    }
+    prop.position.set(this.palmPos.x + offset[0], this.palmPos.y + offset[1], this.palmPos.z + offset[2])
+    prop.rotation.x = pitch
+  }
+}
+
+export function disposeHandProps(): void {
+  for (const template of templates.values()) {
+    template.traverse((o) => (o as THREE.Mesh).geometry?.dispose())
+  }
+  templates.clear()
+}

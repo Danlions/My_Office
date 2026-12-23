@@ -18,7 +18,7 @@ export const STATUS_ORDER: AgentStatus[] = [
 ]
 
 const DISPLAY_ID: Record<AgentStatus, StatusDisplay> = {
-  off: { label: 'Mati', symbol: '⏻', color: '#374151' },
+  off: { label: 'Santai', symbol: '☾', color: '#374151' },
   ready: { label: 'Siaga', symbol: '●', color: '#2563eb' },
   working: { label: 'Memuat', symbol: '◌', color: '#d97706' },
   done: { label: 'Selesai', symbol: '✓', color: '#16a34a' },
@@ -27,7 +27,7 @@ const DISPLAY_ID: Record<AgentStatus, StatusDisplay> = {
 }
 
 const DISPLAY_EN: Record<AgentStatus, StatusDisplay> = {
-  off: { label: 'Offline', symbol: '⏻', color: '#374151' },
+  off: { label: 'Idle', symbol: '☾', color: '#374151' },
   ready: { label: 'Ready', symbol: '●', color: '#2563eb' },
   working: { label: 'Working', symbol: '◌', color: '#d97706' },
   done: { label: 'Done', symbol: '✓', color: '#16a34a' },

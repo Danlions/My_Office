@@ -4,6 +4,7 @@ import { getLocalizedStatusDisplay } from '../domain/statusPresentation'
 import type { Agent, AgentState, McpHealthStatus } from '../domain/types'
 import { useLanguage } from '../i18n/LanguageContext'
 import { localizeAgent, localizeAgentNote } from '../i18n/translations'
+import { Icon } from './Icon'
 import {
   sanitizeFolderName,
   type AgentTaskSession,
@@ -161,7 +162,7 @@ export function CommandPanel({
           }}
           aria-label={isEn ? 'Close Command Panel' : 'Tutup Panel Komando'}
         >
-          ×
+          <Icon name="close" size={16} />
         </button>
       </header>
 
@@ -176,6 +177,7 @@ export function CommandPanel({
             setTab('monitor')
           }}
         >
+          <Icon name="users" size={15} />
           {isEn ? 'Agents' : 'Agent'}
         </button>
         <button
@@ -270,7 +272,8 @@ export function CommandPanel({
                 setActiveSessionId(null)
               }}
             >
-              + {isEn ? 'New' : 'Baru'}
+              <Icon name="plus" size={13} />
+              {isEn ? 'New' : 'Baru'}
             </button>
             {sessions.slice(0, 4).map((sess) => {
               const ag = agents.find((a) => a.id === sess.agentId)
@@ -354,6 +357,7 @@ export function CommandPanel({
               aria-label={isEn ? 'Prompt for agent' : 'Prompt untuk agent'}
             />
             <button type="submit" className="command-send-btn">
+              <Icon name="send" size={15} />
               {isEn ? 'Send' : 'Kirim'}
             </button>
           </form>
@@ -382,6 +386,7 @@ export function CommandPanel({
               </p>
             </div>
             <button type="button" className="command-refresh-btn" onClick={onRefreshBridge}>
+              <Icon name="refresh" size={15} />
               {isEn ? 'Check' : 'Cek'}
             </button>
           </div>
@@ -407,7 +412,8 @@ export function CommandPanel({
               aria-label={isEn ? 'New project folder name' : 'Nama folder project baru'}
             />
             <button type="submit" className="command-new-btn">
-              + {isEn ? 'Add' : 'Tambah'}
+              <Icon name="plus" size={13} />
+              {isEn ? 'Add' : 'Tambah'}
             </button>
           </form>
         </div>

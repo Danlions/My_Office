@@ -61,20 +61,6 @@ export function buildCafeGlazing(mats: PaletteMaterials, cafe: CafeMaterials, se
       kit.box(cafe.clearGlass, [length - 0.05, height - 0.2, 0.014], [0, height / 2, 0])
     })
   }
-
-  // Doorway: header beam, transom glass, and a glass door left open against the wall
-  const { minX: x, doorFrom, doorTo } = CAFE_ROOM
-  const middle = (doorFrom + doorTo) / 2
-  const width = doorTo - doorFrom
-  kit.box(mats.charcoal, [0.09, 0.1, width], [x, 3.15, middle])
-  kit.box(mats.charcoal, [0.07, 0.05, width], [x, 2.35, middle])
-  kit.box(cafe.clearGlass, [0.014, 0.7, width - 0.06], [x, 2.75, middle])
-  kit.at(x, 0, doorFrom, -0.22, () => {
-    for (const dz of [0.03, width - 0.09]) kit.box(mats.charcoal, [0.04, 2.24, 0.05], [0.08 + 0, 1.14, -dz], { cast: true })
-    for (const y of [0.06, 2.24]) kit.box(mats.charcoal, [0.04, 0.07, width - 0.08], [0.08, y, -width / 2 + 0.03])
-    kit.box(cafe.clearGlass, [0.012, 2.12, width - 0.14], [0.08, 1.14, -width / 2 + 0.03])
-    for (const side of [-1, 1]) kit.cyl(mats.brassAccent, 0.012, 0.012, 0.5, [0.08 + side * 0.05, 1.1, -width + 0.2])
-  })
   return kit.build('cafe_glazing')
 }
 

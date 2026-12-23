@@ -10,14 +10,23 @@ import {
   type Point2D,
   type Rect2D,
 } from '../data/officeLayout'
+import type { IdleActivity } from '../data/idleSpots'
 import type { AgentStatus } from '../domain/types'
+import { IdleLife } from './idleLife'
 
 export interface CharacterPoseTarget {
   x: number
   z: number
   facing: number
   seated: boolean
+  /** Hip height when the seat is not an ordinary office chair */
+  hipY?: number
+  /** Set when the seat lies inside a furniture footprint: walk here first, then sit down */
+  approach?: Point2D
 }
+
+/** How an agent relates to a seat inside furniture: walking freely, sitting down, seated, or getting up. */
+export type DockPhase = 'none' | 'in' | 'docked' | 'out'
 
 export interface ManagedAgentNavState {
   id: string
@@ -33,13 +42,25 @@ export interface ManagedAgentNavState {
   waypoints: Point2D[]
   departureDelay: number
   blockedTime: number
+  speed: number
+  /** What the agent does in its free time, or null while it has a task */
+  activity: IdleActivity | null
+  dock: DockPhase
+  /** Floor point to return to when getting up */
+  dockExit: Point2D | null
+  dockWait: number
   /** Position and countdown used to notice an agent that is no longer making progress */
   progressX: number
   progressZ: number
   progressTimer: number
 }
 
+/** Brisk pace towards a task, and an unhurried stroll in free time */
 const WALK_SPEED = 2.85
+const STROLL_SPEED = 1.3
+const DOCK_SPEED = 1.05
+/** Longest time a seated agent waits for a passer-by before getting up anyway */
+const MAX_DOCK_WAIT = 3
 const WAYPOINT_REACH_DIST = 0.11
 const MAX_SUBSTEP = 0.025
 const PROGRESS_CHECK_SECONDS = 0.8
@@ -346,8 +367,10 @@ export function buildAgentPath(from: Point2D, to: Point2D, peers: readonly Point
 export class AgentNavigationSystem {
   private readonly agents = new Map<string, ManagedAgentNavState>()
   private readonly orderedIds: string[] = []
+  private readonly idleLife: IdleLife | null
 
-  constructor(agentIds: readonly string[]) {
+  /** With `idleLife`, agents without a task wander off for coffee, a book, or a chat. */
+  constructor(agentIds: readonly string[], options: { idleLife?: boolean; seed?: number } = {}) {
     agentIds.forEach((id, slotIndex) => {
       const target = getTargetForStatus(id, slotIndex, 'off')
       this.agents.set(id, {
@@ -364,12 +387,18 @@ export class AgentNavigationSystem {
         waypoints: [],
         departureDelay: 0,
         blockedTime: 0,
+        speed: WALK_SPEED,
+        activity: null,
+        dock: 'none',
+        dockExit: null,
+        dockWait: 0,
         progressX: target.x,
         progressZ: target.z,
         progressTimer: PROGRESS_CHECK_SECONDS,
       })
       this.orderedIds.push(id)
     })
+    this.idleLife = options.idleLife ? new IdleLife(this, options.seed) : null
   }
 
   getAgent(agentId: string): ManagedAgentNavState | undefined {
@@ -385,34 +414,56 @@ export class AgentNavigationSystem {
     if (!state || state.status === status) return
 
     state.status = status
-    const nextTarget = getTargetForStatus(agentId, state.slotIndex, status)
-    const moved = Math.hypot(nextTarget.x - state.x, nextTarget.z - state.z) > 0.14
-    state.target = nextTarget
+    this.idleLife?.interrupt(agentId)
+    state.activity = null
+    state.speed = WALK_SPEED
+    this.setTarget(state, getTargetForStatus(agentId, state.slotIndex, status))
+    // Stagger simultaneous departures so neighbours do not step out at the same moment
+    if (!state.arrived) state.departureDelay = (state.slotIndex % 3) * 0.16
+  }
 
-    if (!moved) {
+  deskTarget(agentId: string): CharacterPoseTarget {
+    return getTargetForStatus(agentId, this.agents.get(agentId)!.slotIndex, 'off')
+  }
+
+  stroll(agentId: string, target: CharacterPoseTarget, activity: IdleActivity | null): void {
+    const state = this.agents.get(agentId)!
+    state.activity = activity
+    state.speed = STROLL_SPEED
+    this.setTarget(state, target)
+  }
+
+  private setTarget(state: ManagedAgentNavState, target: CharacterPoseTarget): void {
+    state.target = target
+    state.blockedTime = 0
+    state.departureDelay = 0
+    if (state.dock !== 'none') {
+      // Get up first; the route is planned from the floor point beside the seat
+      state.dock = 'out'
+      state.dockWait = 0
+      state.waypoints = []
+      state.arrived = false
+      state.seated = false
+      return
+    }
+    const goal = target.approach ?? target
+    if (!target.approach && Math.hypot(goal.x - state.x, goal.z - state.z) <= 0.14) {
       state.waypoints = []
       state.walking = false
       state.arrived = true
-      state.seated = nextTarget.seated
-      state.departureDelay = 0
-      state.blockedTime = 0
+      state.seated = target.seated
       return
     }
-
     this.planRoute(state)
     state.arrived = false
     state.seated = false
-    state.blockedTime = 0
-
-    // Stagger simultaneous departures so neighbours do not step out at the same moment
-    state.departureDelay = (state.slotIndex % 3) * 0.16
   }
 
   private planRoute(agent: ManagedAgentNavState): void {
     const peers = this.getAllAgents()
-      .filter((other) => other.id !== agent.id)
+      .filter((other) => other.id !== agent.id && !other.target.approach)
       .map((other) => other.target)
-    agent.waypoints = buildAgentPath({ x: agent.x, z: agent.z }, agent.target, peers)
+    agent.waypoints = buildAgentPath({ x: agent.x, z: agent.z }, agent.target.approach ?? agent.target, peers)
     agent.progressX = agent.x
     agent.progressZ = agent.z
     agent.progressTimer = PROGRESS_CHECK_SECONDS
@@ -432,6 +483,8 @@ export class AgentNavigationSystem {
         a.seated = a.target.seated
         a.departureDelay = 0
         a.blockedTime = 0
+        a.dock = a.target.approach ? 'docked' : 'none'
+        a.dockExit = a.target.approach ?? null
       }
       return
     }
@@ -445,10 +498,60 @@ export class AgentNavigationSystem {
     }
   }
 
+  /** Moves an agent between the floor and a seat inside furniture. Returns true while it is off the floor. */
+  private stepDock(a: ManagedAgentNavState, list: readonly ManagedAgentNavState[], dt: number): boolean {
+    if (a.dock === 'none') return false
+    const turn = (heading: number) => {
+      const diff = Math.atan2(Math.sin(heading - a.facing), Math.cos(heading - a.facing))
+      a.facing += diff * Math.min(1, dt * 7)
+    }
+    if (a.dock === 'docked') {
+      turn(a.target.facing)
+      return true
+    }
+    const exit = a.dockExit!
+    if (a.dock === 'out') {
+      const occupied = list.some(
+        (b) => b.id !== a.id && b.dock === 'none' && Math.hypot(b.x - exit.x, b.z - exit.z) < MIN_AGENT_SEPARATION + 0.04,
+      )
+      if (occupied && a.dockWait < MAX_DOCK_WAIT) {
+        a.dockWait += dt
+        a.walking = false
+        return true
+      }
+    }
+    const goal = a.dock === 'in' ? a.target : exit
+    const dist = Math.hypot(goal.x - a.x, goal.z - a.z)
+    const move = DOCK_SPEED * dt
+    if (dist > move) {
+      a.x += ((goal.x - a.x) / dist) * move
+      a.z += ((goal.z - a.z) / dist) * move
+      a.walking = true
+      // Turn around while stepping back into the seat, and walk out facing forwards
+      turn(a.dock === 'in' ? a.target.facing : Math.atan2(goal.x - a.x, goal.z - a.z))
+      return true
+    }
+    a.x = goal.x
+    a.z = goal.z
+    a.walking = false
+    if (a.dock === 'in') {
+      a.dock = 'docked'
+      a.arrived = true
+      a.seated = a.target.seated
+    } else {
+      a.dock = 'none'
+      a.dockExit = null
+      this.setTarget(a, a.target)
+    }
+    return true
+  }
+
   private stepSubframe(dt: number): void {
+    this.idleLife?.step(dt)
     const list = this.getAllAgents()
 
     for (const a of list) {
+      if (this.stepDock(a, list, dt)) continue
       if (a.departureDelay > 0) {
         a.departureDelay = Math.max(0, a.departureDelay - dt)
         a.walking = false
@@ -459,7 +562,7 @@ export class AgentNavigationSystem {
         a.progressTimer -= dt
         if (a.progressTimer <= 0) {
           const progress = Math.hypot(a.x - a.progressX, a.z - a.progressZ)
-          if (progress < MIN_PROGRESS) {
+          if (progress < (MIN_PROGRESS * a.speed) / WALK_SPEED) {
             this.planRoute(a)
           } else {
             a.progressX = a.x
@@ -471,6 +574,11 @@ export class AgentNavigationSystem {
 
       const next = a.waypoints[0]
       if (!next) {
+        if (a.target.approach) {
+          a.dock = 'in'
+          a.dockExit = a.target.approach
+          continue
+        }
         a.walking = false
         a.arrived = true
         a.seated = a.target.seated
@@ -488,7 +596,7 @@ export class AgentNavigationSystem {
 
       if (distToWp < WAYPOINT_REACH_DIST) {
         a.waypoints.shift()
-        if (a.waypoints.length === 0) {
+        if (a.waypoints.length === 0 && !a.target.approach) {
           const peerTooClose = list.some(
             (b) =>
               b.id !== a.id &&
@@ -514,7 +622,7 @@ export class AgentNavigationSystem {
       let steerZ = 0
 
       for (const other of list) {
-        if (other.id === a.id) continue
+        if (other.id === a.id || other.dock === 'docked') continue
         const relX = other.x - a.x
         const relZ = other.z - a.z
         const dist = Math.hypot(relX, relZ)
@@ -558,10 +666,10 @@ export class AgentNavigationSystem {
         a.blockedTime = Math.max(0, a.blockedTime - dt * 2)
       }
 
-      let moveX = dirX * WALK_SPEED * speedScale + steerX
-      let moveZ = dirZ * WALK_SPEED * speedScale + steerZ
+      let moveX = dirX * a.speed * speedScale + steerX
+      let moveZ = dirZ * a.speed * speedScale + steerZ
       const moveMag = Math.hypot(moveX, moveZ)
-      const maxMove = Math.min(WALK_SPEED, distToWp / Math.max(dt, 1e-4))
+      const maxMove = Math.min(a.speed, distToWp / Math.max(dt, 1e-4))
       if (moveMag > maxMove && moveMag > 1e-5) {
         moveX = (moveX / moveMag) * maxMove
         moveZ = (moveZ / moveMag) * maxMove
@@ -585,12 +693,14 @@ export class AgentNavigationSystem {
       }
     }
 
+    // Agents on or beside a seat are inside furniture on purpose; everyone else must stay clear
+    const walkers = list.filter((a) => a.dock === 'none')
     // Hard non-penetration solver: zero agent-agent and zero agent-obstacle overlap
     for (let iter = 0; iter < 6; iter += 1) {
-      for (let i = 0; i < list.length; i += 1) {
-        const a = list[i]!
-        for (let j = i + 1; j < list.length; j += 1) {
-          const b = list[j]!
+      for (let i = 0; i < walkers.length; i += 1) {
+        const a = walkers[i]!
+        for (let j = i + 1; j < walkers.length; j += 1) {
+          const b = walkers[j]!
           let dx = b.x - a.x
           let dz = b.z - a.z
           let dist = Math.hypot(dx, dz)
@@ -624,7 +734,7 @@ export class AgentNavigationSystem {
         }
       }
 
-      for (const a of list) {
+      for (const a of walkers) {
         for (const rect of OBSTACLE_BOXES) {
           if (circleIntersectsRect(a.x, a.z, AGENT_RADIUS, rect)) {
             const resolved = pushOutOfRect(a.x, a.z, AGENT_RADIUS, rect)

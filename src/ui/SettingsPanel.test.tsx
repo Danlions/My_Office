@@ -11,6 +11,7 @@ describe('SettingsPanel', () => {
     const onToggleHideNames = vi.fn()
     const onJumpToServerRoom = vi.fn()
     const onClose = vi.fn()
+    const onTimeModeChange = vi.fn()
 
     render(
       <SettingsPanel
@@ -19,8 +20,9 @@ describe('SettingsPanel', () => {
         onToggleHideLights={onToggleHideLights}
         hideNames={false}
         onToggleHideNames={onToggleHideNames}
-        theme="day"
-        onToggleTheme={vi.fn()}
+        timeMode="day"
+        onTimeModeChange={onTimeModeChange}
+        onEnterWallpaper={vi.fn()}
         audioSettings={{ muted: false, volume: 0.45, ambientEnabled: false }}
         onJumpToServerRoom={onJumpToServerRoom}
         onResetCamera={vi.fn()}
@@ -37,6 +39,10 @@ describe('SettingsPanel', () => {
     expect(namesSwitch.getAttribute('aria-checked')).toBe('false')
     fireEvent.click(namesSwitch)
     expect(onToggleHideNames).toHaveBeenCalledTimes(1)
+
+    expect(screen.getByRole('button', { name: 'Siang' }).getAttribute('aria-pressed')).toBe('true')
+    fireEvent.click(screen.getByRole('button', { name: 'Malam' }))
+    expect(onTimeModeChange).toHaveBeenCalledWith('evening')
 
     fireEvent.click(screen.getByRole('button', { name: 'Server MCP' }))
     expect(onJumpToServerRoom).toHaveBeenCalledTimes(1)

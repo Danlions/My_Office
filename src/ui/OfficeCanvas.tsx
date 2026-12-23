@@ -1,11 +1,13 @@
 import { useEffect, useRef } from 'react'
 import { soundEngine } from '../audio/soundEngine'
+import { IDLE_ACTIVITY_LABELS, type IdleActivity } from '../data/idleSpots'
 import type { RoomId } from '../data/rooms'
 import { getLocalizedStatusDisplay } from '../domain/statusPresentation'
 import type { Agent, AgentState, McpHealthStatus } from '../domain/types'
 import { useLanguage } from '../i18n/LanguageContext'
 import { localizeAgent, localizeAgentNote } from '../i18n/translations'
 import { OfficeScene, type OfficeTheme } from '../office3d/OfficeScene'
+import { ACTIVITY_ICONS, Icon } from './Icon'
 
 export interface OfficeSceneApi {
   resetView: () => void
@@ -26,6 +28,10 @@ interface OfficeCanvasProps {
   hideLights?: boolean
   hideNames?: boolean
   onReadyApi?: (api: OfficeSceneApi | null) => void
+  /** What every agent without a task is doing right now */
+  activities?: Record<string, IdleActivity | null>
+  onActivityChange?: (agentId: string, activity: IdleActivity | null) => void
+  onSelectShelf?: (shelfId: string) => void
 }
 
 export function OfficeCanvas({
@@ -41,6 +47,9 @@ export function OfficeCanvas({
   hideLights = false,
   hideNames = false,
   onReadyApi,
+  activities,
+  onActivityChange,
+  onSelectShelf,
 }: OfficeCanvasProps) {
   const { locale, t } = useLanguage()
   const containerRef = useRef<HTMLDivElement | null>(null)
@@ -52,6 +61,10 @@ export function OfficeCanvas({
   onSelectRef.current = onSelectAgent
   onSelectMcpRef.current = onSelectMcp
   onReadyRef.current = onReadyApi
+  const onActivityRef = useRef(onActivityChange)
+  const onShelfRef = useRef(onSelectShelf)
+  onActivityRef.current = onActivityChange
+  onShelfRef.current = onSelectShelf
 
   useEffect(() => {
     const container = containerRef.current
@@ -79,6 +92,11 @@ export function OfficeCanvas({
       onHoverMcp: (id) => {
         if (id) soundEngine.playHover()
       },
+      onSelectShelf: (id) => {
+        soundEngine.playSelect()
+        onShelfRef.current?.(id)
+      },
+      onActivityChange: (agentId, activity) => onActivityRef.current?.(agentId, activity),
       onProjectLabel: (agentId, pos) => {
         const el = labelRefs.current.get(agentId)
         if (!el) return
@@ -157,6 +175,8 @@ export function OfficeCanvas({
             const localized = localizeAgent(agent, locale)
             const state = states[agent.id]
             const display = getLocalizedStatusDisplay(state?.status ?? 'off', locale)
+            const activity = activities?.[agent.id]
+            const statusLabel = activity ? IDLE_ACTIVITY_LABELS[activity][locale] : display.label
             const selected = selectedAgentId === agent.id
             const bubbleText = state?.note ? localizeAgentNote(state.note, locale) : null
             const showBubble = Boolean(
@@ -184,7 +204,7 @@ export function OfficeCanvas({
                     soundEngine.playSelect()
                     onSelectAgent(agent.id)
                   }}
-                  aria-label={t.selectAgentAria(localized.name, display.label)}
+                  aria-label={t.selectAgentAria(localized.name, statusLabel)}
                 >
                   <span
                     className="agent-tag__dot"
@@ -192,7 +212,14 @@ export function OfficeCanvas({
                     aria-hidden="true"
                   />
                   <span className="agent-tag__name">{localized.name}</span>
-                  <span className="agent-tag__status">{display.label}</span>
+                  {activity ? (
+                    <span className="agent-tag__activity">
+                      <Icon name={ACTIVITY_ICONS[activity]} size={13} />
+                      <span className="agent-tag__status agent-tag__status--hover">{statusLabel}</span>
+                    </span>
+                  ) : (
+                    <span className="agent-tag__status">{statusLabel}</span>
+                  )}
                 </button>
               </div>
             )

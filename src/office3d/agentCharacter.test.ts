@@ -5,6 +5,7 @@ import { AGENTS } from '../data/agents'
 import { DESK } from '../data/officeLayout'
 import { AgentCharacter, solveArm } from './agentCharacter'
 import { AgentNavigationSystem } from './agentNavigation'
+import { tennisBallAt, tennisSwing } from './tableTennis'
 
 function boneY(character: AgentCharacter, name: string): THREE.Vector3 {
   character.group.updateMatrixWorld(true)
@@ -39,6 +40,36 @@ describe('AgentCharacter', () => {
     nav.step(0.016, true)
     character.syncFromNav(nav.getAgent(id)!, 1, true)
     expect(boneY(character, 'hips').y).toBeGreaterThan(0.9)
+  })
+
+  it('memegang benda sesuai kegiatan santai dan menaruhnya lagi saat bekerja', () => {
+    const id = AGENTS[1]!.id
+    const nav = new AgentNavigationSystem(AGENTS.map((a) => a.id))
+    const character = new AgentCharacter(id, 0, 0, 0, 1, AGENTS[1]!.teamId)
+    const state = nav.getAgent(id)!
+    const shown = () => character.group.children.filter((o) => o.name.startsWith('prop_') && o.visible).map((o) => o.name)
+
+    for (const [activity, prop] of [['coffee', 'prop_mug'], ['read', 'prop_book'], ['tennis', 'prop_paddle'], ['window', undefined]] as const) {
+      character.syncFromNav({ ...state, arrived: true, walking: false, seated: false, activity }, 0, true)
+      expect(shown()).toEqual(prop ? [prop] : [])
+      if (prop) {
+        const held = character.group.getObjectByName(prop)!.position
+        const elbow = character.group.worldToLocal(boneY(character, 'foreArmR'))
+        // Within a forearm's length of the elbow, so it never floats away from the hand
+        expect(held.distanceTo(elbow)).toBeLessThan(0.37)
+      }
+    }
+    character.syncFromNav({ ...state, arrived: true, status: 'working', activity: null }, 1, true)
+    expect(shown()).toEqual([])
+  })
+
+  it('bola tenis meja memantul di meja dan dipukul bergantian', () => {
+    const steps = Array.from({ length: 340 }, (_, i) => i * 0.005)
+    const ys = steps.map((time) => tennisBallAt(time).y)
+    expect(Math.min(...ys)).toBeGreaterThan(0.77)
+    const ballAtHit = (side: 'west' | 'east') => tennisBallAt(steps.find((time) => tennisSwing(time, side) > 0.99)!).x
+    expect(ballAtHit('west')).toBeLessThan(-1.37)
+    expect(ballAtHit('east')).toBeGreaterThan(1.37)
   })
 
   it('solveArm menempatkan telapak tepat di target yang terjangkau', () => {

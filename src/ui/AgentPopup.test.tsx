@@ -28,26 +28,26 @@ describe('AgentPopup', () => {
     expect(container.querySelector('[data-node-id="pr-prd"]')?.getAttribute('data-active')).toBe('true')
   })
 
-  it('menyediakan Detail Info dan Detail Node dengan tanda segitiga ▾/▸ yang dapat dilipat', () => {
+  it('menyediakan Detail Info dan Detail Node dengan ikon panah yang dapat dilipat', () => {
     render(<AgentPopup agent={agent} state={{ status: 'working', activeNodeIds: ['pr-prd'], note: 'Menyusun PRD...' }} onClose={() => {}} />)
     const detailBtn = screen.getByRole('button', { name: /Detail Info/i })
     expect(detailBtn.getAttribute('aria-expanded')).toBe('true')
-    expect(detailBtn.textContent).toContain('▾')
+    expect(detailBtn.querySelector('[data-icon="caretDown"]')).toBeTruthy()
 
     fireEvent.click(detailBtn)
     expect(detailBtn.getAttribute('aria-expanded')).toBe('false')
-    expect(detailBtn.textContent).toContain('▸')
+    expect(detailBtn.querySelector('[data-icon="caretRight"]')).toBeTruthy()
     expect(screen.queryByText('Menyusun PRD...')).toBeNull()
 
     const nodeDetailsBtn = screen.getByRole('button', { name: /Detail Node/i })
     expect(nodeDetailsBtn.getAttribute('aria-expanded')).toBe('false')
-    expect(nodeDetailsBtn.textContent).toContain('▸')
+    expect(nodeDetailsBtn.querySelector('[data-icon="caretRight"]')).toBeTruthy()
     fireEvent.click(nodeDetailsBtn)
     expect(nodeDetailsBtn.getAttribute('aria-expanded')).toBe('true')
-    expect(nodeDetailsBtn.textContent).toContain('▾')
+    expect(nodeDetailsBtn.querySelector('[data-icon="caretDown"]')).toBeTruthy()
   })
 
-  it('menampilkan daftar skill agen dan file spesifikasi yang dapat dilipat dengan segitiga ▾/▸', () => {
+  it('menampilkan daftar skill agen dan file spesifikasi yang dapat dilipat dengan ikon panah', () => {
     const videoMotion = AGENTS.find((a) => a.id === '06-video-motion')!
     render(<AgentPopup agent={videoMotion} state={{ status: 'ready', activeNodeIds: [] }} onClose={() => {}} />)
 
@@ -59,11 +59,11 @@ describe('AgentPopup', () => {
 
     const skillsBtn = screen.getByRole('button', { name: /Skill Agen/i })
     expect(skillsBtn.getAttribute('aria-expanded')).toBe('true')
-    expect(skillsBtn.textContent).toContain('▾')
+    expect(skillsBtn.querySelector('[data-icon="caretDown"]')).toBeTruthy()
 
     fireEvent.click(skillsBtn)
     expect(skillsBtn.getAttribute('aria-expanded')).toBe('false')
-    expect(skillsBtn.textContent).toContain('▸')
+    expect(skillsBtn.querySelector('[data-icon="caretRight"]')).toBeTruthy()
     expect(screen.queryByTestId('agent-skills-list')).toBeNull()
   })
 

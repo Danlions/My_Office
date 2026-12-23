@@ -1,4 +1,4 @@
-import { AGENT_ROOM_ROUTES, CAFE_ROOM, CEO_DESK, MEETING_TABLE, type Point2D } from './officeLayout'
+import { AGENT_ROOM_ROUTES, CAFE_ROOM, CEO_DESK, LOUNGE_X, MEETING_TABLE, WAITING_ROOM, type Point2D } from './officeLayout'
 import { MCP_SERVERS } from './mcpServers'
 
 export type RoomId =
@@ -18,6 +18,7 @@ export type RoomId =
   | 'library'
   | 'pantry'
   | 'lounge'
+  | 'break-area'
   | 'lobby'
 
 export interface RoomPreset {
@@ -55,7 +56,7 @@ export const OFFICE_ROOMS: readonly RoomPreset[] = [
     id: 'overview',
     label: 'Seluruh Kantor',
     summary:
-      'Tampilan menyeluruh kantor loft 33m x 23m dengan ruang Orchestrator, ruang meeting, perpustakaan, dua blok meja kerja (masing-masing 3 depan dan 3 belakang), kafe dan dapur di ruangan kaca, lounge, 13 agen Tim Agent Iky (77 skill terverifikasi), dan Ruangan Server MCP.',
+      'Tampilan menyeluruh kantor loft 33m x 23m dengan ruang Orchestrator, ruang meeting, perpustakaan skill, dua blok meja kerja (masing-masing 3 depan dan 3 belakang), ruang tunggu, kafe dan dapur di ruangan kaca, area santai, 13 agen Tim Agent Iky (77 skill terverifikasi), dan Ruangan Server MCP.',
     cameraPos: [26.5, 25.5, 30.0],
     cameraTarget: [0, 0.7, 0.2],
   },
@@ -140,9 +141,10 @@ export const OFFICE_ROOMS: readonly RoomPreset[] = [
   },
   {
     id: 'library',
-    label: 'Perpustakaan',
-    summary: 'Ruang baca dengan dua meja, empat rak buku, dan kursi baca.',
-    ...frame([{ x: 1.2, z: -8.4 }], true),
+    label: 'Perpustakaan Skill',
+    summary: 'Tempat 77 skill tim: satu rak untuk tiap agen, meja baca, dan layar katalog. Klik rak untuk membuka daftar skill.',
+    cameraPos: [2.4, 10.2, -1.2],
+    cameraTarget: [1.6, 0.9, -8.9],
   },
   {
     id: 'pantry',
@@ -152,9 +154,15 @@ export const OFFICE_ROOMS: readonly RoomPreset[] = [
   },
   {
     id: 'lounge',
-    label: 'Lounge',
-    summary: 'Area santai dengan sofa, kursi santai, dan beanbag di atas karpet anyaman.',
-    ...frame([{ x: -11.7, z: 7.2 }]),
+    label: 'Ruang Tunggu',
+    summary: 'Ruang tunggu tamu di depan lift dan di sebelah kafe: dua sofa, kursi santai, TV, akuarium, dan rak majalah.',
+    ...frame([{ x: (WAITING_ROOM.minX + WAITING_ROOM.maxX) / 2, z: (WAITING_ROOM.minZ + WAITING_ROOM.maxZ) / 2 }], true),
+  },
+  {
+    id: 'break-area',
+    label: 'Area Santai',
+    summary: 'Tempat agen beristirahat: sofa dan beanbag, meja diskusi, tenis meja, mesin minuman, dan bangku dekat jendela.',
+    ...frame([{ x: LOUNGE_X + 1, z: 7.6 }, { x: 2, z: 7.6 }]),
   },
   {
     id: 'lobby',

@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react'
 import { soundEngine } from './audio/soundEngine'
 import { AGENTS } from './data/agents'
+import { IDLE_ACTIVITY_LABELS, type IdleActivity } from './data/idleSpots'
 import { getInitialMcpStatuses, MCP_SERVERS } from './data/mcpServers'
 import { OFFICE_ROOMS, type RoomId } from './data/rooms'
 import type { AgentState, AgentStatus, McpHealthStatus, OfficeSource, SimulationControls } from './domain/types'
@@ -20,10 +21,12 @@ import {
 } from './services/localBridgeClient'
 import { AgentPopup } from './ui/AgentPopup'
 import { CommandPanel } from './ui/CommandPanel'
+import { Icon, IconButton } from './ui/Icon'
 import { McpPopup } from './ui/McpPopup'
 import { OfficeCanvas, type OfficeSceneApi } from './ui/OfficeCanvas'
 import { SettingsPanel } from './ui/SettingsPanel'
 import { SimulationBar } from './ui/SimulationBar'
+import { SkillLibraryPanel } from './ui/SkillLibraryPanel'
 import { StatusLegend } from './ui/StatusLegend'
 import { useOfficeSnapshot } from './ui/useOfficeSnapshot'
 
@@ -68,7 +71,7 @@ function readInitialWallpaperMode(): boolean {
 }
 
 function OfficeAppContent({ source, controls }: AppProps) {
-  const { locale, toggleLocale, t } = useLanguage()
+  const { locale, t } = useLanguage()
   const snapshot = useOfficeSnapshot(source)
   const audioSettings = useSyncExternalStore(soundEngine.subscribe, soundEngine.getSettings)
 
@@ -78,7 +81,10 @@ function OfficeAppContent({ source, controls }: AppProps) {
   const [selectedRoomId, setSelectedRoomId] = useState<RoomId>('overview')
   const [timeMode, setTimeMode] = useState<TimeMode>(readInitialTimeMode)
   const theme: OfficeTheme = useMemo(() => resolveTimeMode(timeMode), [timeMode])
-  const [commandPanelOpen, setCommandPanelOpen] = useState<boolean>(false)
+  /** The panels share the left side of the screen, so only one is open at a time */
+  const [openPanel, setOpenPanel] = useState<'command' | 'library' | 'settings' | null>(null)
+  const [libraryShelfId, setLibraryShelfId] = useState<string | null>(null)
+  const [activities, setActivities] = useState<Record<string, IdleActivity | null>>({})
   const [commandMode, setCommandMode] = useState<'live' | 'simulation'>('simulation')
   const [folders, setFolders] = useState<ProjectFolder[]>(() => [...PRESET_PROJECT_FOLDERS])
   const [sessions, setSessions] = useState<AgentTaskSession[]>([])
@@ -87,7 +93,6 @@ function OfficeAppContent({ source, controls }: AppProps) {
   const [agentOverrides, setAgentOverrides] = useState<Record<string, AgentState>>({})
   const [hideLights, setHideLights] = useState<boolean>(() => readBooleanStorage(HIDE_LIGHTS_STORAGE_KEY))
   const [hideNames, setHideNames] = useState<boolean>(() => readBooleanStorage(HIDE_NAMES_STORAGE_KEY))
-  const [settingsOpen, setSettingsOpen] = useState<boolean>(false)
   const [wallpaperMode, setWallpaperMode] = useState<boolean>(readInitialWallpaperMode)
   const sceneApiRef = useRef<OfficeSceneApi | null>(null)
   const overrideTimersRef = useRef(new Map<string, ReturnType<typeof setTimeout>>())
@@ -267,10 +272,8 @@ function OfficeAppContent({ source, controls }: AppProps) {
   useEffect(() => {
     const onKeyDown = (event: KeyboardEvent) => {
       if (event.key !== 'Escape') return
-      if (commandPanelOpen) {
-        setCommandPanelOpen(false)
-      } else if (settingsOpen) {
-        setSettingsOpen(false)
+      if (openPanel) {
+        setOpenPanel(null)
       } else if (selectedAgentId) {
         setSelectedAgentId(null)
       } else if (selectedMcpId) {
@@ -279,7 +282,22 @@ function OfficeAppContent({ source, controls }: AppProps) {
     }
     window.addEventListener('keydown', onKeyDown)
     return () => window.removeEventListener('keydown', onKeyDown)
-  }, [commandPanelOpen, settingsOpen, selectedAgentId, selectedMcpId])
+  }, [openPanel, selectedAgentId, selectedMcpId])
+
+  const togglePanel = (panel: 'command' | 'library' | 'settings') => {
+    soundEngine.playClick()
+    if (panel === 'library') setLibraryShelfId(null)
+    setOpenPanel((open) => (open === panel ? null : panel))
+  }
+
+  const handleSelectShelf = useCallback((shelfId: string) => {
+    setLibraryShelfId(shelfId === 'catalog' ? null : shelfId)
+    setOpenPanel('library')
+  }, [])
+
+  const handleActivityChange = useCallback((agentId: string, activity: IdleActivity | null) => {
+    setActivities((prev) => ({ ...prev, [agentId]: activity }))
+  }, [])
 
   const handleSelectAgent = useCallback((id: string | null) => {
     setSelectedAgentId(id)
@@ -319,6 +337,8 @@ function OfficeAppContent({ source, controls }: AppProps) {
     : null
   const selectedState = selectedAgent ? mergedAgentStates[selectedAgent.id] : undefined
 
+  const selectedActivity = selectedAgent ? activities[selectedAgent.id] : null
+
   const selectedMcp = selectedMcpId
     ? MCP_SERVERS.find((s) => s.id === selectedMcpId) ?? null
     : null
@@ -340,6 +360,9 @@ function OfficeAppContent({ source, controls }: AppProps) {
         wallpaperMode={wallpaperMode}
         hideLights={hideLights}
         hideNames={hideNames}
+        activities={activities}
+        onActivityChange={handleActivityChange}
+        onSelectShelf={handleSelectShelf}
         onReadyApi={(api) => {
           sceneApiRef.current = api
         }}
@@ -356,6 +379,7 @@ function OfficeAppContent({ source, controls }: AppProps) {
               setWallpaperMode(false)
             }}
           >
+            <Icon name="close" size={16} />
             {t.wallpaperExit}
           </button>
         </div>
@@ -367,130 +391,101 @@ function OfficeAppContent({ source, controls }: AppProps) {
               <p className="app-hint">{t.appHint}</p>
             </div>
             <nav className="hud-toolbar" aria-label={t.toolbarAria}>
-              <button
-                type="button"
-                className={`hud-btn ${selectedAgentId === '00-orchestrator' ? 'hud-btn--active' : ''}`}
-                onMouseEnter={() => soundEngine.playHover()}
+              <IconButton
+                icon="crown"
+                label={t.orchestratorBtn}
+                className={selectedAgentId === '00-orchestrator' ? 'hud-btn--active' : ''}
+                aria-pressed={selectedAgentId === '00-orchestrator'}
                 onClick={() => {
                   soundEngine.playSelect()
                   handleSelectAgent(selectedAgentId === '00-orchestrator' ? null : '00-orchestrator')
                 }}
-              >
-                {t.orchestratorBtn}
-              </button>
-              <label htmlFor="room-camera-select" className="sr-only">
-                {t.roomSelectAria}
-              </label>
-              <select
-                id="room-camera-select"
-                className="hud-select"
-                aria-label={t.roomSelectAria}
-                value={selectedRoomId}
-                onMouseEnter={() => soundEngine.playHover()}
-                onChange={(e) => {
-                  const nextRoom = e.target.value as RoomId
-                  soundEngine.playSelect()
-                  setSelectedRoomId(nextRoom)
-                  sceneApiRef.current?.flyToRoom(nextRoom)
-                }}
-              >
-                {OFFICE_ROOMS.map((room) => (
-                  <option key={room.id} value={room.id}>
-                    {getRoomLabel(room.id, room.label, locale)}
-                  </option>
-                ))}
-              </select>
-              <button
-                type="button"
-                className={`hud-btn ${commandPanelOpen ? 'hud-btn--active' : ''}`}
-                aria-pressed={commandPanelOpen}
-                onMouseEnter={() => soundEngine.playHover()}
-                onClick={() => {
-                  soundEngine.playClick()
-                  setCommandPanelOpen((open) => !open)
-                }}
-              >
-                Panel
-              </button>
-              <div className="hud-time-group" role="group" aria-label={locale === 'en' ? 'Time lighting mode' : 'Mode pencahayaan waktu'}>
-                {(
-                  [
-                    ['day', locale === 'en' ? 'Day' : 'Siang'],
-                    ['sunset', 'Sunset'],
-                    ['evening', locale === 'en' ? 'Night' : 'Malam'],
-                    ['auto', locale === 'en' ? 'Auto' : 'Otomatis'],
-                  ] as const
-                ).map(([m, label]) => (
-                  <button
-                    key={m}
-                    type="button"
-                    className={`hud-time-pill ${timeMode === m ? 'hud-time-pill--active' : ''}`}
-                    aria-pressed={timeMode === m}
-                    onMouseEnter={() => soundEngine.playHover()}
-                    onClick={() => {
-                      soundEngine.playClick()
-                      setTimeMode(m)
-                    }}
-                  >
-                    {label}
-                  </button>
-                ))}
+              />
+              <div className="room-picker">
+                <Icon name="pin" size={18} />
+                <select
+                  id="room-camera-select"
+                  className="hud-select"
+                  aria-label={t.roomSelectAria}
+                  value={selectedRoomId}
+                  onMouseEnter={() => soundEngine.playHover()}
+                  onChange={(e) => {
+                    const nextRoom = e.target.value as RoomId
+                    soundEngine.playSelect()
+                    setSelectedRoomId(nextRoom)
+                    sceneApiRef.current?.flyToRoom(nextRoom)
+                  }}
+                >
+                  {OFFICE_ROOMS.map((room) => (
+                    <option key={room.id} value={room.id}>
+                      {getRoomLabel(room.id, room.label, locale)}
+                    </option>
+                  ))}
+                </select>
               </div>
-              <button
-                type="button"
-                className={`hud-btn ${settingsOpen ? 'hud-btn--active' : ''}`}
-                aria-pressed={settingsOpen}
-                onMouseEnter={() => soundEngine.playHover()}
-                onClick={() => {
-                  soundEngine.playClick()
-                  setSettingsOpen((open) => !open)
-                }}
-              >
-                {t.settingsBtn}
-              </button>
-              <button
-                type="button"
-                className="hud-btn"
-                onMouseEnter={() => soundEngine.playHover()}
+              <IconButton
+                icon="books"
+                label={t.libraryBtn}
+                className={openPanel === 'library' ? 'hud-btn--active' : ''}
+                aria-pressed={openPanel === 'library'}
+                onClick={() => togglePanel('library')}
+              />
+              <IconButton
+                icon="panel"
+                label={t.commandPanelBtn}
+                className={openPanel === 'command' ? 'hud-btn--active' : ''}
+                aria-pressed={openPanel === 'command'}
+                onClick={() => togglePanel('command')}
+              />
+              <IconButton
+                icon="resetCamera"
+                label={t.resetCamera}
                 onClick={() => {
                   soundEngine.playClick()
                   handleResetCamera()
                 }}
-              >
-                {t.resetCamera}
-              </button>
-              <button
-                type="button"
-                className="hud-btn"
-                onMouseEnter={() => soundEngine.playHover()}
-                onClick={() => {
-                  soundEngine.playClick()
-                  setSettingsOpen(false)
-                  setSelectedAgentId(null)
-                  setSelectedMcpId(null)
-                  setWallpaperMode(true)
-                }}
-              >
-                {t.wallpaperEnter}
-              </button>
+              />
+              <IconButton
+                icon="settings"
+                label={t.settingsBtn}
+                className={openPanel === 'settings' ? 'hud-btn--active' : ''}
+                aria-pressed={openPanel === 'settings'}
+                onClick={() => togglePanel('settings')}
+              />
             </nav>
           </header>
 
           <SettingsPanel
-            isOpen={settingsOpen}
+            isOpen={openPanel === 'settings'}
             hideLights={hideLights}
             onToggleHideLights={() => setHideLights((prev) => !prev)}
             hideNames={hideNames}
             onToggleHideNames={() => setHideNames((prev) => !prev)}
-            theme={theme}
-            onToggleTheme={() => setTimeMode((prev) => (prev === 'evening' ? 'day' : 'evening'))}
+            timeMode={timeMode}
+            onTimeModeChange={setTimeMode}
+            onEnterWallpaper={() => {
+              setOpenPanel(null)
+              setSelectedAgentId(null)
+              setSelectedMcpId(null)
+              setWallpaperMode(true)
+            }}
             audioSettings={audioSettings}
             onJumpToServerRoom={handleJumpToServerRoom}
             onResetCamera={handleResetCamera}
-            onClose={() => setSettingsOpen(false)}
+            onClose={() => setOpenPanel(null)}
           />
 
-          {commandPanelOpen && (
+          {openPanel === 'library' && (
+            <SkillLibraryPanel
+              agents={AGENTS}
+              shelfId={libraryShelfId}
+              onSelectShelf={setLibraryShelfId}
+              onOpenAgent={handleSelectAgent}
+              onClose={() => setOpenPanel(null)}
+            />
+          )}
+
+          {openPanel === 'command' && (
             <CommandPanel
               agents={AGENTS}
               states={mergedAgentStates}
@@ -507,7 +502,7 @@ function OfficeAppContent({ source, controls }: AppProps) {
               onSelectAgent={(id) => {
                 handleSelectAgent(id)
               }}
-              onClose={() => setCommandPanelOpen(false)}
+              onClose={() => setOpenPanel(null)}
             />
           )}
 
@@ -518,6 +513,7 @@ function OfficeAppContent({ source, controls }: AppProps) {
                 key={selectedAgent.id}
                 agent={selectedAgent}
                 state={selectedState}
+                activityLabel={selectedActivity && IDLE_ACTIVITY_LABELS[selectedActivity][locale]}
                 onClose={() => setSelectedAgentId(null)}
               />
             )}

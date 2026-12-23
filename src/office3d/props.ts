@@ -520,18 +520,21 @@ export function buildMcpServerRack(
   frame.position.y = 1.04
   group.add(frame)
 
-  // Top status beacon bar visible from overview camera
+  // Status light around the top edge, visible from the overview camera; the lid itself stays dark
   const beaconMesh = makeRoundedMesh(
-    0.78,
-    0.09,
-    0.62,
+    0.9,
+    0.05,
+    0.76,
     initialStatus === 'healthy' ? mats.ledGreen : mats.ledRed,
     0.02,
     false,
     false,
   )
-  beaconMesh.position.set(0, 2.12, 0)
+  beaconMesh.position.set(0, 2.1, 0)
   group.add(beaconMesh)
+  const lid = makeRoundedMesh(0.82, 0.05, 0.68, mats.charcoal, 0.012, false, false)
+  lid.position.set(0, 2.112, 0)
+  group.add(lid)
 
   const ledMeshes: THREE.Mesh[] = []
   for (let u = 0; u < 5; u += 1) {
@@ -789,7 +792,7 @@ export function buildWallProps(mats: PaletteMaterials): THREE.Group {
     new THREE.CircleGeometry(0.34, 20),
     new THREE.MeshStandardMaterial({ map: wallClockTexture(), roughness: 0.3 }),
   )
-  clockDisc.position.set(13.7, 2.48, -4.88)
+  clockDisc.position.set(14.2, 2.48, -4.88)
   group.add(clockDisc)
 
   // Framed architectural art on the CEO Room east wall, facing west
@@ -1035,21 +1038,28 @@ export function buildServerRoomExtras(mats: PaletteMaterials): THREE.Group {
   const group = new THREE.Group()
   group.name = 'server_room_extras'
 
-  // Overhead cable tray spanning above the 12 racks
-  const tray = makeRoundedMesh(4.4, 0.08, 0.42, mats.charcoal, 0.01, false, false)
-  tray.position.set(13.65, 2.38, -8.9)
-  group.add(tray)
-
-  // Wall-mounted precision AC unit on East wall
-  const ac = makeRoundedMesh(0.42, 0.85, 1.6, mats.ceramicWhite, 0.04, true, false)
-  ac.position.set(15.68, 2.7, -8.9)
-  group.add(ac)
+  // Ladder tray for the cables, running from wall to wall above the middle row of racks
+  for (const dz of [-0.17, 0.17]) {
+    const rail = makeRoundedMesh(6.2, 0.07, 0.03, mats.charcoal, 0.01, false, false)
+    rail.position.set(13.2, 2.62, -8.9 + dz)
+    group.add(rail)
+  }
+  const rungs = new THREE.InstancedMesh(new THREE.BoxGeometry(0.03, 0.02, 0.34), mats.charcoal, 20)
+  const spot = new THREE.Matrix4()
+  for (let i = 0; i < 20; i += 1) rungs.setMatrixAt(i, spot.makeTranslation(10.25 + i * 0.31, 2.6, -8.9))
+  group.add(rungs)
+  for (const [i, color] of ['#1f6f4a', '#2563eb', '#4b5563'].entries()) {
+    const cable = new THREE.Mesh(new THREE.CylinderGeometry(0.022, 0.022, 6.1, 8), new THREE.MeshStandardMaterial({ color, roughness: 0.6 }))
+    cable.rotation.z = Math.PI / 2
+    cable.position.set(13.2, 2.635, -8.98 + i * 0.07)
+    group.add(cable)
+  }
 
   // Door badge reader
   const reader = makeRoundedMesh(0.12, 0.2, 0.05, mats.charcoal, 0.01, false, false)
-  reader.position.set(12.92, 1.32, -4.87)
+  reader.position.set(12.4, 1.32, -4.87)
   const readerLed = new THREE.Mesh(new THREE.BoxGeometry(0.04, 0.04, 0.02), mats.ledGreen)
-  readerLed.position.set(12.92, 1.38, -4.84)
+  readerLed.position.set(12.4, 1.38, -4.84)
   group.add(reader, readerLed)
 
   return group
@@ -1128,56 +1138,6 @@ export function buildLoftWindowWall(
   }
   vInst.instanceMatrix.needsUpdate = true
   group.add(vInst)
-
-  return group
-}
-
-/**
- * Sleek Loft Perimeter Glass Railing with oak base curb & black steel top rail (South & East edges).
- */
-export function buildLoftGlassRailing(
-  from: [number, number],
-  to: [number, number],
-  mats: PaletteMaterials,
-): THREE.Group {
-  const group = new THREE.Group()
-  const dx = to[0] - from[0]
-  const dz = to[1] - from[1]
-  const length = Math.hypot(dx, dz)
-  const cx = (from[0] + to[0]) / 2
-  const cz = (from[1] + to[1]) / 2
-  const angle = Math.atan2(dz, dx)
-
-  group.position.set(cx, 0, cz)
-  group.rotation.y = -angle
-
-  const oakCurb = makeRoundedMesh(length, 0.34, 0.16, mats.oak, 0.02, true, true)
-  oakCurb.position.set(0, 0.17, 0)
-  group.add(oakCurb)
-
-  const glass = new THREE.Mesh(new THREE.PlaneGeometry(length, 0.92), mats.glass)
-  glass.position.set(0, 0.8, 0)
-  group.add(glass)
-
-  const topRail = makeRoundedMesh(length, 0.05, 0.08, mats.charcoal, 0.01, false, false)
-  topRail.position.set(0, 1.28, 0)
-  group.add(topRail)
-
-  const postCount = Math.max(2, Math.floor(length / 2.4) + 1)
-  const postInst = new THREE.InstancedMesh(
-    new THREE.BoxGeometry(0.05, 0.94, 0.08),
-    mats.charcoal,
-    postCount,
-  )
-  const dummy = new THREE.Object3D()
-  for (let i = 0; i < postCount; i += 1) {
-    const px = -length / 2 + (i * length) / Math.max(1, postCount - 1)
-    dummy.position.set(px, 0.8, 0)
-    dummy.updateMatrix()
-    postInst.setMatrixAt(i, dummy.matrix)
-  }
-  postInst.instanceMatrix.needsUpdate = true
-  group.add(postInst)
 
   return group
 }

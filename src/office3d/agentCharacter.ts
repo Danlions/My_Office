@@ -2,12 +2,18 @@ import * as THREE from 'three'
 import type { AgentStatus } from '../domain/types'
 import type { ManagedAgentNavState } from './agentNavigation'
 import { HandProps } from './handProps'
-import { idlePose } from './idlePoses'
+import { idlePose, sit, type IdlePose } from './idlePoses'
 import { joinGeometries, paintGeometry } from './kit'
 import { BODY, SEATED_HIP_Y, STANDING, solveArm, type Pose } from './pose'
 import { getRoundedBoxGeometry } from './props'
 
 export { solveArm }
+
+/** The part of the navigation state that a body needs to know. */
+export type CharacterMotion = Pick<
+  ManagedAgentNavState,
+  'x' | 'z' | 'facing' | 'walking' | 'arrived' | 'seated' | 'status' | 'activity' | 'dock' | 'target' | 'seatHipY'
+>
 
 interface AgentAppearance {
   shirt: string
@@ -16,6 +22,11 @@ interface AgentAppearance {
 }
 
 const TEAM_APPEARANCES: Record<string, AgentAppearance> = {
+  barista: {
+    shirt: '#f3efe6',
+    pants: '#23272e',
+    accent: '#d4a656',
+  },
   orchestrator: {
     shirt: '#175940',
     pants: '#1e293b',
@@ -71,7 +82,7 @@ const TEAM_APPEARANCES: Record<string, AgentAppearance> = {
 type HairStyle = 'side-part' | 'crop' | 'quiff' | 'bob' | 'bun' | 'long' | 'curly' | 'hijab'
 type Outfit = 'suit' | 'shirt' | 'hoodie' | 'polo' | 'vest' | 'cardigan'
 
-interface PersonalLook {
+export interface PersonalLook {
   hairStyle: HairStyle
   hair: string
   skin: string
@@ -79,6 +90,8 @@ interface PersonalLook {
   glasses?: boolean
   headset?: boolean
   beard?: boolean
+  /** Colour of a cafe apron worn over the outfit */
+  apron?: string
 }
 
 /** Everyone gets their own silhouette, so agents can be told apart without reading the name tag. */
@@ -274,7 +287,17 @@ function sculptTorso(b: BodySculptor, look: AgentAppearance, person: PersonalLoo
     const buttons = person.outfit === 'polo' ? [1.38, 1.34] : [1.36, 1.29, 1.22, 1.15]
     for (const y of buttons) b.ball(BONE.spine, '#f4f1ea', [0, y, 0.105 + (1.38 - y) * 0.09 + 0.012], [0.006, 0.006, 0.004], 6)
   }
-  if (person.outfit !== 'suit') {
+  if (person.apron) {
+    // Bib, neck strap, waist tie, and a short skirt that leaves the legs free
+    const bib = torso.slice(0, 5).map(([r, y]) => new THREE.Vector2(r + 0.014, y))
+    b.part(BONE.spine, person.apron, new THREE.LatheGeometry(bib, 14, -0.72, 1.44), [0, 0, 0], [0, 0, 0], [1, 1, 0.72])
+    for (const side of [-1, 1]) b.tube(BONE.spine, person.apron, [[side * 0.1, 1.31, 0.112], [side * 0.082, 1.41, 0.075], [side * 0.07, 1.46, 0]], 0.009)
+    b.lathe(BONE.hips, shade(person.apron, -0.06), [[0.158, 0.978], [0.162, 0.99], [0.158, 1.004]], 0.76)
+    const skirt = [[0.158, 0.985], [0.172, 0.92], [0.186, 0.82], [0.196, 0.7]].map(([r, y]) => new THREE.Vector2(r, y))
+    b.part(BONE.hips, person.apron, new THREE.LatheGeometry(skirt, 18, -1.25, 2.5), [0, 0, 0], [0, 0, 0], [1, 1, 0.86])
+    b.box(BONE.hips, shade(person.apron, -0.05), [0, 0.84, 0.157], [0.17, 0.09, 0.008], [-0.1, 0, 0], 0.003)
+    b.box(BONE.spine, accent, [0.055, 1.235, 0.128], [0.05, 0.016, 0.006], [-0.08, 0.25, 0], 0.002)
+  } else if (person.outfit !== 'suit') {
     // Lanyard with the team-coloured ID card
     for (const side of [-1, 1]) b.tube(BONE.spine, accent, [[side * 0.05, 1.44, 0.055], [side * 0.045, 1.36, 0.128], [0.006 * side, 1.22, 0.135]], 0.0045)
     b.box(BONE.spine, '#f8f8f5', [0, 1.175, 0.128], [0.058, 0.08, 0.008], [-0.05, 0, 0], 0.003)
@@ -483,7 +506,10 @@ export class AgentCharacter {
   private readonly props: HandProps
   private readonly pose: Pose = { ...STANDING }
   private lastElapsed: number | null = null
-  private strideDistance = 0
+  private stride = 0
+  private speed = 0
+  /** 0 = standing or sitting, 1 = full stride */
+  private walkWeight = 0
 
   constructor(
     agentId: string,
@@ -492,6 +518,7 @@ export class AgentCharacter {
     initialFacing: number,
     slotIndex = 0,
     teamId?: string,
+    person: PersonalLook = PERSONAL_LOOKS[slotIndex % PERSONAL_LOOKS.length]!,
   ) {
     this.slotIndex = slotIndex
     this.group.name = `agent_${agentId}`
@@ -499,7 +526,6 @@ export class AgentCharacter {
     this.group.rotation.y = initialFacing
 
     const look = TEAM_APPEARANCES[teamId ?? agentId] ?? TEAM_APPEARANCES.orchestrator!
-    const person = PERSONAL_LOOKS[slotIndex % PERSONAL_LOOKS.length]!
 
     // One skinned mesh per person: 11 rigid body parts, a single draw call
     this.bones = RIG.map(({ parent, at }, i) => {
@@ -512,7 +538,7 @@ export class AgentCharacter {
     RIG.forEach(({ parent }, i) => {
       if (parent >= 0) this.bones[parent]!.add(this.bones[i]!)
     })
-    sharedBodyMat ??= new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.72 })
+    sharedBodyMat ??= new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.72, side: THREE.DoubleSide })
     const body = new THREE.SkinnedMesh(sculptBody(look, person), sharedBodyMat)
     body.name = 'body'
     body.castShadow = true
@@ -560,29 +586,46 @@ export class AgentCharacter {
     this.group.add(this.hitbox)
   }
 
-  syncFromNav(nav: ManagedAgentNavState, elapsed: number, reducedMotion: boolean): void {
-    const delta = this.lastElapsed === null ? 0 : Math.max(0, elapsed - this.lastElapsed)
+  /** `override` replaces the pose that would follow from the status or the idle activity. */
+  syncFromNav(nav: CharacterMotion, elapsed: number, reducedMotion: boolean, override: IdlePose | null = null): void {
     const first = this.lastElapsed === null
+    const delta = first ? 0 : Math.max(0, elapsed - this.lastElapsed!)
     this.lastElapsed = elapsed
-    this.strideDistance += Math.hypot(nav.x - this.group.position.x, nav.z - this.group.position.z)
 
-    this.group.position.set(nav.x, 0, nav.z)
-    this.group.rotation.y = nav.facing
+    // The body trails the navigation point by a few hundredths of a second, which irons out small corrections
+    const { position, rotation } = this.group
+    const jump = first || reducedMotion || Math.hypot(nav.x - position.x, nav.z - position.z) > 1
+    const follow = jump ? 1 : 1 - Math.exp(-delta * 16)
+    const stepX = (nav.x - position.x) * follow
+    const stepZ = (nav.z - position.z) * follow
+    const turn = Math.atan2(Math.sin(nav.facing - rotation.y), Math.cos(nav.facing - rotation.y))
+    position.set(position.x + stepX, 0, position.z + stepZ)
+    rotation.y += turn * (jump ? 1 : 1 - Math.exp(-delta * 14))
     this.updateStatusRing(nav.status)
 
-    const idle = this.isIdle(nav)
+    if (delta > 0 && !jump) {
+      const covered = Math.hypot(stepX, stepZ)
+      this.speed += (covered / delta - this.speed) * (1 - Math.exp(-delta * 10))
+      // Steps run backwards while somebody backs into a seat
+      const forwards = stepX * Math.sin(rotation.y) + stepZ * Math.cos(rotation.y) >= 0 ? 1 : -1
+      this.stride += (forwards * covered * 2.3) / this.strideReach()
+    }
+    const walking = nav.walking && !reducedMotion ? 1 : 0
+    this.walkWeight = jump ? walking : this.walkWeight + (walking - this.walkWeight) * (1 - Math.exp(-delta * 9))
+
+    const idle = override ?? (this.isIdle(nav)
       ? idlePose(nav.activity!, nav.seated, nav.target.hipY, nav.facing, elapsed, this.slotIndex * 0.37, reducedMotion)
-      : null
+      : null)
     const target = idle?.pose ?? this.targetPose(nav, reducedMotion ? 0 : elapsed, reducedMotion)
     // Ease between poses so sitting down and standing up read as movement
-    const blend = first || reducedMotion ? 1 : 1 - Math.exp(-delta * 11)
+    const blend = first || reducedMotion ? 1 : 1 - Math.exp(-delta * 7.5)
     for (const key of POSE_KEYS) this.pose[key] += (target[key] - this.pose[key]) * blend
-    this.applyPose()
+    this.applyPose(this.walkWeight > 0.002 ? this.mixWalk(override !== null) : this.pose)
     this.props.show(idle?.prop ?? null)
     this.props.follow()
   }
 
-  private isIdle(nav: ManagedAgentNavState): boolean {
+  private isIdle(nav: CharacterMotion): boolean {
     return nav.activity !== null && nav.arrived && !nav.walking
   }
 
@@ -594,12 +637,15 @@ export class AgentCharacter {
     this.skeleton.dispose()
   }
 
-  private targetPose(nav: ManagedAgentNavState, time: number, still: boolean): Pose {
+  private targetPose(nav: CharacterMotion, time: number, still: boolean): Pose {
     const phase = this.slotIndex * 0.7
     const breathe = still ? 0 : Math.sin(time * 1.9 + phase)
     const glance = still ? 0 : Math.sin(time * 0.43 + phase * 2.3)
 
-    if (nav.walking && !still) return this.walkPose()
+    // Sitting down on or getting up from a seat: knees bent, hands on the thighs
+    if (nav.seated && nav.dock !== 'docked' && nav.dock !== 'none') {
+      return { ...sit(nav.seatHipY ?? SEATED_HIP_Y, false), lean: 0.22, headPitch: 0.1, shoulderL: -0.5, shoulderR: -0.5, elbowL: -0.7, elbowR: -0.7, armsIn: 0.06 }
+    }
 
     if (nav.arrived && nav.seated) {
       const working = nav.status === 'working'
@@ -632,25 +678,28 @@ export class AgentCharacter {
           armsIn: 0.2,
         }
       }
-      // Off duty: hands resting on the lap
-      return { ...pose, shoulderL: -0.32, shoulderR: -0.32, elbowL: -0.95, elbowR: -0.95, armsIn: 0.12 }
-    }
-
-    if (nav.status === 'waiting_approval') {
-      // Presenting: one open hand gestures while the other stays at the side
-      return {
-        ...STANDING,
-        headYaw: glance * 0.25,
-        shoulderR: -0.55 + (still ? 0 : Math.sin(time * 2.6) * 0.2),
-        elbowR: -1.25 + (still ? 0 : Math.sin(time * 3.4) * 0.25),
-        shoulderL: -0.1,
-        elbowL: -0.5,
+      const desk = solveArm(0.36, 0.3)
+      const nod = still ? 0 : Math.max(0, Math.sin(time * 0.9 + phase)) * 0.05
+      switch (nav.status) {
+        case 'ready':
+          // Standby: upright and attentive, forearms on the desk
+          return { ...pose, lean: 0.05 + breathe * 0.006, headPitch: 0.03 + nod, headYaw: glance * 0.32, shoulderL: desk.shoulder - 0.05, shoulderR: desk.shoulder - 0.05, elbowL: desk.elbow, elbowR: desk.elbow, armsIn: 0.26 }
+        case 'done':
+          // Finished: leaning back with the arms on the armrests
+          return { ...pose, lean: -0.15 + breathe * 0.008, headPitch: 0.06 + nod, headYaw: glance * 0.4, thighR: -1.42, shinR: 1.1, shoulderL: -0.12, shoulderR: -0.12, elbowL: -1.2, elbowR: -1.2, armsIn: -0.1 }
+        case 'error':
+          // Hand to the chin, studying the problem on the screen
+          return { ...pose, lean: 0.12, headPitch: 0.2, headYaw: glance * 0.1, shoulderR: -0.85, elbowR: -2.15, shoulderL: desk.shoulder - 0.12, elbowL: desk.elbow, armsIn: 0.24 }
+        case 'waiting_approval': {
+          // One hand up to ask for Iky's attention
+          const wave = still ? 0 : Math.sin(time * 2.4) * 0.16
+          return { ...pose, lean: 0.02, headPitch: -0.04, headYaw: glance * 0.25, shoulderR: -2.35, elbowR: -0.62 + wave, shoulderL: desk.shoulder - 0.02, elbowL: desk.elbow, armsIn: -0.16 }
+        }
+        default:
+          return { ...pose, shoulderL: -0.32, shoulderR: -0.32, elbowL: -0.95, elbowR: -0.95, armsIn: 0.12 }
       }
     }
-    if (nav.status === 'error') {
-      // Hand to the chin, looking down at the problem
-      return { ...STANDING, headPitch: 0.24, headYaw: glance * 0.12, shoulderR: -0.75, elbowR: -2.2, shoulderL: -0.35, elbowL: -1.35, armsIn: 0.24 }
-    }
+
     return {
       ...STANDING,
       hipY: BODY.hipY - 0.004,
@@ -661,32 +710,55 @@ export class AgentCharacter {
     }
   }
 
+  /** Half of the angle a leg swings through; long at a brisk pace, short when somebody strolls. */
+  private strideReach(): number {
+    return THREE.MathUtils.clamp(0.26 + this.speed * 0.125, 0.28, 0.52)
+  }
+
   /** Walk cycle driven by distance covered, so the feet do not slide when an agent slows down. */
   private walkPose(): Pose {
-    const cycle = this.strideDistance * 4.6
+    const cycle = this.stride
+    const reach = this.strideReach()
+    const effort = reach / 0.5
     const swing = Math.sin(cycle)
-    const bend = (offset: number) => 0.12 + Math.max(0, Math.cos(cycle + offset)) * 0.85
+    const bend = (offset: number) => 0.1 + Math.max(0, Math.cos(cycle + offset)) * 0.82 * effort
     return {
       ...STANDING,
-      hipY: BODY.hipY - 0.028 + Math.abs(Math.cos(cycle)) * 0.024,
-      lean: 0.05,
-      thighL: -swing * 0.5 - 0.06,
-      thighR: swing * 0.5 - 0.06,
+      hipY: BODY.hipY - 0.026 + Math.abs(Math.cos(cycle)) * 0.022 * effort,
+      lean: 0.045 * effort,
+      headPitch: 0.01,
+      thighL: -swing * reach - 0.05,
+      thighR: swing * reach - 0.05,
       shinL: bend(0),
       shinR: bend(Math.PI),
-      shoulderL: swing * 0.48,
-      shoulderR: -swing * 0.48,
-      elbowL: -0.5,
-      elbowR: -0.5,
+      shoulderL: swing * reach * 0.86,
+      shoulderR: -swing * reach * 0.86,
+      elbowL: -0.36 - Math.max(0, -swing) * 0.3 * effort,
+      elbowR: -0.36 - Math.max(0, swing) * 0.3 * effort,
       armsIn: -0.04,
+      twist: swing * 0.11 * effort,
+      sway: Math.cos(cycle) * 0.013 * effort,
     }
   }
 
-  private applyPose(): void {
-    const { pose, bones } = this
-    bones[BONE.hips]!.position.y = pose.hipY
-    bones[BONE.spine]!.rotation.x = pose.lean
-    bones[BONE.head]!.rotation.set(pose.headPitch - pose.lean, pose.headYaw, 0)
+  /** The resting pose and the stride, mixed by how much the agent is walking. */
+  private mixWalk(keepArm: boolean): Pose {
+    const walk = this.walkPose()
+    if (keepArm) {
+      // The right hand is carrying something
+      walk.shoulderR = this.pose.shoulderR
+      walk.elbowR = this.pose.elbowR
+    }
+    for (const key of POSE_KEYS) walk[key] = this.pose[key] + (walk[key] - this.pose[key]) * this.walkWeight
+    return walk
+  }
+
+  private applyPose(pose: Pose): void {
+    const { bones } = this
+    bones[BONE.hips]!.position.set(pose.sway, pose.hipY, 0)
+    bones[BONE.hips]!.rotation.set(0, pose.twist * 0.6, pose.sway * 1.6)
+    bones[BONE.spine]!.rotation.set(pose.lean, -pose.twist * 1.5, -pose.sway * 2.2)
+    bones[BONE.head]!.rotation.set(pose.headPitch - pose.lean, pose.headYaw + pose.twist * 0.9, 0)
     bones[BONE.thighL]!.rotation.x = pose.thighL
     bones[BONE.thighR]!.rotation.x = pose.thighR
     bones[BONE.shinL]!.rotation.x = pose.shinL

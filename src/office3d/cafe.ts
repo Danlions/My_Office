@@ -4,12 +4,16 @@ import {
   CAFE_BANQUETTE_TABLES,
   CAFE_ISLAND,
   CAFE_ROOM,
+  CAFE_STOOLS,
+  CAFE_TABLE_CHAIRS,
   CAFE_TABLES,
+  CAFE_WINDOW_CHAIRS,
   KITCHEN_COUNTER,
   type WallSegmentSpec,
 } from '../data/officeLayout'
 import { Kit, type Placement } from './kit'
 import type { PaletteMaterials } from './props'
+import { SeatSet } from './seats'
 import { cafeMenuTexture, marbleSlabTexture } from './textures'
 
 interface CafeMaterials {
@@ -44,7 +48,7 @@ export function createCafeMaterials(bulb: THREE.Material): CafeMaterials {
   }
 }
 
-/** Slim black-and-brass glazing. Clear from floor to beam so the room can be seen from outside. */
+/** Slim black-and-brass glazing of the cafe and the outer glass walls. Clear from floor to beam so the room can be seen from outside. */
 export function buildCafeGlazing(mats: PaletteMaterials, cafe: CafeMaterials, segments: readonly WallSegmentSpec[]): THREE.Group {
   const kit = new Kit()
   for (const { from, to, height, panels = 4 } of segments) {
@@ -61,7 +65,7 @@ export function buildCafeGlazing(mats: PaletteMaterials, cafe: CafeMaterials, se
       kit.box(cafe.clearGlass, [length - 0.05, height - 0.2, 0.014], [0, height / 2, 0])
     })
   }
-  return kit.build('cafe_glazing')
+  return kit.build('glazing')
 }
 
 function drawCabinetRun(kit: Kit, mats: PaletteMaterials, x0: number, x1: number, frontZ: number, doors: number): void {
@@ -342,7 +346,7 @@ function drawTill(kit: Kit, mats: PaletteMaterials, cafe: CafeMaterials, x: numb
 }
 
 /** Bar stools, dining chairs, tables, banquette, pendant lights, and the menu board. */
-export function buildCafeSeating(mats: PaletteMaterials, cafe: CafeMaterials): THREE.Group {
+export function buildCafeSeating(mats: PaletteMaterials, cafe: CafeMaterials): { group: THREE.Group; seats: SeatSet[] } {
   const group = new THREE.Group()
   group.name = 'cafe_seating'
 
@@ -355,12 +359,8 @@ export function buildCafeSeating(mats: PaletteMaterials, cafe: CafeMaterials): T
   stool.ball(cafe.velvet, 0.188, [0, 0.757, 0], { scale: [1, 0.16, 1], seg: 20 })
   stool.ring(mats.brassAccent, 0.186, 0.007, [0, 0.688, 0], { seg: 24 })
   stool.shell(cafe.velvet, 0.2, 0.18, 0.035, 2.5, [0, 0.79, 0], { cast: true })
-  const stools: Placement[] = [-1.8, -0.9, 0, 0.9, 1.8].map((dx) => ({
-    x: CAFE_ISLAND.x + dx,
-    z: CAFE_ISLAND.z + 0.72,
-    rotationY: Math.PI,
-  }))
-  group.add(stool.buildInstanced('cafe_stools', stools))
+  const stools: Placement[] = CAFE_STOOLS.map(({ x, z }) => ({ x, z, rotationY: Math.PI }))
+  const stoolGroup = stool.buildInstanced('cafe_stools', stools)
 
   const chair = new Kit()
   for (const sx of [-1, 1]) {
@@ -370,14 +370,9 @@ export function buildCafeSeating(mats: PaletteMaterials, cafe: CafeMaterials): T
   }
   chair.box(cafe.velvetBlush, [0.47, 0.09, 0.46], [0, 0.45, 0.01], { r: 0.04, cast: true })
   chair.shell(cafe.velvetBlush, 0.265, 0.34, 0.05, 3.3, [0, 0.47, 0.02], { cast: true, seg: 14 })
-  const chairs: Placement[] = CAFE_TABLES.flatMap(({ x, z }, t) =>
-    [0, 1, 2].map((i) => {
-      const angle = t * 0.5 + 0.4 + (i * Math.PI * 2) / 3
-      return { x: x + Math.sin(angle) * 0.68, z: z + Math.cos(angle) * 0.68, rotationY: angle + Math.PI }
-    }),
-  )
-  for (const { x, z } of CAFE_BANQUETTE_TABLES) chairs.push({ x, z: z - 0.62, rotationY: 0 })
-  group.add(chair.buildInstanced('cafe_chairs', chairs))
+  const chairs: Placement[] = [...CAFE_TABLE_CHAIRS, ...CAFE_WINDOW_CHAIRS].map(({ x, z, facing }) => ({ x, z, rotationY: facing }))
+  const chairGroup = chair.buildInstanced('cafe_chairs', chairs)
+  group.add(stoolGroup, chairGroup)
 
   const kit = new Kit()
   CAFE_TABLES.forEach(({ x, z }, i) => drawBistroTable(kit, mats, cafe, x, z, 0.47, i))
@@ -424,7 +419,7 @@ export function buildCafeSeating(mats: PaletteMaterials, cafe: CafeMaterials): T
   for (const { x, z } of CAFE_BANQUETTE_TABLES) pendant(x, z, 1.95, false)
 
   // Menu on an easel beside the door
-  kit.at(8.75, 0, 3.6, 0.5, () => {
+  kit.at(8.7, 0, 3.6, 0.5, () => {
     for (const side of [-1, 1]) kit.box(mats.walnut, [0.035, 1.55, 0.035], [side * 0.42, 0.76, 0], { rot: [-0.1, 0, side * -0.05], cast: true })
     kit.box(mats.walnut, [0.035, 1.45, 0.035], [0, 0.7, -0.26], { rot: [0.22, 0, 0] })
     kit.box(mats.walnut, [1.02, 0.67, 0.03], [0, 1.1, 0.0], { r: 0.008, rot: [-0.1, 0, 0], cast: true })
@@ -435,10 +430,10 @@ export function buildCafeSeating(mats: PaletteMaterials, cafe: CafeMaterials): T
     new THREE.PlaneGeometry(0.94, 0.59),
     new THREE.MeshStandardMaterial({ map: cafeMenuTexture(), roughness: 0.6 }),
   )
-  menu.position.set(8.75 + Math.sin(0.5) * 0.019, 1.1, 3.6 + Math.cos(0.5) * 0.019)
+  menu.position.set(8.7 + Math.sin(0.5) * 0.019, 1.1, 3.6 + Math.cos(0.5) * 0.019)
   menu.rotation.set(-0.1, 0.5, 0, 'YXZ')
   group.add(menu)
-  return group
+  return { group, seats: [new SeatSet(stoolGroup, stools), new SeatSet(chairGroup, chairs)] }
 }
 
 function drawBistroTable(kit: Kit, mats: PaletteMaterials, cafe: CafeMaterials, x: number, z: number, r: number, variant: number): void {

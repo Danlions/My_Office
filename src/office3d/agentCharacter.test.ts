@@ -25,7 +25,7 @@ describe('AgentCharacter', () => {
     })
   })
 
-  it('duduk setinggi kursi saat bekerja dan berdiri kembali saat siaga', () => {
+  it('duduk setinggi kursi pada setiap status tugas', () => {
     const id = AGENTS[1]!.id
     const nav = new AgentNavigationSystem(AGENTS.map((a) => a.id))
     const character = new AgentCharacter(id, 0, 0, 0, 1, AGENTS[1]!.teamId)
@@ -36,10 +36,12 @@ describe('AgentCharacter', () => {
     // Forearms stay above the desk surface instead of cutting through it
     expect(boneY(character, 'foreArmL').y).toBeGreaterThan(DESK.height)
 
-    nav.setAgentStatus(id, 'ready')
-    nav.step(0.016, true)
-    character.syncFromNav(nav.getAgent(id)!, 1, true)
-    expect(boneY(character, 'hips').y).toBeGreaterThan(0.9)
+    for (const status of ['ready', 'waiting_approval', 'error', 'done'] as const) {
+      nav.setAgentStatus(id, status)
+      nav.step(0.016, true)
+      character.syncFromNav(nav.getAgent(id)!, 1, true)
+      expect(boneY(character, 'hips').y, status).toBeCloseTo(0.545, 2)
+    }
   })
 
   it('memegang benda sesuai kegiatan santai dan menaruhnya lagi saat bekerja', () => {

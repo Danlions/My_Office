@@ -57,7 +57,8 @@ export function IconButton({ icon, label, iconSize = 20, tooltip = 'below', clas
       data-tooltip={label}
       className={`icon-btn icon-btn--tip-${tooltip} ${className}`}
     >
-      <Icon name={icon} size={iconSize} />
+      {/* A new key restarts the entrance animation when the icon changes, such as play to pause */}
+      <Icon key={icon} name={icon} size={iconSize} />
     </button>
   )
 }

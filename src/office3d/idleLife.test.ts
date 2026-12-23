@@ -35,7 +35,7 @@ describe('waktu luang agen', () => {
     const standing = IDLE_SPOTS.filter((s) => !s.approach)
     const floorPoints = [
       ...IDLE_SPOTS.map((s) => ({ id: s.id, ...(s.approach ?? { x: s.x, z: s.z }) })),
-      ...Object.entries(AGENT_ROOM_ROUTES).map(([id, r]) => ({ id, ...r.chair })),
+      ...Object.entries(AGENT_ROOM_ROUTES).map(([id, r]) => ({ id, ...r.approach })),
     ]
     for (const spot of standing) {
       for (const point of floorPoints) {
@@ -49,6 +49,8 @@ describe('waktu luang agen', () => {
     for (const door of DOORS) {
       const middle = (door.from + door.to) / 2
       const point = door.wall === 'x' ? { x: middle, z: door.line } : { x: door.line, z: middle }
+      // Room for two leaves
+      expect(door.to - door.from, door.id).toBeGreaterThanOrEqual(1.6 - 1e-9)
       expect(findIntersectingObstacle(point.x, point.z, AGENT_RADIUS), door.id).toBeNull()
     }
   })
@@ -87,7 +89,7 @@ describe('waktu luang agen', () => {
         nav.step(1 / 60)
         assertNoCollisions(nav, label)
         for (const a of nav.getAllAgents()) {
-          const free = a.status === 'off' || a.status === 'done'
+          const free = a.status === 'off'
           const time = a.arrived || free ? 0 : (waiting.get(a.id) ?? 0) + 1 / 60
           waiting.set(a.id, time)
           if (time > 20) throw new Error(`${a.id} belum sampai pada langkah ${label}`)

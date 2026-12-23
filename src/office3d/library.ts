@@ -1,15 +1,28 @@
 import * as THREE from 'three'
 import { AGENTS, TEAM_DEFINITIONS } from '../data/agents'
-import { LIBRARY_ARMCHAIR, LIBRARY_KIOSK, LIBRARY_SHELF, LIBRARY_SHELVES, LIBRARY_TABLES } from '../data/officeLayout'
-import { BOOK_COLORS, drawArmchair, drawBooks, drawFloorLamp, drawSideTable } from './furnishings'
+import {
+  LIBRARY_ARMCHAIR,
+  LIBRARY_CHAIRS,
+  LIBRARY_COFFEE_TABLE,
+  LIBRARY_KIOSK,
+  LIBRARY_LADDER,
+  LIBRARY_LAMP,
+  LIBRARY_SHELF,
+  LIBRARY_SHELVES,
+  LIBRARY_SOFA,
+  LIBRARY_TABLE,
+} from '../data/officeLayout'
+import { BOOK_COLORS, drawArmchair, drawBooks, drawFloorLamp, drawSofa } from './furnishings'
 import { Kit, type Placement } from './kit'
 import type { PaletteMaterials } from './props'
+import { SeatSet } from './seats'
 import { SHELF_ATLAS, catalogScreenTexture, skillShelfAtlasTexture } from './textures'
 
 export interface LibraryHandle {
   group: THREE.Group
   /** Invisible click targets: one per shelf (`userData.shelfAgentId`), plus the catalogue screen. */
   hitboxes: THREE.Mesh[]
+  seats: SeatSet
 }
 
 /** Plane showing part of one atlas cell; `from`..`to` are fractions from the top of the cell. */
@@ -104,12 +117,10 @@ export function buildLibrary(mats: PaletteMaterials): LibraryHandle {
     hitboxes.push(hitbox)
   })
 
-  for (const [index, { x, z }] of LIBRARY_TABLES.entries()) {
-    kit.at(x, 0, z, Math.PI / 2, () => drawReadingTable(kit, mats, index))
-  }
+  kit.at(LIBRARY_TABLE.x, 0, LIBRARY_TABLE.z, Math.PI / 2, () => drawReadingTable(kit, mats, 0))
 
   // Rolling ladder leaning on the north shelves
-  kit.at(2.68, 0, -10.55, 0, () => {
+  kit.at(LIBRARY_LADDER.x, 0, LIBRARY_LADDER.z, 0, () => {
     for (const side of [-1, 1]) kit.box(mats.oak, [0.04, 2.35, 0.06], [side * 0.21, 1.16, -0.02], { rot: [-0.16, 0, 0], cast: true })
     for (let i = 0; i < 7; i += 1) kit.box(mats.oak, [0.4, 0.03, 0.09], [0, 0.28 + i * 0.3, 0.12 - i * 0.049], { r: 0.006 })
     for (const side of [-1, 1]) kit.cyl('#15181c', 0.04, 0.04, 0.025, [side * 0.21, 0.04, 0.17], { rot: [0, 0, Math.PI / 2], seg: 12 })
@@ -117,9 +128,18 @@ export function buildLibrary(mats: PaletteMaterials): LibraryHandle {
 
   const { x: ax, z: az, rotationY } = LIBRARY_ARMCHAIR
   kit.at(ax, 0, az, rotationY, () => drawArmchair(kit, mats, '#a4573a'))
-  drawSideTable(kit, mats, 4.72, -7.05)
-  drawBooks(kit, 4.64, 4.8, 0.533, -7.05, 0.17, 41)
-  drawFloorLamp(kit, mats, 3.55, -5.45)
+  const sofaFabric = new THREE.MeshStandardMaterial({ color: '#2f5a4a', roughness: 0.84 })
+  kit.at(LIBRARY_SOFA.x, 0, LIBRARY_SOFA.z, LIBRARY_SOFA.rotationY, () => drawSofa(kit, mats, sofaFabric))
+  drawFloorLamp(kit, mats, LIBRARY_LAMP.x, LIBRARY_LAMP.z)
+
+  // Low walnut table with an open book, a stack, and a cup
+  const { x: cx, z: cz } = LIBRARY_COFFEE_TABLE
+  kit.cyl(mats.walnut, 0.36, 0.36, 0.03, [cx, 0.42, cz], { seg: 36, cast: true })
+  kit.ring(mats.brassAccent, 0.36, 0.009, [cx, 0.42, cz], { seg: 36 })
+  kit.lathe(mats.brassAccent, [[0.22, 0], [0.21, 0.015], [0.035, 0.04], [0.03, 0.34], [0.12, 0.405]], [cx, 0, cz], { seg: 22, cast: true })
+  for (let b = 0; b < 3; b += 1) kit.box(BOOK_COLORS[(b * 3 + 1) % BOOK_COLORS.length]!, [0.22, 0.032, 0.16], [cx + 0.14, 0.452 + b * 0.033, cz - 0.1], { rot: [0, 0.3 - b * 0.22, 0] })
+  for (const page of [-1, 1]) kit.box('#faf6ea', [0.12, 0.012, 0.17], [cx - 0.12 + page * 0.06, 0.445, cz + 0.08], { rot: [0, 0, page * 0.1] })
+  kit.lathe('#f4f1ea', [[0, 0], [0.026, 0], [0.036, 0.03], [0.036, 0.07], [0.031, 0.07], [0, 0.055]], [cx + 0.12, 0.436, cz + 0.19], { seg: 14 })
 
   // Catalogue kiosk beside the door, its screen towards the reader
   const { x: kx, z: kz } = LIBRARY_KIOSK
@@ -141,15 +161,13 @@ export function buildLibrary(mats: PaletteMaterials): LibraryHandle {
   chair.box(mats.creamFabric, [0.46, 0.06, 0.44], [0, 0.465, 0], { r: 0.026, cast: true })
   for (const side of [-1, 1]) chair.box(mats.walnut, [0.028, 0.46, 0.028], [side * 0.2, 0.68, -0.2], { rot: [-0.12, 0, 0], cast: true })
   for (const y of [0.66, 0.77, 0.88]) chair.box(mats.walnut, [0.4, 0.055, 0.018], [0, y, -0.2 - (y - 0.68) * 0.12], { r: 0.007, rot: [-0.12, 0, 0] })
-  const seats: Placement[] = LIBRARY_TABLES.flatMap(({ x, z }) => [
-    { x: x - 0.75, z, rotationY: Math.PI / 2 },
-    { x: x + 0.75, z, rotationY: -Math.PI / 2 },
-  ])
+  const seats: Placement[] = LIBRARY_CHAIRS.map(({ x, z, facing }) => ({ x, z, rotationY: facing }))
 
   const group = new THREE.Group()
   group.name = 'library_furniture'
-  group.add(kit.build('library_static'), chair.buildInstanced('library_chairs', seats), ...hitboxes)
-  return { group, hitboxes }
+  const chairs = chair.buildInstanced('library_chairs', seats)
+  group.add(kit.build('library_static'), chairs, ...hitboxes)
+  return { group, hitboxes, seats: new SeatSet(chairs, seats) }
 }
 
 function drawReadingTable(kit: Kit, mats: PaletteMaterials, index: number): void {

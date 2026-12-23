@@ -1,151 +1,7 @@
 import * as THREE from 'three'
-import { DOORS, TABLE_TENNIS, VENDING_MACHINE, WATER_DISPENSER, type DoorSpec, type Point2D } from '../data/officeLayout'
-import type { SupportedLocale } from '../domain/statusPresentation'
+import { BINS, SERVER_COOLER, TABLE_TENNIS, TOWER_ACS, VENDING_MACHINE, WATER_DISPENSER } from '../data/officeLayout'
 import { Kit } from './kit'
 import type { PaletteMaterials } from './props'
-import { drawSign } from './textures'
-
-const DOOR_HEIGHT = 2.26
-/** Distance at which a sliding door notices somebody */
-const DOOR_SENSOR = 1.7
-
-interface DoorHandle {
-  spec: DoorSpec
-  leaf: THREE.Group
-  open: number
-}
-
-/** Automatic sliding doors with a header, a rail, and a name sign for every enclosed room. */
-export class OfficeDoors {
-  readonly group = new THREE.Group()
-  private readonly doors: DoorHandle[] = []
-  private readonly signs: { spec: DoorSpec; canvas: HTMLCanvasElement; texture: THREE.CanvasTexture }[] = []
-
-  constructor(mats: PaletteMaterials, wallMat: THREE.Material, locale: SupportedLocale) {
-    this.group.name = 'office_doors'
-    for (const spec of DOORS) {
-      const width = spec.to - spec.from
-      const middle = (spec.from + spec.to) / 2
-      const frame = new THREE.Group()
-      // Local +x runs along the wall towards `to`, local +z points to the side the leaf hangs on
-      if (spec.wall === 'x') {
-        frame.position.set(middle, 0, spec.line)
-        if (spec.side < 0) frame.rotation.y = Math.PI
-      } else {
-        frame.position.set(spec.line, 0, middle)
-        frame.rotation.y = spec.side > 0 ? Math.PI / 2 : -Math.PI / 2
-      }
-      frame.add(buildDoorFrame(mats, wallMat, spec, width))
-      const leaf = buildDoorLeaf(mats, spec, width)
-      frame.add(leaf)
-      frame.add(this.buildSign(spec, locale))
-      this.group.add(frame)
-      this.doors.push({ spec, leaf, open: 0 })
-    }
-  }
-
-  setLocale(locale: SupportedLocale): void {
-    for (const { spec, canvas, texture } of this.signs) {
-      drawSign(canvas, spec.label[locale], '#175940', '#ffffff')
-      texture.needsUpdate = true
-    }
-  }
-
-  update(people: readonly Point2D[], delta: number, reducedMotion: boolean): void {
-    for (const door of this.doors) {
-      const { spec, leaf } = door
-      const middle = (spec.from + spec.to) / 2
-      const near = people.some((p) => {
-        const along = spec.wall === 'x' ? p.x - middle : p.z - middle
-        const across = spec.wall === 'x' ? p.z - spec.line : p.x - spec.line
-        return Math.abs(along) < 1.15 && Math.abs(across) < DOOR_SENSOR
-      })
-      const target = near ? 1 : 0
-      door.open = reducedMotion ? target : door.open + (target - door.open) * Math.min(1, delta * (near ? 7 : 2.6))
-      leaf.position.x = door.open * localSlide(spec) * (spec.to - spec.from - 0.06)
-    }
-  }
-
-  private buildSign(spec: DoorSpec, locale: SupportedLocale): THREE.Mesh {
-    const canvas = document.createElement('canvas')
-    canvas.width = 512
-    canvas.height = 88
-    drawSign(canvas, spec.label[locale], '#175940', '#ffffff')
-    const texture = new THREE.CanvasTexture(canvas)
-    texture.colorSpace = THREE.SRGBColorSpace
-    texture.anisotropy = 4
-    this.signs.push({ spec, canvas, texture })
-    const sign = new THREE.Mesh(
-      new THREE.PlaneGeometry(1.16, 0.2),
-      new THREE.MeshStandardMaterial({ map: texture, emissiveMap: texture, emissive: new THREE.Color('#ffffff'), emissiveIntensity: 0.35, roughness: 0.4 }),
-    )
-    sign.position.set(0, DOOR_HEIGHT + 0.27, 0.166)
-    return sign
-  }
-
-  dispose(): void {
-    for (const { texture } of this.signs) texture.dispose()
-  }
-}
-
-/** Slide direction in the door's own frame, which is turned for doors that hang on the far side. */
-function localSlide(spec: DoorSpec): number {
-  if (spec.wall === 'x') return spec.side > 0 ? spec.slide : -spec.slide
-  return spec.side > 0 ? -spec.slide : spec.slide
-}
-
-function buildDoorFrame(mats: PaletteMaterials, wallMat: THREE.Material, spec: DoorSpec, width: number): THREE.Group {
-  const kit = new Kit()
-  const { wallHeight, style } = spec
-  const slide = localSlide(spec)
-  const metal = style === 'oak' ? mats.walnut : mats.charcoal
-  const depth = style === 'glass' ? 0.1 : 0.22
-  for (const side of [-1, 1]) kit.box(metal, [0.06, DOOR_HEIGHT + 0.06, depth], [side * (width / 2 - 0.01), DOOR_HEIGHT / 2 + 0.03, 0], { cast: true })
-  kit.box(metal, [width, 0.08, depth], [0, DOOR_HEIGHT + 0.06, 0], { cast: true })
-  const above = wallHeight - DOOR_HEIGHT - 0.1
-  if (style === 'glass') {
-    kit.box(mats.glass, [width - 0.04, above - 0.08, 0.026], [0, DOOR_HEIGHT + 0.1 + above / 2, 0])
-    kit.box(mats.charcoal, [width, 0.09, 0.08], [0, wallHeight - 0.045, 0])
-  } else {
-    kit.box(wallMat, [width + 0.02, above, 0.15], [0, DOOR_HEIGHT + 0.1 + above / 2, 0], { cast: true })
-  }
-  // Rail covers the opening and the parked leaf
-  kit.box(style === 'glass' ? mats.brassAccent : mats.charcoal, [width * 2 - 0.02, 0.05, 0.035], [(slide * width) / 2, DOOR_HEIGHT + 0.03, 0.135], { r: 0.008 })
-  kit.box('#175940', [1.2, 0.24, 0.03], [0, DOOR_HEIGHT + 0.27, 0.148], { r: 0.01 })
-  // Motion sensor above the opening
-  kit.box('#15181c', [0.16, 0.05, 0.05], [0, DOOR_HEIGHT + 0.43, 0.13], { r: 0.012 })
-  kit.box('#22c55e', [0.02, 0.012, 0.004], [0.045, DOOR_HEIGHT + 0.43, 0.157])
-  kit.box('#8a9097', [width, 0.012, 0.16], [0, 0.007, 0.04])
-  return kit.build(`${spec.id}_frame`)
-}
-
-function buildDoorLeaf(mats: PaletteMaterials, spec: DoorSpec, width: number): THREE.Group {
-  const kit = new Kit()
-  const w = width + 0.02
-  const z = 0.13
-  const slide = localSlide(spec)
-  const handleX = -slide * (w / 2 - 0.13)
-  for (const side of [-1, 1]) kit.cyl(mats.metal, 0.035, 0.035, 0.02, [side * w * 0.32, DOOR_HEIGHT + 0.025, z + 0.02], { rot: [Math.PI / 2, 0, 0], seg: 14 })
-  if (spec.style === 'glass') {
-    for (const side of [-1, 1]) kit.box(mats.charcoal, [0.06, DOOR_HEIGHT - 0.04, 0.04], [side * (w / 2 - 0.03), DOOR_HEIGHT / 2, z], { cast: true })
-    for (const [y, h] of [[0.08, 0.13], [DOOR_HEIGHT - 0.05, 0.08], [1.02, 0.04]] as const) kit.box(mats.charcoal, [w - 0.06, h, 0.036], [0, y, z])
-    kit.box(mats.glass, [w - 0.1, DOOR_HEIGHT - 0.2, 0.014], [0, DOOR_HEIGHT / 2, z])
-  } else if (spec.style === 'oak') {
-    kit.box(mats.oak, [w, DOOR_HEIGHT - 0.03, 0.045], [0, DOOR_HEIGHT / 2, z], { r: 0.006, cast: true })
-    for (const [y, h] of [[0.62, 0.84], [1.6, 0.9]] as const) {
-      kit.box(mats.oakDark, [w - 0.22, h, 0.012], [0, y, z + 0.02])
-      for (let i = 0; i < 6; i += 1) kit.box(mats.oak, [0.14, h - 0.06, 0.014], [-w / 2 + 0.23 + i * ((w - 0.46) / 5), y, z + 0.027], { r: 0.004 })
-    }
-  } else {
-    kit.box(mats.steelGrey, [w, DOOR_HEIGHT - 0.03, 0.05], [0, DOOR_HEIGHT / 2, z], { r: 0.008, cast: true })
-    kit.box('#0f1720', [0.24, 0.62, 0.012], [slide * -0.12, 1.5, z + 0.024], { r: 0.004 })
-    kit.box('#f59e0b', [w - 0.1, 0.05, 0.006], [0, 0.98, z + 0.026])
-    kit.box('#1f2937', [w - 0.1, 0.3, 0.006], [0, 0.2, z + 0.026])
-  }
-  kit.cyl(mats.brassAccent, 0.014, 0.014, 0.5, [handleX, 1.08, z + 0.055], { seg: 10 })
-  for (const dy of [-0.2, 0.2]) kit.cyl(mats.brassAccent, 0.009, 0.009, 0.05, [handleX, 1.08 + dy, z + 0.03], { rot: [Math.PI / 2, 0, 0], seg: 8 })
-  return kit.build(`${spec.id}_leaf`)
-}
 
 /** Split air conditioner on a wall. Back at local z = 0, air blows towards +z. */
 function drawWallAc(kit: Kit, x: number, y: number, z: number, rotationY: number): void {
@@ -251,6 +107,20 @@ function drawTableTennis(kit: Kit): void {
   })
 }
 
+/** Dark in-row cooling cabinet in the style of the racks, with a perforated door and a small display. */
+function drawServerCooler(kit: Kit): void {
+  const { x, z, width: w, depth: d } = SERVER_COOLER
+  kit.at(x, 0, z, 0, () => {
+    kit.box('#1d232a', [w, 2.08, d], [0, 1.04, 0], { r: 0.02, cast: true })
+    kit.box('#2a323b', [w - 0.06, 1.92, 0.014], [0, 1.02, d / 2 + 0.004], { r: 0.004 })
+    for (let i = 0; i < 26; i += 1) kit.box('#11161b', [w - 0.16, 0.022, 0.006], [0, 0.2 + i * 0.05, d / 2 + 0.012])
+    kit.box('#0a0f14', [0.26, 0.15, 0.008], [0, 1.72, d / 2 + 0.013], { r: 0.003 })
+    kit.box('#38bdf8', [0.18, 0.05, 0.004], [0, 1.74, d / 2 + 0.018])
+    for (const [i, color] of ['#34d399', '#38bdf8'].entries()) kit.box(color, [0.018, 0.018, 0.004], [-0.06 + i * 0.05, 1.685, d / 2 + 0.018])
+    kit.box('#8a949e', [0.02, 0.3, 0.024], [w / 2 - 0.06, 1.05, d / 2 + 0.024], { r: 0.006 })
+  })
+}
+
 /** Air conditioning, drinks corner, table tennis, bins, extinguishers, and wall details. */
 export function buildFixtures(mats: PaletteMaterials): THREE.Group {
   const kit = new Kit()
@@ -259,25 +129,19 @@ export function buildFixtures(mats: PaletteMaterials): THREE.Group {
   drawWallAc(kit, -2.075, 2.85, -8.2, -Math.PI / 2) // Meeting room
   drawWallAc(kit, 5.1, 2.95, -7.4, -Math.PI / 2) // Library
   drawWallAc(kit, 2.675, 2.86, 3.4, Math.PI / 2) // Waiting room
-  // Floor units for the open plan, waiting room, and cafe
-  drawTowerAc(kit, -15.9, 3.75, Math.PI / 2)
-  drawTowerAc(kit, 7.7, -0.62, 0)
-  drawTowerAc(kit, 15.85, 1.6, -Math.PI / 2)
-  drawTowerAc(kit, 1.9, 4.65, 0)
+  // Floor units for the open plan and the cafe
+  for (const { x, z, rotationY } of TOWER_ACS) drawTowerAc(kit, x, z, rotationY)
+  drawServerCooler(kit)
 
   drawVendingMachine(kit, mats)
   drawWaterDispenser(kit, mats)
   drawTableTennis(kit)
-  drawBin(kit, 4.95, 4.55, '#2563eb')
-  drawBin(kit, 5.35, 4.55, '#16a34a')
-  drawBin(kit, -12.75, 2.1, '#3b424a')
-  drawBin(kit, -0.25, 2.1, '#3b424a')
-  drawBin(kit, -9.35, -10.95, '#3b2a20')
+  for (const { x, z, color } of BINS) drawBin(kit, x, z, color)
   drawExtinguisher(kit, 2.9, 0.35, -4.92, 0)
   drawExtinguisher(kit, 13.2, 0.35, -4.9, 0)
 
   // Coat stand in the lead's room
-  kit.at(-9.6, 0, -9.7, 0, () => {
+  kit.at(-9.6, 0, -9.6, 0, () => {
     kit.cyl(mats.walnut, 0.018, 0.024, 1.7, [0, 0.86, 0], { seg: 10, cast: true })
     kit.cyl(mats.walnut, 0.18, 0.2, 0.03, [0, 0.015, 0], { seg: 20 })
     for (let i = 0; i < 4; i += 1) {

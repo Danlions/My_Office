@@ -21,12 +21,8 @@ export interface UiDictionary {
   settingsQuickNavGroup: string
   hideLightsLabel: string
   hideLightsDesc: string
-  hideLightsBtnOn: string
-  hideLightsBtnOff: string
   hideNamesLabel: string
   hideNamesDesc: string
-  hideNamesBtnOn: string
-  hideNamesBtnOff: string
   roomSelectAria: string
   resetCamera: string
   wallpaperEnter: string
@@ -113,12 +109,8 @@ const ID_DICT: UiDictionary = {
   settingsQuickNavGroup: 'Pintasan Cepat',
   hideLightsLabel: 'Mode Hide Lampu',
   hideLightsDesc: 'Sembunyikan fixture lampu plafon & studio agar ruang terlihat lebih lega dan ringan.',
-  hideLightsBtnOn: 'Lampu Disembunyikan',
-  hideLightsBtnOff: 'Lampu Tampil',
   hideNamesLabel: 'Fitur Hide Name',
   hideNamesDesc: 'Sembunyikan label nama agen melayang di ruang 3D agar tampilan lebih bersih.',
-  hideNamesBtnOn: 'Nama Disembunyikan',
-  hideNamesBtnOff: 'Nama Tampil',
   roomSelectAria: 'Pilih ruangan kamera',
   resetCamera: 'Reset Kamera',
   wallpaperEnter: 'Mode Wallpaper',
@@ -212,12 +204,8 @@ const EN_DICT: UiDictionary = {
   settingsQuickNavGroup: 'Quick Shortcuts',
   hideLightsLabel: 'Hide Lights Mode',
   hideLightsDesc: 'Hide 3D ceiling LED bars and studio light fixtures for a cleaner, lighter view.',
-  hideLightsBtnOn: 'Lights Hidden',
-  hideLightsBtnOff: 'Lights Visible',
   hideNamesLabel: 'Hide Name Feature',
   hideNamesDesc: 'Hide floating 3D agent name labels for an uncluttered viewport.',
-  hideNamesBtnOn: 'Names Hidden',
-  hideNamesBtnOff: 'Names Visible',
   roomSelectAria: 'Select camera room',
   resetCamera: 'Reset Camera',
   wallpaperEnter: 'Wallpaper Mode',
@@ -347,15 +335,15 @@ const ROOM_LABELS_EN: Record<RoomId, { label: string; summary: string }> = {
   },
   meeting: {
     label: 'Main Meeting Room',
-    summary: '12-seat conference room where the Orchestrator presents results and waits for approval from Iky.',
+    summary: '12-seat conference room behind closed walls and double wooden doors, for going over results with Iky.',
   },
   library: {
     label: 'Skill Library',
-    summary: 'Home of the 77 team skills: one shelf per agent, reading tables, and a catalogue screen. Click a shelf to open the skill list.',
+    summary: 'Home of the 77 team skills: one shelf per agent, a sofa, a reading table, and a catalogue screen. Click a shelf to open the skill list.',
   },
   pantry: {
     label: 'Cafe & Kitchen',
-    summary: 'Glass-walled room with a full kitchen, a marble bar with an espresso machine and pastry case, and cafe seating.',
+    summary: 'Glass-walled room with a full kitchen, a marble bar with an espresso machine and pastry case, and cafe seating, looked after by a barista.',
   },
   lounge: {
     label: 'Waiting Room',

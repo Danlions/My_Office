@@ -2,6 +2,7 @@ import * as THREE from 'three'
 import { DESK, rowOffsetX, type DeskBlockSpec } from '../data/officeLayout'
 import { Kit, joinGeometries, type Placement } from './kit'
 import type { PaletteMaterials } from './props'
+import { SeatSet } from './seats'
 
 const DESK_TOP = DESK.height + 0.018
 const SCREEN = { width: 0.64, height: 0.36 } as const
@@ -368,7 +369,7 @@ export function buildLeadWorkstation(mats: PaletteMaterials, y: number): { group
 }
 
 /** Ergonomic task chairs. The sitter faces local +z. */
-export function buildTaskChairs(mats: PaletteMaterials, placements: readonly Placement[], name: string): THREE.Group {
+export function buildTaskChairs(mats: PaletteMaterials, placements: readonly Placement[], name: string): { group: THREE.Group; seats: SeatSet } {
   const kit = new Kit()
   const frame = '#23282f'
   // Five-star base on castors
@@ -399,5 +400,6 @@ export function buildTaskChairs(mats: PaletteMaterials, placements: readonly Pla
     kit.tube(frame, [[side * 0.14, 0.36, -0.02], [side * 0.28, 0.38, -0.02], [side * 0.285, 0.6, -0.02]], 0.014)
     kit.box('#14171b', [0.065, 0.025, 0.24], [side * 0.285, 0.615, 0.02], { r: 0.011 })
   }
-  return kit.buildInstanced(name, placements)
+  const group = kit.buildInstanced(name, placements)
+  return { group, seats: new SeatSet(group, placements) }
 }

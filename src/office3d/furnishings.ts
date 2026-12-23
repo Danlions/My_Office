@@ -2,7 +2,7 @@ import * as THREE from 'three'
 import {
   CEO_DESK,
   CEO_GUEST_CHAIRS,
-  HUDDLE_CHAIR_ANGLES,
+  HUDDLE_CHAIRS,
   HUDDLE_TABLE,
   LOUNGE_BEANBAGS,
   LOUNGE_X,
@@ -13,7 +13,14 @@ import {
 } from '../data/officeLayout'
 import { Kit, type Placement } from './kit'
 import type { PaletteMaterials } from './props'
+import { SeatSet } from './seats'
 import { laptopScreenTexture } from './textures'
+
+/** Furniture whose chairs turn with the people using them. */
+export interface Furnished {
+  group: THREE.Group
+  seats: SeatSet
+}
 
 /** Deterministic pseudo-random numbers, so the office looks the same on every visit. */
 function seeded(seed: number): () => number {
@@ -124,7 +131,7 @@ function drawGlassOfWater(kit: Kit, mats: PaletteMaterials, x: number, y: number
 }
 
 /** Boat-shaped walnut table with laptops, notes, water, and a conference phone, plus twelve chairs. */
-export function buildMeetingSet(mats: PaletteMaterials): THREE.Group {
+export function buildMeetingSet(mats: PaletteMaterials): Furnished {
   const group = new THREE.Group()
   group.name = 'meeting_furniture'
   const kit = new Kit()
@@ -198,13 +205,10 @@ export function buildMeetingSet(mats: PaletteMaterials): THREE.Group {
     chair.tube(mats.metal, [[side * 0.2, 0.41, 0.12], [side * 0.29, 0.5, 0.12], [side * 0.285, 0.63, 0.06], [side * 0.255, 0.64, -0.12]], 0.012)
     chair.box('#2b2f36', [0.045, 0.02, 0.2], [side * 0.275, 0.648, -0.02], { r: 0.009 })
   }
-  group.add(
-    chair.buildInstanced(
-      'meeting_chairs',
-      MEETING_SEATS.map(({ x, z, facing }) => ({ x, z, rotationY: facing })),
-    ),
-  )
-  return group
+  const placements = MEETING_SEATS.map(({ x, z, facing }) => ({ x, z, rotationY: facing }))
+  const chairs = chair.buildInstanced('meeting_chairs', placements)
+  group.add(chairs)
+  return { group, seats: new SeatSet(chairs, placements) }
 }
 
 export function drawArmchair(kit: Kit, mats: PaletteMaterials, fabric: THREE.Material | string): void {
@@ -223,7 +227,7 @@ export function drawFloorLamp(kit: Kit, mats: PaletteMaterials, x: number, z: nu
 }
 
 /** Executive suite: panelled desk, leather chairs, credenza, bookcase, and rug-side details. */
-export function buildCeoSuite(mats: PaletteMaterials, leadChair: Placement): THREE.Group {
+export function buildCeoSuite(mats: PaletteMaterials, leadChair: Placement): Furnished {
   const kit = new Kit()
   const w = 2.4
   const d = 1.1
@@ -275,15 +279,16 @@ export function buildCeoSuite(mats: PaletteMaterials, leadChair: Placement): THR
   drawSideTable(kit, mats, -15.4, -6.3)
   const group = new THREE.Group()
   group.name = 'ceo_suite'
+  const chairs = executive.buildInstanced('ceo_chair', [leadChair])
   group.add(
     kit.build('ceo_furniture'),
-    executive.buildInstanced('ceo_chair', [leadChair]),
+    chairs,
     guest.buildInstanced('ceo_guest_chairs', [
       { ...CEO_GUEST_CHAIRS[0]!, rotationY: Math.PI - 0.14 },
       { ...CEO_GUEST_CHAIRS[1]!, rotationY: Math.PI + 0.14 },
     ]),
   )
-  return group
+  return { group, seats: new SeatSet(chairs, [leadChair]) }
 }
 
 function drawExecutiveChair(kit: Kit, mats: PaletteMaterials): void {
@@ -401,7 +406,7 @@ export function buildLounge(mats: PaletteMaterials): THREE.Group {
 }
 
 /** Huddle table with a mobile whiteboard, plus the storage wall and printer beside the desks. */
-export function buildHuddleArea(mats: PaletteMaterials): THREE.Group {
+export function buildHuddleArea(mats: PaletteMaterials): Furnished {
   const kit = new Kit()
   const { x, z } = HUDDLE_TABLE
   kit.cyl(mats.oak, 0.62, 0.62, 0.032, [x, 0.74, z], { seg: 40, cast: true })
@@ -467,11 +472,10 @@ export function buildHuddleArea(mats: PaletteMaterials): THREE.Group {
   chair.shell('#2f6b62', 0.25, 0.32, 0.022, 2.7, [0, 0.46, 0.03], { cast: true, seg: 14 })
   const group = new THREE.Group()
   group.name = 'huddle_area'
-  group.add(
-    kit.build('huddle_static'),
-    chair.buildInstanced('huddle_chairs', HUDDLE_CHAIR_ANGLES.map((a) => ({ x: x + Math.sin(a) * 0.78, z: z + Math.cos(a) * 0.78, rotationY: a + Math.PI }))),
-  )
-  return group
+  const placements = HUDDLE_CHAIRS.map((c) => ({ x: c.x, z: c.z, rotationY: c.facing }))
+  const chairs = chair.buildInstanced('huddle_chairs', placements)
+  group.add(kit.build('huddle_static'), chairs)
+  return { group, seats: new SeatSet(chairs, placements) }
 }
 
 /** Slatted benches with planters along the south glass railing. */

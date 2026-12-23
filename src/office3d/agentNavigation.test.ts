@@ -8,18 +8,20 @@ import {
 } from '../data/officeLayout'
 import { SCENARIO } from '../data/scenario'
 import type { AgentStatus } from '../domain/types'
+import { IDLE_SPOTS } from '../data/idleSpots'
 import {
   AgentNavigationSystem,
   buildAgentPath,
   findIntersectingObstacle,
-  getTargetForStatus,
+  getDeskTarget,
   segmentIntersectsObstacle,
 } from './agentNavigation'
 
 const AGENT_IDS = AGENTS.map((a) => a.id)
 
 function assertZeroCollisions(nav: AgentNavigationSystem, label: string): void {
-  const list = nav.getAllAgents()
+  // Whoever is on or beside a seat is inside a furniture footprint on purpose
+  const list = nav.getAllAgents().filter((a) => a.dock === 'none')
   for (const a of list) {
     const hit = findIntersectingObstacle(a.x, a.z, AGENT_RADIUS - 0.01, OBSTACLE_BOXES)
     if (hit) {
@@ -55,129 +57,76 @@ describe('AgentNavigationSystem anti-collision & offline desk behavior (13 agen)
     }
   })
 
-  it('semua posisi target untuk setiap status bebas dari dinding, kaca, rak MCP, dan furnitur', () => {
-    const statuses: AgentStatus[] = ['off', 'ready', 'working', 'done', 'error', 'waiting_approval']
+  it('titik turun dari kursi kerja setiap agen berada di lantai yang bebas dari dinding dan furnitur', () => {
     AGENT_IDS.forEach((id, slotIndex) => {
-      for (const status of statuses) {
-        const target = getTargetForStatus(id, slotIndex, status)
-        const hit = findIntersectingObstacle(target.x, target.z, AGENT_RADIUS, OBSTACLE_BOXES)
-        expect(hit, `Agent ${id} status=${status} target hit ${hit?.id}`).toBeNull()
-      }
+      const { approach } = getDeskTarget(id, slotIndex)
+      const hit = findIntersectingObstacle(approach!.x, approach!.z, AGENT_RADIUS, OBSTACLE_BOXES)
+      expect(hit, `${id} terhalang ${hit?.id}`).toBeNull()
     })
   })
 
-  it('setiap segmen jalur waypoint 13 agen melewati pintu & koridor tanpa menembus dinding atau furnitur', () => {
-    const statuses: AgentStatus[] = ['off', 'ready', 'working', 'done', 'waiting_approval']
+  it('jalur dari setiap meja ke setiap tempat santai tidak menembus dinding atau furnitur', () => {
     AGENT_IDS.forEach((id, slotIndex) => {
-      for (const fromStatus of statuses) {
-        for (const toStatus of statuses) {
-          if (fromStatus === toStatus) continue
-          const from = getTargetForStatus(id, slotIndex, fromStatus)
-          const to = getTargetForStatus(id, slotIndex, toStatus)
-          const waypoints = buildAgentPath(from, to)
-          if (Math.hypot(to.x - from.x, to.z - from.z) >= 0.12) {
-            expect(waypoints.at(-1), `Path ${id} (${fromStatus}->${toStatus}) tidak ditemukan`).toEqual({ x: to.x, z: to.z })
-          }
-          let prev = { x: from.x, z: from.z }
-          for (const wp of waypoints) {
-            const hit = segmentIntersectsObstacle(prev, wp, AGENT_RADIUS - 0.01, OBSTACLE_BOXES)
-            expect(
-              hit,
-              `Path ${id} (${fromStatus}->${toStatus}) segment (${prev.x.toFixed(2)},${prev.z.toFixed(2)})->(${wp.x.toFixed(2)},${wp.z.toFixed(2)}) hit ${hit?.id}`,
-            ).toBeNull()
-            prev = wp
-          }
+      const from = getDeskTarget(id, slotIndex).approach!
+      for (const spot of IDLE_SPOTS) {
+        const to = spot.approach ?? spot
+        const waypoints = buildAgentPath(from, to)
+        if (Math.hypot(to.x - from.x, to.z - from.z) >= 0.12) {
+          expect(waypoints.at(-1), `${id} -> ${spot.id} tidak ditemukan`).toEqual({ x: to.x, z: to.z })
+        }
+        let prev: { x: number; z: number } = from
+        for (const wp of waypoints) {
+          const hit = segmentIntersectsObstacle(prev, wp, AGENT_RADIUS - 0.01, OBSTACLE_BOXES)
+          expect(hit, `${id} -> ${spot.id} menembus ${hit?.id}`).toBeNull()
+          prev = wp
         }
       }
     })
-  })
+  }, 60000)
 
-  it('perpindahan massal bersamaan 13 agen dari meja ke titik siaga lalu kembali bekerja berlangsung tanpa tabrakan', () => {
+  it('semua status selain santai membuat agen tetap duduk di mejanya', () => {
     const nav = new AgentNavigationSystem(AGENT_IDS)
-    AGENT_IDS.forEach((id) => {
-      nav.setAgentStatus(id, 'ready')
-    })
-    for (let frame = 0; frame < 1900; frame += 1) {
-      nav.step(0.025, false)
-      assertZeroCollisions(nav, `mass-ready-frame-${frame}`)
-    }
-    for (const a of nav.getAllAgents()) {
-      expect(a.arrived, `Agent ${a.id} did not arrive at ready spot`).toBe(true)
-    }
-
-    AGENT_IDS.forEach((id) => {
-      nav.setAgentStatus(id, 'working')
-    })
-    for (let frame = 0; frame < 1900; frame += 1) {
-      nav.step(0.025, false)
-      assertZeroCollisions(nav, `mass-depart-frame-${frame}`)
-    }
-
-    for (const a of nav.getAllAgents()) {
-      expect(a.arrived, `Agent ${a.id} did not arrive at desk`).toBe(true)
-      expect(a.seated).toBe(true)
-      expect(Math.hypot(a.x - a.target.x, a.z - a.target.z)).toBeLessThan(0.15)
+    const statuses: AgentStatus[] = ['ready', 'working', 'waiting_approval', 'error', 'done', 'off']
+    for (const status of statuses) {
+      for (const id of AGENT_IDS) nav.setAgentStatus(id, status)
+      for (let frame = 0; frame < 120; frame += 1) {
+        nav.step(1 / 60)
+        for (const a of nav.getAllAgents()) {
+          const { chair } = AGENT_ROOM_ROUTES[a.id]!
+          expect(a.seated && a.arrived && !a.walking, `${a.id} ${status}`).toBe(true)
+          expect({ x: a.x, z: a.z }).toEqual(chair)
+        }
+      }
     }
   })
 
-  it('kepulangan massal bersamaan 13 agen saat Reset (off) ke meja masing-masing berlangsung tanpa tabrakan', () => {
+  it('13 agen yang tersebar pulang bersamaan ke meja tanpa tabrakan, dan geraknya tidak tersentak', () => {
     const nav = new AgentNavigationSystem(AGENT_IDS)
-    AGENT_IDS.forEach((id) => {
-      nav.setAgentStatus(id, 'done')
+    const spots = IDLE_SPOTS.filter((s) => s.approach && /^(cafe-table|library-table|lounge-sofa|waiting-sofa)/.test(s.id))
+    AGENT_IDS.forEach((id, i) => {
+      const s = spots[i]!
+      nav.stroll(id, { x: s.x, z: s.z, facing: s.facing, seated: true, hipY: s.hipY, approach: s.approach }, s.activity)
     })
-    nav.step(0.016, true)
-    assertZeroCollisions(nav, 'at-done-spots')
+    nav.step(0, true)
+    AGENT_IDS.forEach((id) => nav.setAgentStatus(id, 'working'))
 
-    AGENT_IDS.forEach((id) => {
-      nav.setAgentStatus(id, 'off')
-    })
-
-    for (let frame = 0; frame < 2400; frame += 1) {
-      nav.step(0.025, false)
-      assertZeroCollisions(nav, `mass-return-frame-${frame}`)
+    const before = new Map(nav.getAllAgents().map((a) => [a.id, { x: a.x, z: a.z, facing: a.facing }]))
+    for (let frame = 0; frame < 40 * 60; frame += 1) {
+      nav.step(1 / 60)
+      assertZeroCollisions(nav, `pulang-frame-${frame}`)
+      for (const a of nav.getAllAgents()) {
+        const last = before.get(a.id)!
+        const turn = Math.abs(Math.atan2(Math.sin(a.facing - last.facing), Math.cos(a.facing - last.facing)))
+        expect(Math.hypot(a.x - last.x, a.z - last.z), `${a.id} melompat`).toBeLessThan(0.12)
+        expect(turn, `${a.id} berputar seketika`).toBeLessThan(0.12)
+        before.set(a.id, { x: a.x, z: a.z, facing: a.facing })
+      }
     }
-
     for (const a of nav.getAllAgents()) {
-      expect(a.arrived, `Agent ${a.id} did not return to desk`).toBe(true)
-      expect(a.seated).toBe(true)
       const { chair } = AGENT_ROOM_ROUTES[a.id]!
-      expect(Math.hypot(a.x - chair.x, a.z - chair.z)).toBeLessThan(0.15)
+      expect(a.arrived && a.seated, a.id).toBe(true)
+      expect(Math.hypot(a.x - chair.x, a.z - chair.z), a.id).toBeLessThan(0.02)
     }
-  })
-
-  it('lalu lintas koridor dua arah simultan + presentasi waiting_approval bebas tabrakan dan bebas deadlock', () => {
-    const nav = new AgentNavigationSystem(AGENT_IDS)
-    nav.setAgentStatus('00-orchestrator', 'working')
-    nav.setAgentStatus('06-video-motion', 'working')
-    nav.setAgentStatus('02-software-web', 'working')
-    nav.setAgentStatus('11-security', 'working')
-    nav.setAgentStatus('04-dokumen', 'working')
-    nav.step(0.016, true)
-
-    nav.setAgentStatus('00-orchestrator', 'waiting_approval')
-    nav.setAgentStatus('06-video-motion', 'off')
-    nav.setAgentStatus('04-dokumen', 'off')
-    nav.setAgentStatus('11-security', 'off')
-    nav.setAgentStatus('07-konten-edukasi-motivasi', 'working')
-    nav.setAgentStatus('03-ui-ux', 'working')
-    nav.setAgentStatus('05-3d-animasi', 'ready')
-    nav.setAgentStatus('10-release', 'working')
-    nav.setAgentStatus('12-supervisor', 'working')
-
-    for (let frame = 0; frame < 1900; frame += 1) {
-      nav.step(0.025, false)
-      assertZeroCollisions(nav, `cross-traffic-frame-${frame}`)
-    }
-
-    for (const a of nav.getAllAgents()) {
-      expect(a.arrived, `Agent ${a.id} stuck in cross traffic`).toBe(true)
-    }
-    const orch = nav.getAgent('00-orchestrator')!
-    // Orchestrator presents inside the Meeting Room (-9..-2, -11.5..-5)
-    expect(orch.x).toBeGreaterThan(-9)
-    expect(orch.x).toBeLessThan(-2)
-    expect(orch.z).toBeLessThan(-5)
-    expect(orch.seated).toBe(false)
   })
 
   it('seluruh skenario simulasi pada 60 fps berjalan tanpa tabrakan dan tanpa agen yang macet', () => {

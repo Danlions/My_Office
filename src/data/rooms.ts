@@ -64,7 +64,7 @@ export const OFFICE_ROOMS: readonly RoomPreset[] = [
     id: 'orchestrator-suite',
     label: 'Ruang Orchestrator (00)',
     summary:
-      'Ruang kerja berpartisi kaca bagi Orchestrator untuk memecah tugas, membagi brief, dan melapor ke Iky.',
+      'Ruang kerja tertutup dengan pintu kayu ganda bagi Orchestrator untuk memecah tugas, membagi brief, dan melapor ke Iky.',
     ...frame([CEO_DESK], true),
   },
   {
@@ -136,20 +136,20 @@ export const OFFICE_ROOMS: readonly RoomPreset[] = [
     id: 'meeting',
     label: 'Ruang Meeting Utama',
     summary:
-      'Ruang konferensi berisi 12 kursi tempat Orchestrator mempresentasikan hasil dan menunggu persetujuan Iky.',
+      'Ruang konferensi berisi 12 kursi di balik dinding tertutup dan pintu kayu ganda, untuk membahas hasil kerja bersama Iky.',
     ...frame([MEETING_TABLE], true),
   },
   {
     id: 'library',
     label: 'Perpustakaan Skill',
-    summary: 'Tempat 77 skill tim: satu rak untuk tiap agen, meja baca, dan layar katalog. Klik rak untuk membuka daftar skill.',
+    summary: 'Tempat 77 skill tim: satu rak untuk tiap agen, sofa, meja baca, dan layar katalog. Klik rak untuk membuka daftar skill.',
     cameraPos: [2.4, 10.2, -1.2],
     cameraTarget: [1.6, 0.9, -8.9],
   },
   {
     id: 'pantry',
     label: 'Kafe & Dapur',
-    summary: 'Ruangan kaca berisi dapur lengkap, meja bar marmer dengan mesin espresso dan etalase kue, serta area duduk kafe.',
+    summary: 'Ruangan kaca berisi dapur lengkap, meja bar marmer dengan mesin espresso dan etalase kue, serta area duduk kafe. Barista berjaga di balik bar.',
     ...frame([{ x: CAFE_ROOM.minX + 2, z: 1 }, { x: CAFE_ROOM.maxX - 2, z: 8 }], true),
   },
   {

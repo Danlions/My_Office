@@ -29,6 +29,10 @@ export interface Pose {
   elbowR: number
   /** How far the upper arms swing inwards (+) or outwards (-). */
   armsIn: number
+  /** Shoulders turned against the hips, as in a natural stride. */
+  twist: number
+  /** Hips shifted sideways over the standing leg, in metres. */
+  sway: number
 }
 
 export const STANDING: Pose = {
@@ -45,6 +49,8 @@ export const STANDING: Pose = {
   elbowL: -0.22,
   elbowR: -0.22,
   armsIn: -0.07,
+  twist: 0,
+  sway: 0,
 }
 
 /** Shoulder and elbow angles that put the palm `forward` and `down` metres away from the shoulder. */

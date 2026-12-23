@@ -1,7 +1,6 @@
 import {
   AGENT_RADIUS,
   AGENT_ROOM_ROUTES,
-  MEETING_NAV,
   MEETING_SEATS,
   MIN_AGENT_SEPARATION,
   OBSTACLE_BOXES,
@@ -40,6 +39,9 @@ export interface ManagedAgentNavState {
   seated: boolean
   target: CharacterPoseTarget
   waypoints: Point2D[]
+  /** Current velocity; it changes gradually so people speed up and slow down like people */
+  vx: number
+  vz: number
   departureDelay: number
   blockedTime: number
   speed: number
@@ -48,21 +50,37 @@ export interface ManagedAgentNavState {
   dock: DockPhase
   /** Floor point to return to when getting up */
   dockExit: Point2D | null
+  /** The seat being used while docked; the chair there turns along with its owner */
+  seat: Point2D | null
+  /** Hip height on that seat */
+  seatHipY?: number
   dockWait: number
+  /** Countdown to the next look for a straighter way */
+  shortcutTimer: number
   /** Position and countdown used to notice an agent that is no longer making progress */
   progressX: number
   progressZ: number
   progressTimer: number
+  /** Failed progress checks in a row, and whether the agent is stepping aside because of them */
+  stuckCount: number
+  yielding: boolean
 }
 
 /** Brisk pace towards a task, and an unhurried stroll in free time */
-const WALK_SPEED = 2.85
-const STROLL_SPEED = 1.3
-const DOCK_SPEED = 1.05
+const WALK_SPEED = 2.1
+const STROLL_SPEED = 1.25
+const DOCK_SPEED = 0.95
+const ACCELERATION = 7
+const BRAKING = 2.6
+const TURN_RATE = 5.2
+/** Time to push up out of a seat or settle into it, before or after moving */
+const STAND_SECONDS = 0.35
 /** Longest time a seated agent waits for a passer-by before getting up anyway */
 const MAX_DOCK_WAIT = 3
-const WAYPOINT_REACH_DIST = 0.11
+const WAYPOINT_REACH_DIST = 0.16
+const ARRIVE_DIST = 0.025
 const MAX_SUBSTEP = 0.025
+const SHORTCUT_SECONDS = 0.18
 const PROGRESS_CHECK_SECONDS = 0.8
 const MIN_PROGRESS = 0.5
 
@@ -102,11 +120,18 @@ export function segmentIntersectsObstacle(
 ): Rect2D | null {
   const dist = Math.hypot(b.x - a.x, b.z - a.z)
   const steps = Math.max(2, Math.ceil(dist / 0.12))
+  // Most furniture is nowhere near the line, so sort that out before sampling it
+  const minX = Math.min(a.x, b.x) - radius
+  const maxX = Math.max(a.x, b.x) + radius
+  const minZ = Math.min(a.z, b.z) - radius
+  const maxZ = Math.max(a.z, b.z) + radius
+  const nearby = obstacles.filter((o) => o.maxX > minX && o.minX < maxX && o.maxZ > minZ && o.minZ < maxZ)
+  if (nearby.length === 0) return null
   for (let i = 0; i <= steps; i += 1) {
     const t = i / steps
     const px = a.x + (b.x - a.x) * t
     const pz = a.z + (b.z - a.z) * t
-    const hit = findIntersectingObstacle(px, pz, radius, obstacles)
+    const hit = findIntersectingObstacle(px, pz, radius, nearby)
     if (hit) return hit
   }
   return null
@@ -142,36 +167,24 @@ function pushOutOfRect(x: number, z: number, radius: number, rect: Rect2D): Poin
   return { x, z: rect.maxZ + radius + 0.002 }
 }
 
-export function getTargetForStatus(
-  agentId: string,
-  slotIndex: number,
-  status: AgentStatus,
-): CharacterPoseTarget {
-  if (status === 'waiting_approval') {
-    const spotIndex = agentId === '00-orchestrator' ? 0 : 1
-    const spot = MEETING_NAV.presenterSpots[spotIndex]!
-    return { x: spot.x, z: spot.z, facing: spot.facing, seated: false }
-  }
-
+/** Every agent works, waits, and reports from its own chair; only free time takes it elsewhere. */
+export function getDeskTarget(agentId: string, slotIndex: number): CharacterPoseTarget {
   const route = AGENT_ROOM_ROUTES[agentId]
   if (!route) {
     const seat = MEETING_SEATS[slotIndex % MEETING_SEATS.length]!
-    return { x: seat.x, z: seat.z, facing: seat.facing, seated: true }
+    const outward = seat.row === 'south' ? 1 : -1
+    return { x: seat.x, z: seat.z, facing: seat.facing, seated: true, approach: { x: seat.x, z: seat.z + outward * 0.75 } }
   }
+  return { ...route.chair, facing: route.seatFacing, seated: true, approach: route.approach }
+}
 
-  if (status === 'ready') {
-    return { x: route.readySpot.x, z: route.readySpot.z, facing: 0, seated: false }
-  }
-  if (status === 'done') {
-    return { x: route.doneSpot.x, z: route.doneSpot.z, facing: 0, seated: false }
-  }
-  // off & working sit at the desk; error stands up at the same spot
-  return {
-    x: route.chair.x,
-    z: route.chair.z,
-    facing: route.seatFacing,
-    seated: status !== 'error',
-  }
+function wrapAngle(angle: number): number {
+  return Math.atan2(Math.sin(angle), Math.cos(angle))
+}
+
+/** Direction from a seat to the floor point beside it: the way a person faces while sitting down or getting up. */
+export function seatHeading(seat: Point2D, exit: Point2D): number {
+  return Math.atan2(exit.x - seat.x, exit.z - seat.z)
 }
 
 /** Walkability grid derived from OBSTACLE_BOXES, so layout edits never need new hand-written routes. */
@@ -205,13 +218,18 @@ function getGrid(): Uint8Array {
 
 /** Closest walkable cell, preferring one that can be reached in a straight line. */
 function nearestOpenCell(p: Point2D, grid: Uint8Array): number {
+  const near = nearestOpenCellWithin(p, grid, 1.2)
+  return near === -1 ? nearestOpenCellWithin(p, grid, Infinity) : near
+}
+
+function nearestOpenCellWithin(p: Point2D, grid: Uint8Array, reach: number): number {
   let best = -1
   let bestScore = Infinity
   for (let i = 0; i < grid.length; i += 1) {
     if (grid[i] === 0) continue
     const c = cellPoint(i)
     const dist = Math.hypot(c.x - p.x, c.z - p.z)
-    if (dist >= bestScore) continue
+    if (dist > reach || dist >= bestScore) continue
     const score = segmentIntersectsObstacle(p, c, AGENT_RADIUS - 0.01) ? dist + 100 : dist
     if (score < bestScore) {
       best = i
@@ -372,7 +390,7 @@ export class AgentNavigationSystem {
   /** With `idleLife`, agents without a task wander off for coffee, a book, or a chat. */
   constructor(agentIds: readonly string[], options: { idleLife?: boolean; seed?: number } = {}) {
     agentIds.forEach((id, slotIndex) => {
-      const target = getTargetForStatus(id, slotIndex, 'off')
+      const target = getDeskTarget(id, slotIndex)
       this.agents.set(id, {
         id,
         slotIndex,
@@ -389,15 +407,23 @@ export class AgentNavigationSystem {
         blockedTime: 0,
         speed: WALK_SPEED,
         activity: null,
-        dock: 'none',
-        dockExit: null,
+        vx: 0,
+        vz: 0,
+        dock: 'docked',
+        dockExit: target.approach!,
+        seat: { x: target.x, z: target.z },
         dockWait: 0,
+        shortcutTimer: SHORTCUT_SECONDS,
         progressX: target.x,
         progressZ: target.z,
         progressTimer: PROGRESS_CHECK_SECONDS,
+        stuckCount: 0,
+        yielding: false,
       })
       this.orderedIds.push(id)
     })
+    // Built up front, so the first walk does not cause a hiccup
+    getGrid()
     this.idleLife = options.idleLife ? new IdleLife(this, options.seed) : null
   }
 
@@ -417,13 +443,13 @@ export class AgentNavigationSystem {
     this.idleLife?.interrupt(agentId)
     state.activity = null
     state.speed = WALK_SPEED
-    this.setTarget(state, getTargetForStatus(agentId, state.slotIndex, status))
+    this.setTarget(state, this.deskTarget(agentId))
     // Stagger simultaneous departures so neighbours do not step out at the same moment
     if (!state.arrived) state.departureDelay = (state.slotIndex % 3) * 0.16
   }
 
   deskTarget(agentId: string): CharacterPoseTarget {
-    return getTargetForStatus(agentId, this.agents.get(agentId)!.slotIndex, 'off')
+    return getDeskTarget(agentId, this.agents.get(agentId)!.slotIndex)
   }
 
   stroll(agentId: string, target: CharacterPoseTarget, activity: IdleActivity | null): void {
@@ -435,15 +461,24 @@ export class AgentNavigationSystem {
 
   private setTarget(state: ManagedAgentNavState, target: CharacterPoseTarget): void {
     state.target = target
+    state.stuckCount = 0
+    state.yielding = false
     state.blockedTime = 0
     state.departureDelay = 0
+    if (state.dock !== 'none' && state.seat && Math.hypot(state.seat.x - target.x, state.seat.z - target.z) < 0.01) {
+      // Already in the right seat, or on the way into or out of it
+      if (state.dock === 'out') {
+        state.dock = 'in'
+        state.arrived = false
+      }
+      return
+    }
     if (state.dock !== 'none') {
       // Get up first; the route is planned from the floor point beside the seat
       state.dock = 'out'
       state.dockWait = 0
       state.waypoints = []
       state.arrived = false
-      state.seated = false
       return
     }
     const goal = target.approach ?? target
@@ -464,6 +499,7 @@ export class AgentNavigationSystem {
       .filter((other) => other.id !== agent.id && !other.target.approach)
       .map((other) => other.target)
     agent.waypoints = buildAgentPath({ x: agent.x, z: agent.z }, agent.target.approach ?? agent.target, peers)
+    agent.yielding = false
     agent.progressX = agent.x
     agent.progressZ = agent.z
     agent.progressTimer = PROGRESS_CHECK_SECONDS
@@ -485,6 +521,10 @@ export class AgentNavigationSystem {
         a.blockedTime = 0
         a.dock = a.target.approach ? 'docked' : 'none'
         a.dockExit = a.target.approach ?? null
+        a.seat = a.target.approach ? { x: a.target.x, z: a.target.z } : null
+        a.seatHipY = a.target.hipY
+        a.vx = 0
+        a.vz = 0
       }
       return
     }
@@ -501,15 +541,13 @@ export class AgentNavigationSystem {
   /** Moves an agent between the floor and a seat inside furniture. Returns true while it is off the floor. */
   private stepDock(a: ManagedAgentNavState, list: readonly ManagedAgentNavState[], dt: number): boolean {
     if (a.dock === 'none') return false
-    const turn = (heading: number) => {
-      const diff = Math.atan2(Math.sin(heading - a.facing), Math.cos(heading - a.facing))
-      a.facing += diff * Math.min(1, dt * 7)
-    }
     if (a.dock === 'docked') {
-      turn(a.target.facing)
+      turnTowards(a, a.target.facing, dt, 0.75)
       return true
     }
     const exit = a.dockExit!
+    const seat = a.seat!
+    const heading = seatHeading(seat, exit)
     if (a.dock === 'out') {
       const occupied = list.some(
         (b) => b.id !== a.id && b.dock === 'none' && Math.hypot(b.x - exit.x, b.z - exit.z) < MIN_AGENT_SEPARATION + 0.04,
@@ -520,20 +558,32 @@ export class AgentNavigationSystem {
         return true
       }
     }
-    const goal = a.dock === 'in' ? a.target : exit
+    // Face away from the seat first: back into it on the way in, step out of it on the way out
+    const facingExit = Math.abs(turnTowards(a, heading, dt)) < 0.3
+    const goal = a.dock === 'in' ? seat : exit
     const dist = Math.hypot(goal.x - a.x, goal.z - a.z)
-    const move = DOCK_SPEED * dt
-    if (dist > move) {
+    a.walking = false
+    if (!facingExit) return true
+    if (a.dock === 'out' && a.seated) {
+      a.seated = false
+      a.dockWait = -STAND_SECONDS
+    }
+    if (a.dockWait < 0) {
+      a.dockWait += dt
+      return true
+    }
+    // Bend the knees over the last stretch, so the hips arrive together with the seat
+    if (a.dock === 'in' && dist < 0.28) a.seated = a.target.seated
+    const move = Math.min(DOCK_SPEED, 0.12 + Math.sqrt(2 * BRAKING * dist)) * dt
+    if (dist > Math.max(move, 0.004)) {
       a.x += ((goal.x - a.x) / dist) * move
       a.z += ((goal.z - a.z) / dist) * move
-      a.walking = true
-      // Turn around while stepping back into the seat, and walk out facing forwards
-      turn(a.dock === 'in' ? a.target.facing : Math.atan2(goal.x - a.x, goal.z - a.z))
+      a.walking = !a.seated
       return true
     }
     a.x = goal.x
     a.z = goal.z
-    a.walking = false
+    a.dockWait = 0
     if (a.dock === 'in') {
       a.dock = 'docked'
       a.arrived = true
@@ -541,9 +591,60 @@ export class AgentNavigationSystem {
     } else {
       a.dock = 'none'
       a.dockExit = null
+      a.seat = null
+      a.vx = 0
+      a.vz = 0
       this.setTarget(a, a.target)
     }
     return true
+  }
+
+  /** Sends an agent to a free spot nearby, off the route of whoever blocks it. False when there is none. */
+  private stepAside(a: ManagedAgentNavState, list: readonly ManagedAgentNavState[]): boolean {
+    const others = list.filter((b) => b.id !== a.id && b.dock !== 'docked' && Math.hypot(b.x - a.x, b.z - a.z) < 3.5)
+    const grid = getGrid()
+    let best: Point2D | null = null
+    let bestDist = Infinity
+    for (let i = 0; i < grid.length; i += 1) {
+      if (grid[i] === 0) continue
+      const c = cellPoint(i)
+      const dist = Math.hypot(c.x - a.x, c.z - a.z)
+      if (dist < 0.8 || dist > 2.6 || dist >= bestDist) continue
+      const inTheWay = others.some((b) => {
+        const route: Point2D[] = [b, ...b.waypoints.slice(0, 3)]
+        return route.some((p, k) => k > 0 && segmentPassesPeer(route[k - 1]!, p, [c])) || Math.hypot(b.x - c.x, b.z - c.z) < 1.1
+      })
+      if (inTheWay || segmentIntersectsObstacle(a, c, PATH_CLEARANCE - 0.02)) continue
+      // Walking off may start close to the other person, but must not lead through them
+      if (others.some((b) => (c.x - a.x) * (b.x - a.x) + (c.z - a.z) * (b.z - a.z) > 0.35 * dist * Math.hypot(b.x - a.x, b.z - a.z))) continue
+      best = c
+      bestDist = dist
+    }
+    if (!best) return false
+    a.waypoints = [best]
+    a.yielding = true
+    a.stuckCount = 0
+    a.progressX = a.x
+    a.progressZ = a.z
+    a.progressTimer = PROGRESS_CHECK_SECONDS * 2
+    return true
+  }
+
+  /** Skips a corner as soon as the next stretch is in plain sight, which rounds off the route. */
+  private takeShortcut(a: ManagedAgentNavState, dt: number): void {
+    if (a.yielding) return
+    a.shortcutTimer -= dt
+    if (a.shortcutTimer > 0 || a.waypoints.length < 2) return
+    a.shortcutTimer = SHORTCUT_SECONDS
+    const next = a.waypoints[0]!
+    const after = a.waypoints[1]!
+    // Look a little way along the next stretch instead of only at its far end
+    const length = Math.hypot(after.x - next.x, after.z - next.z)
+    const t = Math.min(1, 0.45 / Math.max(length, 0.01))
+    const ahead = { x: next.x + (after.x - next.x) * t, z: next.z + (after.z - next.z) * t }
+    if (segmentIntersectsObstacle(a, ahead, PATH_CLEARANCE)) return
+    if (t >= 1) a.waypoints.shift()
+    else a.waypoints[0] = ahead
   }
 
   private stepSubframe(dt: number): void {
@@ -563,8 +664,11 @@ export class AgentNavigationSystem {
         if (a.progressTimer <= 0) {
           const progress = Math.hypot(a.x - a.progressX, a.z - a.progressZ)
           if (progress < (MIN_PROGRESS * a.speed) / WALK_SPEED) {
-            this.planRoute(a)
+            a.stuckCount += 1
+            // Two people face to face in a narrow gap: one of them makes room, at a different moment each
+            if (a.stuckCount < 2 + (a.slotIndex % 3) || !this.stepAside(a, list)) this.planRoute(a)
           } else {
+            a.stuckCount = 0
             a.progressX = a.x
             a.progressZ = a.z
             a.progressTimer = PROGRESS_CHECK_SECONDS
@@ -572,21 +676,24 @@ export class AgentNavigationSystem {
         }
       }
 
+      this.takeShortcut(a, dt)
       const next = a.waypoints[0]
       if (!next) {
         if (a.target.approach) {
           a.dock = 'in'
           a.dockExit = a.target.approach
+          a.seat = { x: a.target.x, z: a.target.z }
+          a.seatHipY = a.target.hipY
+          a.dockWait = 0
+          a.walking = false
           continue
         }
+        a.vx = 0
+        a.vz = 0
         a.walking = false
         a.arrived = true
         a.seated = a.target.seated
-        const diffAngle = Math.atan2(
-          Math.sin(a.target.facing - a.facing),
-          Math.cos(a.target.facing - a.facing),
-        )
-        a.facing += diffAngle * Math.min(1, dt * 8.5)
+        turnTowards(a, a.target.facing, dt)
         continue
       }
 
@@ -594,8 +701,15 @@ export class AgentNavigationSystem {
       const toZ = next.z - a.z
       const distToWp = Math.hypot(toX, toZ)
 
-      if (distToWp < WAYPOINT_REACH_DIST) {
+      const lastStretch = a.waypoints.length === 1
+      if (distToWp < (lastStretch ? ARRIVE_DIST : WAYPOINT_REACH_DIST)) {
         a.waypoints.shift()
+        if (a.yielding) {
+          // Out of the way: let the other one pass before trying again
+          this.planRoute(a)
+          a.departureDelay = 1.1
+          continue
+        }
         if (a.waypoints.length === 0 && !a.target.approach) {
           const peerTooClose = list.some(
             (b) =>
@@ -666,31 +780,32 @@ export class AgentNavigationSystem {
         a.blockedTime = Math.max(0, a.blockedTime - dt * 2)
       }
 
-      let moveX = dirX * a.speed * speedScale + steerX
-      let moveZ = dirZ * a.speed * speedScale + steerZ
-      const moveMag = Math.hypot(moveX, moveZ)
-      const maxMove = Math.min(a.speed, distToWp / Math.max(dt, 1e-4))
-      if (moveMag > maxMove && moveMag > 1e-5) {
-        moveX = (moveX / moveMag) * maxMove
-        moveZ = (moveZ / moveMag) * maxMove
+      // Slow down before the goal, and turn on the spot before setting off in another direction
+      const cruise = lastStretch ? Math.min(a.speed, 0.1 + Math.sqrt(2 * BRAKING * distToWp)) : a.speed
+      const turnLeft = Math.abs(wrapAngle(Math.atan2(dirX, dirZ) - a.facing))
+      const pace = cruise * speedScale * (turnLeft > 1.9 ? 0.12 : turnLeft > 1 ? 0.5 : 1)
+      let wantX = dirX * pace + steerX
+      let wantZ = dirZ * pace + steerZ
+      const want = Math.hypot(wantX, wantZ)
+      if (want > cruise && want > 1e-5) {
+        wantX = (wantX / want) * cruise
+        wantZ = (wantZ / want) * cruise
       }
-
-      if (moveMag > 0.05) {
-        a.x += moveX * dt
-        a.z += moveZ * dt
-        a.walking = true
-        a.arrived = false
-        a.seated = false
-
-        const heading = Math.atan2(moveX, moveZ)
-        const diffAngle = Math.atan2(
-          Math.sin(heading - a.facing),
-          Math.cos(heading - a.facing),
-        )
-        a.facing += diffAngle * Math.min(1, dt * 11)
-      } else {
-        a.walking = false
-      }
+      const changeX = wantX - a.vx
+      const changeZ = wantZ - a.vz
+      const change = Math.hypot(changeX, changeZ)
+      const step = change > 1e-6 ? Math.min(1, (ACCELERATION * dt) / change) : 0
+      a.vx += changeX * step
+      a.vz += changeZ * step
+      const speed = Math.hypot(a.vx, a.vz)
+      // Never overshoot the final point
+      const limit = lastStretch && speed * dt > distToWp ? distToWp / (speed * dt) : 1
+      a.x += a.vx * dt * limit
+      a.z += a.vz * dt * limit
+      a.arrived = false
+      a.seated = false
+      a.walking = speed > 0.12
+      turnTowards(a, speed > 0.25 ? Math.atan2(a.vx, a.vz) : Math.atan2(dirX, dirZ), dt)
     }
 
     // Agents on or beside a seat are inside furniture on purpose; everyone else must stay clear
@@ -753,4 +868,12 @@ export class AgentNavigationSystem {
       }
     }
   }
+}
+
+/** Eases the agent's heading; returns the angle that was left before this step. */
+function turnTowards(a: ManagedAgentNavState, heading: number, dt: number, ease = 1): number {
+  const diff = wrapAngle(heading - a.facing)
+  const limit = TURN_RATE * ease * dt
+  a.facing += Math.max(-limit, Math.min(limit, diff * Math.min(1, dt * 9 * ease)))
+  return diff
 }

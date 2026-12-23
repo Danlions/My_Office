@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { AGENTS, TEAM_DEFINITIONS } from './agents'
 import { MCP_SERVERS, validateMcpServers } from './mcpServers'
-import { ARCHITECTURAL_SEGMENTS, CAFE_ROOM, DESK_BLOCKS, FURNITURE_OBSTACLES, OFFICE_BOUNDS } from './officeLayout'
+import { ARCHITECTURAL_SEGMENTS, CAFE_ROOM, DESK_BLOCKS, FURNITURE_OBSTACLES, OBSTACLE_BOXES, OFFICE_BOUNDS, type Rect2D } from './officeLayout'
 import { OFFICE_ROOMS } from './rooms'
 import { SCENARIO } from './scenario'
 import { validateAgents, validateScenario } from '../domain/validate'
@@ -125,10 +125,10 @@ describe('data agen Tim Agent Iky (13 agen), ruangan & server MCP', () => {
   })
 
   it('dapur dan kafe berada di dalam ruangan kaca yang tertutup di keempat sisi', () => {
-    const glass = ARCHITECTURAL_SEGMENTS.filter((seg) => seg.id.startsWith('cafe_glass'))
-    expect(glass.every((seg) => seg.kind === 'glass')).toBe(true)
-    for (const side of ['n', 'e', 's', 'w1', 'w2']) {
-      expect(glass.map((seg) => seg.id)).toContain(`cafe_glass_${side}`)
+    const segment = (id: string) => ARCHITECTURAL_SEGMENTS.find((seg) => seg.id === id)
+    // The right and front sides are the outer glass walls themselves
+    for (const id of ['cafe_glass_n', 'cafe_glass_w1', 'cafe_glass_w2', 'outer_east', 'outer_south']) {
+      expect(segment(id)?.kind, id).toBe('glass')
     }
     const inside = FURNITURE_OBSTACLES.filter((box) => /^(kitchen|cafe)_/.test(box.id))
     expect(inside.length).toBeGreaterThanOrEqual(5)
@@ -138,6 +138,27 @@ describe('data agen Tim Agent Iky (13 agen), ruangan & server MCP', () => {
       expect(box.minZ, box.id).toBeGreaterThan(CAFE_ROOM.minZ)
       expect(box.maxZ, box.id).toBeLessThan(CAFE_ROOM.maxZ)
     }
+  })
+
+  it('ruang boss, meeting, dan server berdinding tertutup tanpa kaca', () => {
+    const closed = ARCHITECTURAL_SEGMENTS.filter((seg) => /^(ceo_front|mtg_front|srv)_/.test(seg.id))
+    expect(closed.length).toBeGreaterThanOrEqual(7)
+    for (const seg of closed) expect(seg.kind, seg.id).not.toBe('glass')
+  })
+
+  it('tidak ada furnitur yang menembus dinding, kaca, atau furnitur lain', () => {
+    const inner = FURNITURE_OBSTACLES.filter((box) => !/^barista_aisle$|_leaf_\d$/.test(box.id))
+    const overlap = (a: Rect2D, b: Rect2D) =>
+      Math.min(a.maxX, b.maxX) - Math.max(a.minX, b.minX) > 0.03 && Math.min(a.maxZ, b.maxZ) - Math.max(a.minZ, b.minZ) > 0.03
+    const walls = OBSTACLE_BOXES.filter((box) => ARCHITECTURAL_SEGMENTS.some((seg) => seg.id === box.id))
+    expect(walls.length).toBeGreaterThan(20)
+    // Chairs are pushed in under their table
+    const tucked = (a: string, b: string) => /chair/.test(a + b) && /table(_\d)?$/.test(/chair/.test(a) ? b : a)
+    const clashes: string[] = []
+    inner.forEach((a, i) => {
+      for (const b of [...inner.slice(i + 1), ...walls]) if (overlap(a, b) && !tucked(a.id, b.id)) clashes.push(`${a.id} x ${b.id}`)
+    })
+    expect(clashes).toEqual([])
   })
 
   it('MCP_SERVERS valid dan memuat 12 rak server MCP yang bagus (healthy) maupun error', () => {

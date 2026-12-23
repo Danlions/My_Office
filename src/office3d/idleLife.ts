@@ -52,8 +52,9 @@ const SECONDS: Partial<Record<IdleActivity, readonly [number, number]>> = {
   tennis: [22, 38],
 }
 
+/** Standby, finished, and waiting agents stay at their desks; only idle ones wander. */
 function isFree(status: AgentStatus): boolean {
-  return status === 'off' || status === 'done'
+  return status === 'off'
 }
 
 /**

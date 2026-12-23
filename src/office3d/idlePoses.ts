@@ -11,7 +11,7 @@ export interface IdlePose {
 type Arms = Pick<Pose, 'shoulderL' | 'shoulderR' | 'elbowL' | 'elbowR'>
 
 /** Legs of somebody sitting with the hips at `hipY`, from a low beanbag to a bar stool. */
-function sit(hipY: number, crossed: boolean): Pose {
+export function sit(hipY: number, crossed: boolean): Pose {
   const base = { ...STANDING, hipY }
   if (hipY > 0.7) return { ...base, thighL: -1.3, thighR: -1.22, shinL: 1.2, shinR: 1.12 }
   if (hipY < 0.45) return { ...base, thighL: -1.47, thighR: -1.42, shinL: 0.62, shinR: 0.5 }

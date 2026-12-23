@@ -103,7 +103,9 @@ export function SettingsPanel({
                 onToggleHideLights()
               }}
             >
-              {hideLights ? t.hideLightsBtnOn : t.hideLightsBtnOff}
+              <span className="settings-switch__knob">
+                <Icon name={hideLights ? 'check' : 'close'} size={12} />
+              </span>
             </button>
           </div>
 
@@ -124,7 +126,9 @@ export function SettingsPanel({
                 onToggleHideNames()
               }}
             >
-              {hideNames ? t.hideNamesBtnOn : t.hideNamesBtnOff}
+              <span className="settings-switch__knob">
+                <Icon name={hideNames ? 'check' : 'close'} size={12} />
+              </span>
             </button>
           </div>
 

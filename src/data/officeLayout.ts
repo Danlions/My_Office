@@ -36,8 +36,8 @@ export interface AgentRoomRouteSpec {
   chair: Point2D
   /** Heading (radians around Y, 0 = south) that makes the seated agent face its monitor. */
   seatFacing: number
-  readySpot: Point2D
-  doneSpot: Point2D
+  /** Open floor beside the chair: the agent walks here, then turns and sits down. */
+  approach: Point2D
 }
 
 /** One row of desks inside a block; both rows of a block share the same centre line. */
@@ -118,6 +118,9 @@ export function rowOffsetX(index: number, count: number, spacing: number = DESK.
   return (index - (count - 1) / 2) * spacing
 }
 
+/** Sideways distance from a desk chair to the gap where its owner steps in and out */
+const SEAT_GAP = 0.8
+
 /** The lead sits with the window behind them and faces the door and their guests. */
 export const CEO_DESK: Point2D = { x: -12.6, z: -8.8 }
 export const CEO_GUEST_CHAIRS: readonly Point2D[] = [
@@ -127,14 +130,6 @@ export const CEO_GUEST_CHAIRS: readonly Point2D[] = [
 
 /** Meeting room landmarks (room -9..-2, -11.5..-5) */
 export const MEETING_TABLE = { x: -5.2, z: -8.2, width: 4.8, depth: 1.4 } as const
-
-export const MEETING_NAV = {
-  /** Standing spots on either side of the wall TV, facing the table */
-  presenterSpots: [
-    { x: -8.15, z: -9.2, facing: Math.PI / 2 },
-    { x: -8.15, z: -7.2, facing: Math.PI / 2 },
-  ] as readonly { x: number; z: number; facing: number }[],
-} as const
 
 /** 12 conference chairs: 6 along each long side of the meeting table */
 export const MEETING_SEATS: readonly MeetingSeatSpec[] = (['north', 'south'] as const).flatMap((row) =>
@@ -153,8 +148,7 @@ function buildAgentRoutes(): Record<string, AgentRoomRouteSpec> {
       desk: CEO_DESK,
       chair: { x: CEO_DESK.x, z: CEO_DESK.z - 1.05 },
       seatFacing: 0,
-      readySpot: { x: CEO_DESK.x - 1.9, z: CEO_DESK.z },
-      doneSpot: { x: CEO_DESK.x, z: -6.2 },
+      approach: { x: CEO_DESK.x - 1, z: CEO_DESK.z - 1.1 },
     },
   }
   for (const block of DESK_BLOCKS) {
@@ -168,8 +162,7 @@ function buildAgentRoutes(): Record<string, AgentRoomRouteSpec> {
           desk: { x, z: zAt(DESK.depth / 2) },
           chair: { x, z: zAt(DESK.chairOffset) },
           seatFacing: row.side === 'south' ? Math.PI : 0,
-          readySpot: { x, z: zAt(2.15) },
-          doneSpot: { x, z: zAt(3.05) },
+          approach: { x: x + SEAT_GAP, z: zAt(DESK.chairOffset + 0.08) },
         }
       })
     }
@@ -180,23 +173,37 @@ function buildAgentRoutes(): Record<string, AgentRoomRouteSpec> {
 /** Routing & workstation layout for all 13 agents of Tim Agent Iky */
 export const AGENT_ROOM_ROUTES: Record<string, AgentRoomRouteSpec> = buildAgentRoutes()
 
-/** Glass-walled cafe and kitchen in the south-east corner */
-export const CAFE_ROOM = { minX: 8, maxX: 16.2, minZ: -1, maxZ: 11.2, doorFrom: 5.4, doorTo: 6.7 } as const
+/** Cafe and kitchen in the south-east corner; the glass outer walls close it off on two sides */
+export const CAFE_ROOM = { minX: 8, maxX: 16.5, minZ: -1, maxZ: 11.5, doorFrom: 5.2, doorTo: 6.8 } as const
 
 /** Round bistro tables, kitchen run, and serving island inside the glass room */
-export const KITCHEN_COUNTER = { x: 12.2, z: -0.56, width: 7.6, depth: 0.66 } as const
+export const KITCHEN_COUNTER = { x: 12.35, z: -0.56, width: 7.9, depth: 0.66 } as const
 export const CAFE_ISLAND = { x: 12.4, z: 2.3, width: 4.8, depth: 0.9 } as const
+/** Working aisle of the barista, between the kitchen run and the bar */
+export const BARISTA_AISLE = { minX: 8.5, maxX: 15.9, minZ: -0.2, maxZ: 1.84, standZ: 1.48 } as const
+export const CAFE_STOOLS: readonly Point2D[] = [-1.8, -0.9, 0, 0.9, 1.8].map((dx) => ({ x: CAFE_ISLAND.x + dx, z: CAFE_ISLAND.z + 0.74 }))
 export const CAFE_TABLES: readonly Point2D[] = [
   { x: 11.1, z: 6.1 },
   { x: 14.2, z: 6.1 },
 ]
-export const CAFE_BANQUETTE = { x: 12.4, z: 10.55, width: 6.4, depth: 0.7 } as const
-export const CAFE_BANQUETTE_TABLES: readonly Point2D[] = [10.2, 12.4, 14.6].map((x) => ({ x, z: 9.75 }))
+export const CAFE_BANQUETTE = { x: 12.4, z: 10.85, width: 6.4, depth: 0.7 } as const
+/** Chairs around the round tables; `facing` points at the table. */
+export interface ChairSpec extends Point2D {
+  facing: number
+}
+export const CAFE_TABLE_CHAIRS: readonly ChairSpec[] = CAFE_TABLES.flatMap(({ x, z }, t) =>
+  [0, 1, 2].map((i) => {
+    const angle = t * 0.5 + 0.4 + (i * Math.PI * 2) / 3
+    return { x: x + Math.sin(angle) * 0.72, z: z + Math.cos(angle) * 0.72, facing: angle + Math.PI }
+  }),
+)
+export const CAFE_BANQUETTE_TABLES: readonly Point2D[] = [10.2, 12.4, 14.6].map((x) => ({ x, z: 10.05 }))
+export const CAFE_WINDOW_CHAIRS: readonly ChairSpec[] = CAFE_BANQUETTE_TABLES.map(({ x, z }) => ({ x, z: z - 0.62, facing: 0 }))
 
 /** Waiting room between the lift lobby and the cafe; its door is opposite the lift */
 export const WAITING_ROOM = { minX: 2.6, maxX: 8, minZ: -1, maxZ: 4.2 } as const
 export const WAITING_SOFAS: readonly (Point2D & { rotationY: number })[] = [
-  { x: 7.35, z: 1.95, rotationY: -Math.PI / 2 },
+  { x: 7.35, z: 1.75, rotationY: -Math.PI / 2 },
   { x: 4.7, z: 3.62, rotationY: Math.PI },
 ]
 export const WAITING_ARMCHAIRS: readonly Point2D[] = [
@@ -208,12 +215,18 @@ export const WAITING_TABLE: Point2D = { x: 5.1, z: 1.6 }
 /** Library: 13 shelf sections, one for the skills of every agent */
 export const LIBRARY_ROOM = { minX: -1.92, maxX: 5.1, minZ: -11.25, maxZ: -5.08 } as const
 export const LIBRARY_SHELF = { width: 1.1, depth: 0.36, height: 2.5 } as const
-export const LIBRARY_TABLES: readonly Point2D[] = [
-  { x: 0.5, z: -8.3 },
-  { x: 2.7, z: -8.3 },
+export const LIBRARY_TABLE = { x: 0.25, z: -8.3, width: 0.9, depth: 1.8 } as const
+export const LIBRARY_CHAIRS: readonly ChairSpec[] = [
+  { x: LIBRARY_TABLE.x - 0.77, z: LIBRARY_TABLE.z, facing: Math.PI / 2 },
+  { x: LIBRARY_TABLE.x + 0.77, z: LIBRARY_TABLE.z, facing: -Math.PI / 2 },
 ]
-export const LIBRARY_ARMCHAIR = { x: 4.4, z: -6.0, rotationY: -2.3 } as const
-export const LIBRARY_KIOSK: Point2D = { x: 0.1, z: -5.75 }
+/** Reading corner: a sofa and an armchair facing each other over a small table */
+export const LIBRARY_SOFA = { x: 3.7, z: -5.6, rotationY: Math.PI } as const
+export const LIBRARY_COFFEE_TABLE: Point2D = { x: 3.3, z: -7.15 }
+export const LIBRARY_ARMCHAIR = { x: 3.3, z: -8.75, rotationY: 0 } as const
+export const LIBRARY_LAMP: Point2D = { x: 2.45, z: -8.85 }
+export const LIBRARY_LADDER: Point2D = { x: 2.68, z: -10.55 }
+export const LIBRARY_KIOSK: Point2D = { x: -0.6, z: -5.7 }
 export const LIBRARY_SHELVES: readonly { x: number; z: number; rotationY: number }[] = [
   ...[0, 1, 2, 3, 4, 5].map((i) => ({
     x: 1.59 + rowOffsetX(i, 6, LIBRARY_SHELF.width),
@@ -241,6 +254,11 @@ export const LOUNGE_BEANBAGS: readonly (Point2D & { color: string; turn: number 
 ]
 export const HUDDLE_TABLE: Point2D = { x: -4.6, z: 8.3 }
 export const HUDDLE_CHAIR_ANGLES: readonly number[] = [0.6, 2.17, 3.74, 5.31]
+export const HUDDLE_CHAIRS: readonly ChairSpec[] = HUDDLE_CHAIR_ANGLES.map((angle) => ({
+  x: HUDDLE_TABLE.x + Math.sin(angle) * 0.8,
+  z: HUDDLE_TABLE.z + Math.cos(angle) * 0.8,
+  facing: angle + Math.PI,
+}))
 export const TABLE_TENNIS = { x: 2.6, z: 7.9, width: 2.74, depth: 1.525 } as const
 export const WINDOW_BENCHES: readonly Point2D[] = [
   { x: -1.6, z: 10.8 },
@@ -249,6 +267,22 @@ export const WINDOW_BENCHES: readonly Point2D[] = [
 export const VENDING_MACHINE: Point2D = { x: 3.3, z: 4.68 }
 export const WATER_DISPENSER: Point2D = { x: 4.4, z: 4.52 }
 
+/** Floor-standing air conditioners; the back stands against a wall */
+export const TOWER_ACS: readonly (Point2D & { rotationY: number })[] = [
+  { x: -15.98, z: 3.75, rotationY: Math.PI / 2 },
+  { x: 2.32, z: 0.2, rotationY: -Math.PI / 2 },
+  { x: 16.2, z: 1.6, rotationY: -Math.PI / 2 },
+]
+export const BINS: readonly (Point2D & { color: string })[] = [
+  { x: 4.95, z: 4.5, color: '#2563eb' },
+  { x: 5.35, z: 4.5, color: '#16a34a' },
+  { x: -12.75, z: 1.95, color: '#3b424a' },
+  { x: -0.2, z: 1.95, color: '#3b424a' },
+  { x: -9.35, z: -10.95, color: '#3b2a20' },
+]
+/** Precision cooling cabinet in the corner of the server room */
+export const SERVER_COOLER = { x: 10.52, z: -10.72, width: 0.72, depth: 0.8 } as const
+
 export type PlantKind = 'monstera' | 'fig' | 'snake' | 'palm'
 export interface PlantSpec extends Point2D {
   kind: PlantKind
@@ -256,29 +290,35 @@ export interface PlantSpec extends Point2D {
   y?: number
 }
 
+/** How far the leaves of a plant of scale 1 reach from its stem */
+export const PLANT_REACH: Record<PlantKind, number> = { fig: 0.36, monstera: 0.5, palm: 0.55, snake: 0.22 }
+
+/** Plants stand in corners and against furniture, never in the middle of a walkway. */
 export const OFFICE_PLANTS: readonly PlantSpec[] = [
-  { x: -15.8, z: -10.7, kind: 'fig', scale: 1.35 },
-  { x: -9.55, z: -5.5, kind: 'snake' },
-  { x: -2.45, z: -10.7, kind: 'monstera', scale: 1.1 },
-  { x: -8.6, z: -5.5, kind: 'fig' },
-  { x: 5.7, z: -7.9, kind: 'palm', scale: 1.15 },
-  { x: 9.55, z: -7.9, kind: 'palm', scale: 1.15 },
-  { x: -13.05, z: 1.2, kind: 'fig', scale: 1.2 },
-  { x: 0.05, z: 1.2, kind: 'monstera', scale: 1.15 },
-  { x: -15.8, z: 5.6, kind: 'monstera', scale: 1.2 },
-  { x: -15.8, z: 10.8, kind: 'fig', scale: 1.4 },
-  { x: -8.2, z: 5.8, kind: 'palm', scale: 1.1 },
-  { x: 7.4, z: 10.7, kind: 'fig', scale: 1.25 },
-  { x: 3.05, z: 3.75, kind: 'fig', scale: 1.15 },
-  { x: 7.55, z: 3.8, kind: 'monstera', scale: 1.05 },
-  { x: 15.6, z: 4.4, kind: 'monstera', scale: 1.15 },
-  { x: 8.55, z: 10.6, kind: 'fig', scale: 1.2 },
-  { x: 15.7, z: 8.2, kind: 'palm' },
+  { x: -15.6, z: -10.55, kind: 'fig', scale: 1.2 },
+  { x: -9.5, z: -5.5, kind: 'snake' },
+  { x: -2.62, z: -10.7, kind: 'fig', scale: 1.2 },
+  { x: -8.3, z: -5.52, kind: 'fig', scale: 0.95 },
+  { x: 5.75, z: -7.75, kind: 'fig', scale: 0.95 },
+  { x: 9.45, z: -7.75, kind: 'fig', scale: 0.95 },
+  { x: -12.7, z: 1.1, kind: 'fig', scale: 0.9 },
+  { x: -0.3, z: 1.1, kind: 'fig', scale: 0.9 },
+  { x: -15.6, z: 5, kind: 'monstera', scale: 0.95 },
+  { x: -15.6, z: 10.6, kind: 'fig', scale: 1.3 },
+  { x: -9.25, z: 5.8, kind: 'fig' },
+  { x: 7.4, z: 10.75, kind: 'fig', scale: 1.2 },
+  { x: 3.03, z: 3.78, kind: 'fig', scale: 0.8 },
+  { x: 7.55, z: 3.74, kind: 'fig', scale: 0.9 },
+  { x: 16, z: 4.5, kind: 'fig', scale: 1.1 },
+  { x: 8.6, z: 10.7, kind: 'fig', scale: 1.2 },
+  { x: 15.95, z: 8.1, kind: 'palm', scale: 0.8 },
+  { x: 15.85, z: -4.25, kind: 'palm' },
+  { x: 15.85, z: -1.65, kind: 'monstera' },
 ]
 
-export type DoorStyle = 'glass' | 'oak' | 'steel'
+export type DoorStyle = 'walnut' | 'oak' | 'glass' | 'steel'
 
-/** Sliding door in a wall gap. `from`..`to` runs along x for z-walls and along z for x-walls. */
+/** Double swing door in a wall gap. `from`..`to` runs along x for z-walls and along z for x-walls. */
 export interface DoorSpec {
   id: string
   wall: 'x' | 'z'
@@ -286,9 +326,7 @@ export interface DoorSpec {
   line: number
   from: number
   to: number
-  /** Direction the leaf slides to when it opens, along the wall. */
-  slide: 1 | -1
-  /** Side of the wall the leaf hangs on, across the wall. */
+  /** Outer side of the wall, with the name sign. Both leaves swing the other way, into the room. */
   side: 1 | -1
   style: DoorStyle
   wallHeight: number
@@ -296,12 +334,12 @@ export interface DoorSpec {
 }
 
 export const DOORS: readonly DoorSpec[] = [
-  { id: 'door_ceo', wall: 'x', line: -5, from: -13.1, to: -11.9, slide: -1, side: 1, style: 'glass', wallHeight: 3.4, label: { id: 'Orchestrator', en: 'Orchestrator' } },
-  { id: 'door_meeting', wall: 'x', line: -5, from: -6.6, to: -5.4, slide: 1, side: 1, style: 'glass', wallHeight: 3.4, label: { id: 'Ruang Meeting', en: 'Meeting Room' } },
-  { id: 'door_library', wall: 'x', line: -5, from: 1, to: 2.2, slide: -1, side: 1, style: 'oak', wallHeight: 3.4, label: { id: 'Perpustakaan Skill', en: 'Skill Library' } },
-  { id: 'door_server', wall: 'x', line: -5, from: 10.1, to: 11.4, slide: 1, side: 1, style: 'steel', wallHeight: 3.4, label: { id: 'Ruang Server', en: 'Server Room' } },
-  { id: 'door_waiting', wall: 'x', line: WAITING_ROOM.minZ, from: 6.1, to: 7.3, slide: -1, side: -1, style: 'glass', wallHeight: 3.2, label: { id: 'Ruang Tunggu', en: 'Waiting Room' } },
-  { id: 'door_cafe', wall: 'z', line: CAFE_ROOM.minX, from: CAFE_ROOM.doorFrom, to: CAFE_ROOM.doorTo, slide: 1, side: -1, style: 'glass', wallHeight: 3.2, label: { id: 'Kafe & Dapur', en: 'Cafe & Kitchen' } },
+  { id: 'door_ceo', wall: 'x', line: -5, from: -13.4, to: -11.8, side: 1, style: 'walnut', wallHeight: 3.4, label: { id: 'Orchestrator', en: 'Orchestrator' } },
+  { id: 'door_meeting', wall: 'x', line: -5, from: -6.8, to: -5.2, side: 1, style: 'walnut', wallHeight: 3.4, label: { id: 'Ruang Meeting', en: 'Meeting Room' } },
+  { id: 'door_library', wall: 'x', line: -5, from: 0.6, to: 2.2, side: 1, style: 'oak', wallHeight: 3.4, label: { id: 'Perpustakaan Skill', en: 'Skill Library' } },
+  { id: 'door_server', wall: 'x', line: -5, from: 10.4, to: 12, side: 1, style: 'steel', wallHeight: 3.4, label: { id: 'Ruang Server', en: 'Server Room' } },
+  { id: 'door_waiting', wall: 'x', line: WAITING_ROOM.minZ, from: 5.6, to: 7.2, side: -1, style: 'glass', wallHeight: 3.2, label: { id: 'Ruang Tunggu', en: 'Waiting Room' } },
+  { id: 'door_cafe', wall: 'z', line: CAFE_ROOM.minX, from: CAFE_ROOM.doorFrom, to: CAFE_ROOM.doorTo, side: -1, style: 'glass', wallHeight: 3.2, label: { id: 'Kafe & Dapur', en: 'Cafe & Kitchen' } },
 ]
 
 /** Architectural walls & glass partitions (single source of truth for 3D scene & collision boxes) */
@@ -310,23 +348,20 @@ export const ARCHITECTURAL_SEGMENTS: readonly WallSegmentSpec[] = [
   { id: 'outer_north', from: [-16.5, -11.5], to: [16.5, -11.5], height: 4.2, thickness: 0.5, kind: 'wall', panels: 6 },
   // Perimeter: West (steel-grid loft windows)
   { id: 'outer_west', from: [-16.5, -11.5], to: [-16.5, 11.5], height: 4.2, thickness: 0.5, kind: 'wall', panels: 4 },
-  // Perimeter: South (glass railing)
-  { id: 'outer_south', from: [-16.5, 11.5], to: [16.5, 11.5], height: 1.25, thickness: 0.2, kind: 'wall' },
-  // Perimeter: East (glass railing)
-  { id: 'outer_east', from: [16.5, -11.5], to: [16.5, 11.5], height: 1.25, thickness: 0.2, kind: 'wall' },
+  // Perimeter: South and East are full glass walls, shared with the cafe; the server room closes the corner
+  { id: 'outer_south', from: [-16.5, 11.5], to: [16.5, 11.5], height: 3.4, thickness: 0.1, kind: 'glass', panels: 20 },
+  { id: 'outer_east', from: [16.5, -5], to: [16.5, 11.5], height: 3.4, thickness: 0.1, kind: 'glass', panels: 10 },
 
-  // CEO Room: glass front with a 1.2m door gap, solid wall shared with the meeting room
-  { id: 'ceo_glass_w1', from: [-16.5, -5], to: [-13.1, -5], height: 3.4, kind: 'glass', panels: 3 },
-  { id: 'ceo_glass_w2', from: [-11.9, -5], to: [-9, -5], height: 3.4, kind: 'glass', panels: 2 },
+  // CEO Room and Meeting Room: closed fronts, each with a double door
+  { id: 'ceo_front_w1', from: [-16.5, -5], to: [-13.4, -5], height: 3.4, thickness: 0.15, kind: 'wall' },
+  { id: 'ceo_front_w2', from: [-11.8, -5], to: [-9, -5], height: 3.4, thickness: 0.15, kind: 'wall' },
   { id: 'ceo_mtg_wall', from: [-9, -11.5], to: [-9, -5], height: 3.4, thickness: 0.15, kind: 'wall' },
-
-  // Meeting Room: glass front with a 1.2m door gap
-  { id: 'mtg_glass_s1', from: [-9, -5], to: [-6.6, -5], height: 3.4, kind: 'glass', panels: 2 },
-  { id: 'mtg_glass_s2', from: [-5.4, -5], to: [-2, -5], height: 3.4, kind: 'glass', panels: 3 },
+  { id: 'mtg_front_w1', from: [-9, -5], to: [-6.8, -5], height: 3.4, thickness: 0.15, kind: 'wall' },
+  { id: 'mtg_front_w2', from: [-5.2, -5], to: [-2, -5], height: 3.4, thickness: 0.15, kind: 'wall' },
   { id: 'mtg_lib_wall', from: [-2, -11.5], to: [-2, -5], height: 3.4, thickness: 0.15, kind: 'wall' },
 
   // Library: solid on all sides; the east wall is one line shared with the lift shaft
-  { id: 'lib_wall_s1', from: [-2, -5], to: [1, -5], height: 3.4, thickness: 0.15, kind: 'wall' },
+  { id: 'lib_wall_s1', from: [-2, -5], to: [0.6, -5], height: 3.4, thickness: 0.15, kind: 'wall' },
   { id: 'lib_wall_s2', from: [2.2, -5], to: [5.2, -5], height: 3.4, thickness: 0.15, kind: 'wall' },
   { id: 'lib_wall_e', from: [5.2, -8.4], to: [5.2, -5], height: 3.4, thickness: 0.2, kind: 'wall' },
 
@@ -335,22 +370,21 @@ export const ARCHITECTURAL_SEGMENTS: readonly WallSegmentSpec[] = [
   { id: 'elev_s', from: [10, -8.4], to: [5.2, -8.4], height: 4.2, thickness: 0.2, kind: 'wall' },
   { id: 'elev_w', from: [5.2, -8.4], to: [5.2, -11.5], height: 4.2, thickness: 0.2, kind: 'wall' },
 
-  // Server Room: solid walls with a 1.2m door gap at the west end of the front
+  // Server Room: solid walls all round; its east wall is the outer wall of the building
   { id: 'srv_w', from: [10, -8.4], to: [10, -5], height: 3.4, thickness: 0.2, kind: 'wall' },
-  { id: 'srv_s', from: [11.4, -5], to: [16, -5], height: 3.4, thickness: 0.2, kind: 'wall' },
-  { id: 'srv_e', from: [16, -11.5], to: [16, -5], height: 3.4, thickness: 0.2, kind: 'wall' },
+  { id: 'srv_s1', from: [10, -5], to: [10.4, -5], height: 3.4, thickness: 0.2, kind: 'wall' },
+  { id: 'srv_s2', from: [12, -5], to: [16.4, -5], height: 3.4, thickness: 0.2, kind: 'wall' },
+  { id: 'srv_e', from: [16.4, -11.5], to: [16.4, -5], height: 3.4, thickness: 0.2, kind: 'wall' },
 
-  // Glass room for the cafe and kitchen, with a 1.3m door gap on the west side
+  // Cafe and kitchen: glass towards the office, the outer glass walls on the other two sides
   { id: 'cafe_glass_n', from: [CAFE_ROOM.minX, CAFE_ROOM.minZ], to: [CAFE_ROOM.maxX, CAFE_ROOM.minZ], height: 3.2, kind: 'glass', panels: 6 },
   { id: 'cafe_glass_w1', from: [CAFE_ROOM.minX, CAFE_ROOM.minZ], to: [CAFE_ROOM.minX, CAFE_ROOM.doorFrom], height: 3.2, kind: 'glass', panels: 5 },
   { id: 'cafe_glass_w2', from: [CAFE_ROOM.minX, CAFE_ROOM.doorTo], to: [CAFE_ROOM.minX, CAFE_ROOM.maxZ], height: 3.2, kind: 'glass', panels: 3 },
-  { id: 'cafe_glass_e', from: [CAFE_ROOM.maxX, CAFE_ROOM.minZ], to: [CAFE_ROOM.maxX, CAFE_ROOM.maxZ], height: 3.2, kind: 'glass', panels: 8 },
-  { id: 'cafe_glass_s', from: [CAFE_ROOM.minX, CAFE_ROOM.maxZ], to: [CAFE_ROOM.maxX, CAFE_ROOM.maxZ], height: 3.2, kind: 'glass', panels: 6 },
 
   // Waiting room: solid media wall towards the desks, glass front and back, east side shared with the cafe
   { id: 'waiting_wall_w', from: [WAITING_ROOM.minX, WAITING_ROOM.minZ], to: [WAITING_ROOM.minX, WAITING_ROOM.maxZ], height: 3.2, thickness: 0.15, kind: 'wall' },
-  { id: 'waiting_glass_n1', from: [WAITING_ROOM.minX, WAITING_ROOM.minZ], to: [6.1, WAITING_ROOM.minZ], height: 3.2, kind: 'glass', panels: 3 },
-  { id: 'waiting_glass_n2', from: [7.3, WAITING_ROOM.minZ], to: [WAITING_ROOM.maxX, WAITING_ROOM.minZ], height: 3.2, kind: 'glass', panels: 1 },
+  { id: 'waiting_glass_n1', from: [WAITING_ROOM.minX, WAITING_ROOM.minZ], to: [5.6, WAITING_ROOM.minZ], height: 3.2, kind: 'glass', panels: 3 },
+  { id: 'waiting_glass_n2', from: [7.2, WAITING_ROOM.minZ], to: [WAITING_ROOM.maxX, WAITING_ROOM.minZ], height: 3.2, kind: 'glass', panels: 1 },
   { id: 'waiting_glass_s', from: [WAITING_ROOM.minX, WAITING_ROOM.maxZ], to: [WAITING_ROOM.maxX, WAITING_ROOM.maxZ], height: 3.2, kind: 'glass', panels: 5 },
 ]
 
@@ -379,35 +413,68 @@ function buildMcpRackObstacles(): Rect2D[] {
   }))
 }
 
+/** Door leaves standing open: two thin panels at the jambs, so nobody walks through them. */
+const DOOR_LEAF_OBSTACLES: readonly Rect2D[] = DOORS.flatMap((door) => {
+  const reach = (door.to - door.from) / 2
+  const across = door.line - (door.side * reach) / 2
+  return [door.from + 0.02, door.to - 0.02].map((along, i) =>
+    door.wall === 'x'
+      ? centeredRect(`${door.id}_leaf_${i + 1}`, along, across, 0.06, reach)
+      : centeredRect(`${door.id}_leaf_${i + 1}`, across, along, reach, 0.06),
+  )
+})
+
+const box = (id: string, { x, z }: Point2D, size: number) => centeredRect(id, x, z, size, size)
+const boxes = (id: string, points: readonly Point2D[], size: number) => points.map((p, i) => box(`${id}_${i + 1}`, p, size))
+
 /** Solid furniture collision footprints (tables, desks, counters, sofas, racks, stage) */
 export const FURNITURE_OBSTACLES: readonly Rect2D[] = [
   centeredRect('meeting_table', MEETING_TABLE.x, MEETING_TABLE.z, MEETING_TABLE.width, MEETING_TABLE.depth),
-  centeredRect('meeting_tv_wall', -8.85, -8.2, 0.24, 5.1),
+  ...boxes('meeting_chair', MEETING_SEATS, 0.56),
+  centeredRect('meeting_tv_wall', -8.825, -8.2, 0.19, 5.1),
   centeredRect('ceo_desk', CEO_DESK.x, CEO_DESK.z, 2.4, 1.1),
+  box('ceo_chair', { x: CEO_DESK.x, z: CEO_DESK.z - 1.05 }, 0.62),
+  box('ceo_side_table', { x: -15.4, z: -6.3 }, 0.46),
+  box('ceo_coat_stand', { x: -9.6, z: -9.6 }, 0.4),
   centeredRect('ceo_credenza', CEO_DESK.x, -10.98, 2.0, 0.54),
   centeredRect('ceo_bookcase', -9.3, -8.1, 0.4, 1.9),
   ...CEO_GUEST_CHAIRS.map(({ x, z }, i) => centeredRect(`ceo_guest_${i + 1}`, x, z, 0.8, 0.76)),
   // Slightly shallower than the desks: hands and forearms reach over the edge
   ...DESK_BLOCKS.map((block) => centeredRect(block.id, block.x, block.z, DESK.width * 3, DESK.depth * 2 - 0.16)),
+  ...boxes('desk_chair', Object.values(AGENT_ROOM_ROUTES).filter((r) => r.roomId !== 'ceo-room').map((r) => r.chair), 0.6),
   centeredRect('storage_wall', -15.95, 0, 0.6, 6.4),
   ...LIBRARY_SHELVES.map(({ x, z, rotationY }, i) =>
     rotationY === 0
       ? centeredRect(`library_shelf_${i + 1}`, x, z, LIBRARY_SHELF.width, LIBRARY_SHELF.depth)
       : centeredRect(`library_shelf_${i + 1}`, x, z, LIBRARY_SHELF.depth, LIBRARY_SHELF.width),
   ),
-  ...LIBRARY_TABLES.map(({ x, z }, i) => centeredRect(`reading_table${i + 1}`, x, z, 0.9, 1.8)),
+  centeredRect('reading_table', LIBRARY_TABLE.x, LIBRARY_TABLE.z, LIBRARY_TABLE.width, LIBRARY_TABLE.depth),
+  ...boxes('reading_chair', LIBRARY_CHAIRS, 0.5),
+  centeredRect('library_sofa', LIBRARY_SOFA.x, LIBRARY_SOFA.z, 2.56, 0.95),
+  box('library_coffee_table', LIBRARY_COFFEE_TABLE, 0.7),
+  box('library_lamp', LIBRARY_LAMP, 0.32),
+  centeredRect('library_ladder', LIBRARY_LADDER.x, LIBRARY_LADDER.z, 0.5, 0.5),
   centeredRect('library_armchair', LIBRARY_ARMCHAIR.x, LIBRARY_ARMCHAIR.z, 0.84, 0.84),
   centeredRect('library_kiosk', LIBRARY_KIOSK.x, LIBRARY_KIOSK.z, 0.56, 0.44),
   centeredRect('kitchen_counter', KITCHEN_COUNTER.x, KITCHEN_COUNTER.z, KITCHEN_COUNTER.width, KITCHEN_COUNTER.depth),
   centeredRect('cafe_island', CAFE_ISLAND.x, CAFE_ISLAND.z, CAFE_ISLAND.width, CAFE_ISLAND.depth),
-  ...CAFE_TABLES.map(({ x, z }, i) => centeredRect(`cafe_table_${i + 1}`, x, z, 1.7, 1.7)),
-  centeredRect('cafe_banquette', CAFE_BANQUETTE.x, 10, CAFE_BANQUETTE.width, 2.1),
+  centeredRect('barista_aisle', (BARISTA_AISLE.minX + BARISTA_AISLE.maxX) / 2, (BARISTA_AISLE.minZ + BARISTA_AISLE.maxZ) / 2, BARISTA_AISLE.maxX - BARISTA_AISLE.minX, BARISTA_AISLE.maxZ - BARISTA_AISLE.minZ),
+  ...boxes('cafe_stool', CAFE_STOOLS, 0.42),
+  ...boxes('cafe_table', CAFE_TABLES, 0.84),
+  ...boxes('cafe_table_chair', CAFE_TABLE_CHAIRS, 0.46),
+  centeredRect('cafe_banquette', CAFE_BANQUETTE.x, CAFE_BANQUETTE.z, CAFE_BANQUETTE.width, CAFE_BANQUETTE.depth),
+  ...boxes('cafe_window_table', CAFE_BANQUETTE_TABLES, 0.66),
+  ...boxes('cafe_window_chair', CAFE_WINDOW_CHAIRS, 0.46),
+  centeredRect('cafe_menu_easel', 8.7, 3.6, 0.9, 0.6),
   centeredRect('lounge_sofa', LOUNGE_X, 5.9, 2.6, 0.95),
   centeredRect('lounge_table', LOUNGE_X + 0.1, 7.8, 1.4, 1.1),
   centeredRect('lounge_armchair_w', LOUNGE_X - 2.15, 7.9, 0.8, 0.8),
   centeredRect('lounge_armchair_e', LOUNGE_X + 2.15, 7.9, 0.8, 0.8),
   ...LOUNGE_BEANBAGS.map(({ x, z }, i) => centeredRect(`beanbag_${i + 1}`, x, z, 0.84, 0.84)),
-  centeredRect('huddle_table', HUDDLE_TABLE.x, HUDDLE_TABLE.z, 1.9, 1.9),
+  box('lounge_lamp', { x: LOUNGE_X - 1.65, z: 5.75 }, 0.32),
+  box('lounge_side_table', { x: LOUNGE_X + 1.65, z: 6.15 }, 0.46),
+  box('huddle_table', HUDDLE_TABLE, 1.05),
+  ...boxes('huddle_chair', HUDDLE_CHAIRS, 0.46),
   centeredRect('whiteboard', HUDDLE_TABLE.x, 6, 1.75, 0.5),
   centeredRect('table_tennis', TABLE_TENNIS.x, TABLE_TENNIS.z, TABLE_TENNIS.width, TABLE_TENNIS.depth),
   ...WINDOW_BENCHES.map(({ x, z }, i) => centeredRect(`window_bench_${i + 1}`, x, z, 3.3, 0.5)),
@@ -417,13 +484,20 @@ export const FURNITURE_OBSTACLES: readonly Rect2D[] = [
   centeredRect('waiting_sofa_2', WAITING_SOFAS[1]!.x, WAITING_SOFAS[1]!.z, 2.6, 0.95),
   ...WAITING_ARMCHAIRS.map(({ x, z }, i) => centeredRect(`waiting_armchair_${i + 1}`, x, z, 0.8, 0.8)),
   centeredRect('waiting_table', WAITING_TABLE.x, WAITING_TABLE.z, 1.1, 1.1),
-  centeredRect('waiting_console', 2.95, 1.6, 0.5, 2.2),
-  ...OFFICE_PLANTS.map(({ x, z }, i) => centeredRect(`plant_${i + 1}`, x, z, 0.4, 0.4)),
+  centeredRect('waiting_console', 2.93, 1.6, 0.48, 2.24),
+  centeredRect('waiting_magazines', 2.86, -0.35, 0.34, 0.66),
+  box('waiting_lamp', { x: 6.35, z: 3.72 }, 0.32),
+  ...boxes('bin', BINS, 0.3),
+  ...TOWER_ACS.map(({ x, z }, i) => centeredRect(`tower_ac_${i + 1}`, x, z, 0.34, 0.46)),
+  centeredRect('server_cooler', SERVER_COOLER.x, SERVER_COOLER.z, SERVER_COOLER.width, SERVER_COOLER.depth),
+  // A little less than the full spread: leaf tips bend, pots do not
+  ...OFFICE_PLANTS.map((plant, i) => box(`plant_${i + 1}`, plant, PLANT_REACH[plant.kind] * (plant.scale ?? 1) * 1.7)),
   ...buildMcpRackObstacles(),
 ]
 
 /** Complete list of static solid obstacles (walls + glass partitions + furniture + racks) */
 export const OBSTACLE_BOXES: readonly Rect2D[] = [
   ...ARCHITECTURAL_SEGMENTS.map(segmentToRect),
+  ...DOOR_LEAF_OBSTACLES,
   ...FURNITURE_OBSTACLES,
 ]

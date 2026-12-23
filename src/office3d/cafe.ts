@@ -9,6 +9,7 @@ import {
   CAFE_TABLES,
   CAFE_WINDOW_CHAIRS,
   KITCHEN_COUNTER,
+  WALL_TOP,
   type WallSegmentSpec,
 } from '../data/officeLayout'
 import { Kit, type Placement } from './kit'
@@ -16,7 +17,7 @@ import type { PaletteMaterials } from './props'
 import { SeatSet } from './seats'
 import { cafeMenuTexture, marbleSlabTexture } from './textures'
 
-interface CafeMaterials {
+export interface CafeMaterials {
   marble: THREE.MeshStandardMaterial
   marbleGreen: THREE.MeshStandardMaterial
   velvet: THREE.MeshStandardMaterial
@@ -51,7 +52,8 @@ export function createCafeMaterials(bulb: THREE.Material): CafeMaterials {
 /** Slim black-and-brass glazing of the cafe and the outer glass walls. Clear from floor to beam so the room can be seen from outside. */
 export function buildCafeGlazing(mats: PaletteMaterials, cafe: CafeMaterials, segments: readonly WallSegmentSpec[]): THREE.Group {
   const kit = new Kit()
-  for (const { from, to, height, panels = 4 } of segments) {
+  const height = WALL_TOP
+  for (const { from, to, panels = 4 } of segments) {
     const length = Math.hypot(to[0] - from[0], to[1] - from[1])
     const angle = Math.atan2(to[1] - from[1], to[0] - from[0])
     kit.at((from[0] + to[0]) / 2, 0, (from[1] + to[1]) / 2, -angle, () => {

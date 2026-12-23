@@ -9,17 +9,20 @@ import {
   CEO_DESK,
   DESK_BLOCKS,
   HUDDLE_TABLE,
+  LIFT_LOBBY,
   LOUNGE_X,
   OFFICE_PLANTS,
   TABLE_TENNIS,
   WAITING_ROOM,
   WAITING_TABLE,
+  WALL_HEIGHT,
   WINDOW_BENCHES,
 } from '../data/officeLayout'
 import type { IdleActivity } from '../data/idleSpots'
 import { OFFICE_ROOMS, type RoomId } from '../data/rooms'
 import type { SupportedLocale } from '../domain/statusPresentation'
 import type { Agent, AgentState, AgentStatus, McpHealthStatus } from '../domain/types'
+import { buildPillars, buildWindowWalls } from './architecture'
 import { AgentCharacter, disposeCharacterSharedResources } from './agentCharacter'
 import { AgentNavigationSystem } from './agentNavigation'
 import { CafeBarista } from './barista'
@@ -40,11 +43,9 @@ import { buildFixtures } from './fixtures'
 import { disposeHandProps } from './handProps'
 import { disposeKitResources, type Placement } from './kit'
 import { buildLibrary } from './library'
+import { buildLift } from './lift'
 import {
-  buildElevatorBank,
-  buildGlassPartition,
   buildLEDStrip,
-  buildLoftWindowWall,
   buildMcpServerRack,
   buildServerRoomExtras,
   buildWall,
@@ -68,6 +69,7 @@ import {
   woodFloorTexture,
 } from './textures'
 import { buildWaitingRoom } from './waitingRoom'
+import { buildWallDecor } from './wallDecor'
 import { buildDeskBlock, buildLeadWorkstation, buildTaskChairs } from './workstation'
 
 export { resolveTimeMode }
@@ -123,9 +125,9 @@ const OVERVIEW_PRESET = OFFICE_ROOMS[0]!
 const INITIAL_CAMERA_POS = new THREE.Vector3(...OVERVIEW_PRESET.cameraPos)
 const INITIAL_CAMERA_TARGET = new THREE.Vector3(...OVERVIEW_PRESET.cameraTarget)
 
-/** Clear glazing: the cafe and the glass outer walls. The other outer walls have steel-grid windows. */
-function isGlazing(segmentId: string): boolean {
-  return segmentId.startsWith('cafe_') || segmentId === 'outer_south' || segmentId === 'outer_east'
+/** The north and west sides have framed windows; every other glass wall is slim floor-to-beam glazing. */
+function isWindowWall(segmentId: string): boolean {
+  return segmentId === 'outer_north' || segmentId === 'outer_west'
 }
 
 export class OfficeScene {
@@ -169,7 +171,6 @@ export class OfficeScene {
   private readonly mats: PaletteMaterials
   private readonly wallMat: THREE.MeshStandardMaterial
   private readonly wallCapMat: THREE.MeshStandardMaterial
-  private readonly windowGlassMat: THREE.MeshStandardMaterial
   private readonly ceilingLedMat: THREE.MeshStandardMaterial
   private readonly hemiLight: THREE.HemisphereLight
   private readonly sunLight: THREE.DirectionalLight
@@ -253,12 +254,6 @@ export class OfficeScene {
     this.mats = createOfficeMaterials()
     this.wallMat = new THREE.MeshStandardMaterial({ color: '#eceae4', roughness: 0.84 })
     this.wallCapMat = new THREE.MeshStandardMaterial({ color: '#c4c9cf', roughness: 0.68 })
-    this.windowGlassMat = new THREE.MeshStandardMaterial({
-      color: '#a9d0e0',
-      emissive: '#5d98b0',
-      emissiveIntensity: 0.22,
-      roughness: 0.12,
-    })
     this.ceilingLedMat = new THREE.MeshStandardMaterial({
       color: '#ffffff',
       emissive: '#fff8eb',
@@ -632,9 +627,6 @@ export class OfficeScene {
       this.scene.fog = new THREE.Fog('#0f1722', 58, 128)
       this.wallMat.color.set('#808790')
       this.wallCapMat.color.set('#535f6b')
-      this.windowGlassMat.color.set('#1f3448')
-      this.windowGlassMat.emissive.set('#1a334d')
-      this.windowGlassMat.emissiveIntensity = 0.62
       this.ceilingLedMat.emissiveIntensity = 1.85
       this.hemiLight.color.set('#8db4dc')
       this.hemiLight.groundColor.set('#2c241d')
@@ -648,9 +640,6 @@ export class OfficeScene {
       this.scene.fog = new THREE.Fog('#3b232d', 56, 124)
       this.wallMat.color.set('#e5d5c6')
       this.wallCapMat.color.set('#b49582')
-      this.windowGlassMat.color.set('#d98a5f')
-      this.windowGlassMat.emissive.set('#c25d36')
-      this.windowGlassMat.emissiveIntensity = 0.45
       this.ceilingLedMat.emissiveIntensity = 1.15
       this.hemiLight.color.set('#ffd5b0')
       this.hemiLight.groundColor.set('#4a3126')
@@ -664,9 +653,6 @@ export class OfficeScene {
       this.scene.fog = new THREE.Fog('#e3e6e9', 64, 134)
       this.wallMat.color.set('#eceae4')
       this.wallCapMat.color.set('#c4c9cf')
-      this.windowGlassMat.color.set('#a9d0e0')
-      this.windowGlassMat.emissive.set('#5d98b0')
-      this.windowGlassMat.emissiveIntensity = 0.22
       this.ceilingLedMat.emissiveIntensity = 0.55
       this.hemiLight.color.set('#f8fafc')
       this.hemiLight.groundColor.set('#745e49')
@@ -865,25 +851,6 @@ export class OfficeScene {
       new THREE.MeshStandardMaterial({ map: concreteFloorTexture([17, 12]), roughness: 0.46, metalness: 0.03 }),
     )
 
-    // --- PERIMETER ARCHITECTURE ---
-    // North wall: steel-grid loft windows (6 bays)
-    this.scene.add(buildLoftWindowWall([-BUILD_W/2, -BUILD_D/2], [BUILD_W/2, -BUILD_D/2], 4.2, this.mats, this.windowGlassMat, 6))
-    // West wall: steel-grid loft windows (4 bays)
-    this.scene.add(buildLoftWindowWall([-BUILD_W/2, -BUILD_D/2], [-BUILD_W/2, BUILD_D/2], 4.2, this.mats, this.windowGlassMat, 4))
-    // South and east: full glass walls, built with the cafe glazing below
-    // Corner columns
-    const corners: [number, number, number, number][] = [
-      [-BUILD_W / 2, -BUILD_D / 2, 4.2, 0.5],
-      [BUILD_W / 2, -BUILD_D / 2, 4.2, 0.5],
-      [-BUILD_W / 2, BUILD_D / 2, 4.2, 0.5],
-      [BUILD_W / 2, BUILD_D / 2, 3.46, 0.22],
-    ]
-    for (const [cx, cz, h, w] of corners) {
-      const col = makeRoundedMesh(w, h, w, this.mats.steelGrey, 0.02, true, true)
-      col.position.set(cx, h / 2, cz)
-      this.scene.add(col)
-    }
-
     // --- FLOOR ZONES (room-specific finishes) ---
     // 1. CEO Room (NW): oak parquet + carpet
     this.addFloorZone('ceo_oak', 7, 6.5, -12.5, -8.25, 0.004, new THREE.MeshStandardMaterial({ map: woodFloorTexture([7, 3]), roughness: 0.52 }))
@@ -896,8 +863,13 @@ export class OfficeScene {
     // 3. Library (NE): oak parquet
     this.addFloorZone('library_oak', 7, 6.5, 1.5, -8.25, 0.004, new THREE.MeshStandardMaterial({ map: woodFloorTexture([7, 3]), roughness: 0.52 }))
 
-    // 4. Elevator lobby (North center-east): concrete
-    // (base concrete already covers)
+    // 4. Lift lobby (North center-east): marble with a runner in front of the doors
+    const lobbyW = LIFT_LOBBY.maxX - LIFT_LOBBY.minX
+    const lobbyD = LIFT_LOBBY.maxZ - LIFT_LOBBY.minZ
+    const lobbyX = (LIFT_LOBBY.minX + LIFT_LOBBY.maxX) / 2
+    const lobbyZ = (LIFT_LOBBY.minZ + LIFT_LOBBY.maxZ) / 2
+    this.addFloorZone('lobby_marble', lobbyW, lobbyD, lobbyX, lobbyZ, 0.005, new THREE.MeshStandardMaterial({ map: marbleFloorTexture([2.4, 1.7]), roughness: 0.24, metalness: 0.03 }))
+    this.addFloorZone('lobby_runner', 2.6, 1.9, lobbyX, lobbyZ, 0.007, new THREE.MeshStandardMaterial({ map: rugTexture('#3a5a4f', [3, 2]), roughness: 0.94 }))
 
     // 5. Server Room (NE corner): raised anti-static tile
     this.addFloorZone('server_floor', 6.5, 6.5, 13.25, -8.25, 0.006, new THREE.MeshStandardMaterial({ map: serverFloorTexture([6, 6]), roughness: 0.34, metalness: 0.16 }))
@@ -930,20 +902,22 @@ export class OfficeScene {
     this.addFloorZone('kitchen_marble', cafeW, floorSplit - CAFE_ROOM.minZ, cafeX, (CAFE_ROOM.minZ + floorSplit) / 2, 0.006, new THREE.MeshStandardMaterial({ map: marbleFloorTexture([4, 2.4]), roughness: 0.22, metalness: 0.03 }))
     this.addFloorZone('cafe_herringbone', cafeW, CAFE_ROOM.maxZ - floorSplit, cafeX, (CAFE_ROOM.maxZ + floorSplit) / 2, 0.006, new THREE.MeshStandardMaterial({ map: herringboneFloorTexture([4, 3.6]), roughness: 0.46 }))
 
-    // --- INTERIOR PARTITIONS ---
+    // --- WALLS, GLASS, AND PILLARS ---
     // Built from the same segments that drive agent collision, so walls and doors always agree
     for (const seg of ARCHITECTURAL_SEGMENTS) {
-      if (seg.id.startsWith('outer_') || isGlazing(seg.id)) continue
-      const partition =
-        seg.kind === 'glass'
-          ? buildGlassPartition(seg.from, seg.to, seg.height, this.mats, seg.panels ?? 3, seg.id)
-          : buildWall(seg.from, seg.to, seg.height, this.wallMat, this.wallCapMat, seg.thickness ?? 0.15, seg.id)
-      this.scene.add(partition)
-      if (seg.kind === 'wall') this.shelfScreens.push(partition)
+      if (seg.kind === 'glass') continue
+      const wall = buildWall(seg.from, seg.to, WALL_HEIGHT, this.wallMat, this.wallCapMat, seg.thickness ?? 0.15, seg.id)
+      this.scene.add(wall)
+      this.shelfScreens.push(wall)
     }
-
     const cafe = createCafeMaterials(this.ceilingLedMat)
-    this.scene.add(buildCafeGlazing(this.mats, cafe, ARCHITECTURAL_SEGMENTS.filter((seg) => isGlazing(seg.id))))
+    const glazed = ARCHITECTURAL_SEGMENTS.filter((seg) => seg.kind === 'glass')
+    this.scene.add(
+      buildWindowWalls(this.mats, cafe, glazed.filter((seg) => isWindowWall(seg.id))),
+      buildCafeGlazing(this.mats, cafe, glazed.filter((seg) => !isWindowWall(seg.id))),
+      buildPillars(this.mats),
+      buildWallDecor(this.mats, this.ceilingLedMat),
+    )
 
     // --- FURNITURE & PROPS ---
 
@@ -964,10 +938,8 @@ export class OfficeScene {
     this.addFurnished(library)
     this.clickableMeshes.push(...library.hitboxes)
 
-    // 4. ELEVATOR (North center-east: 5.2..9.8, -11..-8.4)
-    const elevator = buildElevatorBank(this.mats)
-    elevator.position.set(7.6, 0, -8.2) // doors on the shaft's south face
-    this.scene.add(elevator)
+    // 4. LIFT (North center-east): two cabs, the shaft behind them, and the lobby
+    this.scene.add(buildLift(this.mats, cafe, this.ceilingLedMat))
 
     // 5. SERVER ROOM (NE corner: 10..16, -11..-5)
     // One rack per MCP server, at the same position used for agent collision
@@ -1024,7 +996,7 @@ export class OfficeScene {
     const linearLights: [number, number, number, number][] = [
       [-12.5, -8, 3.5, 0.2],   // CEO Room
       [-5.5, -8, 3.5, 0.2],    // Meeting Room
-      [7.5, -9.6, 2.5, 0.2],   // Elevator lobby
+      [7.6, -6.7, 2.5, 0.2],   // Lift lobby
       ...DESK_BLOCKS.flatMap(({ x, z }): [number, number, number, number][] => [
         [x, z - 0.7, 4.4, 0.14],
         [x, z + 0.7, 4.4, 0.14],

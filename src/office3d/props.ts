@@ -3,7 +3,7 @@ import { RoundedBoxGeometry } from 'three/examples/jsm/geometries/RoundedBoxGeom
 import type { McpHealthStatus } from '../domain/types'
 import {
   acousticWoodTexture,
-  framedArtTexture,
+  wallArtTexture,
   furnitureWoodTexture,
   mcpTelemetryTexture,
   researchPinboardTexture,
@@ -358,55 +358,6 @@ export function buildWall(
   const cap = makeRoundedMesh(len + thickness + 0.02, 0.06, thickness + 0.04, capMat, 0.01, false, true)
   cap.position.y = height + 0.025
   group.add(cap)
-
-  return group
-}
-
-export function buildGlassPartition(
-  from: [number, number],
-  to: [number, number],
-  height: number,
-  mats: PaletteMaterials,
-  panels = 3,
-  name?: string,
-): THREE.Group {
-  const [x1, z1] = from
-  const [x2, z2] = to
-  const len = Math.hypot(x2 - x1, z2 - z1)
-  const angle = Math.atan2(z2 - z1, x2 - x1)
-
-  const group = new THREE.Group()
-  if (name) group.name = name
-  group.position.set((x1 + x2) / 2, 0, (z1 + z2) / 2)
-  group.rotation.y = -angle
-
-  const bottomBar = makeRoundedMesh(len, 0.09, 0.08, mats.charcoal, 0.01, false, true)
-  bottomBar.position.y = 0.045
-  group.add(bottomBar)
-
-  const topBar = makeRoundedMesh(len, 0.09, 0.08, mats.charcoal, 0.01, false, false)
-  topBar.position.y = height - 0.045
-  group.add(topBar)
-
-  // One vertical mullion per glass panel so long runs read as real glazing,
-  // not as a bare floating frame.
-  const postCount = Math.max(2, Math.min(panels, 12))
-  for (let i = 0; i <= postCount; i += 1) {
-    const px = -len / 2 + (i / postCount) * len
-    const post = makeRoundedMesh(0.06, height, 0.08, mats.charcoal, 0.01, false, false)
-    post.position.set(px, height / 2, 0)
-    group.add(post)
-  }
-
-  const pane = makeRoundedMesh(Math.max(0.08, len - 0.04), height - 0.16, 0.028, mats.glass, 0.005, false, false)
-  pane.position.y = height / 2
-  group.add(pane)
-
-  if (len > 0.6 && height > 1.8) {
-    const frostBand = makeRoundedMesh(len - 0.06, 0.34, 0.032, mats.glassFrosted, 0.004, false, false)
-    frostBand.position.y = 1.25
-    group.add(frostBand)
-  }
 
   return group
 }
@@ -780,6 +731,11 @@ export function buildWallProps(mats: PaletteMaterials): THREE.Group {
   wbFrame.position.set(-5.2, 1.92, -11.1)
   group.add(wbFrame)
 
+  // Light back panel, seen through the window
+  const wbBack = makeRoundedMesh(4.3, 1.75, 0.02, mats.ceramicWhite, 0.005, false, false)
+  wbBack.position.set(-5.2, 1.92, -11.14)
+  group.add(wbBack)
+
   const wbPlane = new THREE.Mesh(
     new THREE.PlaneGeometry(4.22, 1.66),
     new THREE.MeshStandardMaterial({ map: whiteboardTexture(), roughness: 0.24 }),
@@ -803,7 +759,7 @@ export function buildWallProps(mats: PaletteMaterials): THREE.Group {
 
   const artPlane = new THREE.Mesh(
     new THREE.PlaneGeometry(1.26, 0.82),
-    new THREE.MeshStandardMaterial({ map: framedArtTexture(), roughness: 0.38 }),
+    new THREE.MeshStandardMaterial({ map: wallArtTexture(0), roughness: 0.38 }),
   )
   artPlane.rotation.y = -Math.PI / 2
   artPlane.position.set(-9.145, 2.2, -10.0)
@@ -1001,37 +957,6 @@ export function buildWoodSlatWallWithTv(mats: PaletteMaterials): THREE.Group {
 }
 
 /**
- * Modern Loft Elevator Bank landmark along the north corridor wall.
- */
-export function buildElevatorBank(mats: PaletteMaterials): THREE.Group {
-  const group = new THREE.Group()
-  group.name = 'loft_elevator'
-
-  const housing = makeRoundedMesh(2.6, 2.9, 0.36, mats.charcoal, 0.02, true, true)
-  housing.position.set(0, 1.45, 0)
-  group.add(housing)
-
-  for (const dx of [-0.52, 0.52]) {
-    const door = makeRoundedMesh(0.96, 2.35, 0.06, mats.metal, 0.01, false, true)
-    door.position.set(dx, 1.18, 0.18)
-    group.add(door)
-  }
-
-  const indicator = new THREE.Mesh(
-    new THREE.BoxGeometry(0.48, 0.14, 0.04),
-    new THREE.MeshBasicMaterial({ color: '#ff6a3d' }),
-  )
-  indicator.position.set(0, 2.58, 0.19)
-  group.add(indicator)
-
-  const callPanel = makeRoundedMesh(0.14, 0.24, 0.04, mats.charcoal, 0.01, false, false)
-  callPanel.position.set(1.16, 1.18, 0.19)
-  group.add(callPanel)
-
-  return group
-}
-
-/**
  * Server Room technical extras: overhead cable tray, wall AC unit, badge reader, and fire extinguisher.
  */
 export function buildServerRoomExtras(mats: PaletteMaterials): THREE.Group {
@@ -1061,83 +986,6 @@ export function buildServerRoomExtras(mats: PaletteMaterials): THREE.Group {
   const readerLed = new THREE.Mesh(new THREE.BoxGeometry(0.04, 0.04, 0.02), mats.ledGreen)
   readerLed.position.set(12.4, 1.38, -4.84)
   group.add(reader, readerLed)
-
-  return group
-}
-
-
-/**
- * Steel-grid Loft Window Wall (like classic industrial loft studio perimeter on North & West).
- */
-export function buildLoftWindowWall(
-  from: [number, number],
-  to: [number, number],
-  height: number,
-  mats: PaletteMaterials,
-  windowGlassMat: THREE.Material,
-  bays: number,
-): THREE.Group {
-  const group = new THREE.Group()
-  const dx = to[0] - from[0]
-  const dz = to[1] - from[1]
-  const length = Math.hypot(dx, dz)
-  const cx = (from[0] + to[0]) / 2
-  const cz = (from[1] + to[1]) / 2
-  const angle = Math.atan2(dz, dx)
-
-  group.position.set(cx, 0, cz)
-  group.rotation.y = -angle
-
-  // Concrete perimeter columns + top beam + low concrete sill
-  const bayW = length / bays
-  for (let i = 0; i <= bays; i += 1) {
-    const px = -length / 2 + i * bayW
-    const col = makeRoundedMesh(0.36, height, 0.36, mats.steelGrey, 0.02, true, true)
-    col.position.set(px, height / 2, 0)
-    group.add(col)
-  }
-
-  const topBeam = makeRoundedMesh(length, 0.32, 0.36, mats.steelGrey, 0.02, true, true)
-  topBeam.position.set(0, height - 0.16, 0)
-  group.add(topBeam)
-
-  const sill = makeRoundedMesh(length, 0.32, 0.28, mats.steelGrey, 0.02, true, true)
-  sill.position.set(0, 0.16, 0)
-  group.add(sill)
-
-  // Glass panes + black steel mullions
-  const paneH = height - 0.64
-  const glass = new THREE.Mesh(new THREE.PlaneGeometry(length - 0.4, paneH), windowGlassMat)
-  glass.position.set(0, 0.32 + paneH / 2, 0)
-  group.add(glass)
-
-  // Horizontal steel mullions (2 tiers)
-  for (const my of [1.35, 2.45]) {
-    const bar = new THREE.Mesh(new THREE.BoxGeometry(length - 0.3, 0.05, 0.09), mats.charcoal)
-    bar.position.set(0, my, 0)
-    group.add(bar)
-  }
-
-  // Vertical steel mullions (2 per bay, instanced)
-  const vCount = bays * 2
-  const vInst = new THREE.InstancedMesh(
-    new THREE.BoxGeometry(0.05, paneH, 0.09),
-    mats.charcoal,
-    vCount,
-  )
-  const dummy = new THREE.Object3D()
-  let idx = 0
-  for (let b = 0; b < bays; b += 1) {
-    const bayStart = -length / 2 + b * bayW
-    for (const frac of [0.33, 0.67]) {
-      dummy.position.set(bayStart + bayW * frac, 0.32 + paneH / 2, 0)
-      dummy.updateMatrix()
-      vInst.setMatrixAt(idx, dummy.matrix)
-      idx += 1
-    }
-  }
-  vInst.instanceMatrix.needsUpdate = true
-  group.add(vInst)
 
   return group
 }

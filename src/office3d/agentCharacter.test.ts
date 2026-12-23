@@ -44,6 +44,24 @@ describe('AgentCharacter', () => {
     }
   })
 
+  it('meregangkan kedua tangan ke atas setelah selesai, lalu bersandar', () => {
+    const id = AGENTS[1]!.id
+    const nav = new AgentNavigationSystem(AGENTS.map((a) => a.id))
+    const character = new AgentCharacter(id, 0, 0, 0, 1, AGENTS[1]!.teamId)
+    nav.setAgentStatus(id, 'working')
+    nav.step(0.016, true)
+    character.syncFromNav(nav.getAgent(id)!, 0, false)
+    nav.setAgentStatus(id, 'done')
+    const handAboveHead = () => boneY(character, 'foreArmL').y > boneY(character, 'head').y && boneY(character, 'foreArmR').y > boneY(character, 'head').y
+    const raised: number[] = []
+    for (let t = 1 / 60; t < 7; t += 1 / 60) {
+      character.syncFromNav(nav.getAgent(id)!, t, false)
+      if (handAboveHead()) raised.push(t)
+    }
+    expect(raised.length / 60).toBeGreaterThan(2)
+    expect(raised.at(-1)!).toBeLessThan(6)
+  })
+
   it('memegang benda sesuai kegiatan santai dan menaruhnya lagi saat bekerja', () => {
     const id = AGENTS[1]!.id
     const nav = new AgentNavigationSystem(AGENTS.map((a) => a.id))

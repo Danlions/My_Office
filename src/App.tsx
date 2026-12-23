@@ -29,6 +29,7 @@ import { SimulationBar } from './ui/SimulationBar'
 import { SkillLibraryPanel } from './ui/SkillLibraryPanel'
 import { StatusLegend } from './ui/StatusLegend'
 import { useOfficeSnapshot } from './ui/useOfficeSnapshot'
+import { DONE_REST_MS, useRestAfterDone } from './ui/useRestAfterDone'
 
 interface AppProps {
   source: OfficeSource
@@ -36,7 +37,7 @@ interface AppProps {
 }
 
 const THEME_STORAGE_KEY = 'my_office_theme_v1'
-/** How long an agent shows as working after a Command Panel prompt before returning to its scenario status. */
+/** How long an agent shows as working after a Command Panel prompt before it is done. */
 const PANEL_TASK_DISPLAY_MS = 8000
 export const HIDE_LIGHTS_STORAGE_KEY = 'my_office_hide_lights_v1'
 export const HIDE_NAMES_STORAGE_KEY = 'my_office_hide_names_v1'
@@ -127,6 +128,18 @@ function OfficeAppContent({ source, controls }: AppProps) {
     )
   }, [])
 
+  /** The task of the Command Panel is done: the agent stretches, then goes back to its scenario status. */
+  const finishAgentTask = useCallback(
+    (agentId: string) => {
+      setAgentOverrides((prev) => ({ ...prev, [agentId]: { status: 'done', activeNodeIds: [] } }))
+      setSessions((prev) =>
+        prev.map((s) => (s.agentId === agentId && s.status === 'running' ? { ...s, status: 'done' } : s)),
+      )
+      overrideTimersRef.current.set(agentId, setTimeout(() => releaseAgent(agentId), DONE_REST_MS))
+    },
+    [releaseAgent],
+  )
+
   useEffect(() => {
     const timers = overrideTimersRef.current
     return () => {
@@ -159,7 +172,7 @@ function OfficeAppContent({ source, controls }: AppProps) {
       clearTimeout(overrideTimersRef.current.get(agentId))
       overrideTimersRef.current.set(
         agentId,
-        setTimeout(() => releaseAgent(agentId), PANEL_TASK_DISPLAY_MS),
+        setTimeout(() => finishAgentTask(agentId), PANEL_TASK_DISPLAY_MS),
       )
 
       // Immediately update 3D agent status & speech bubble above head
@@ -220,7 +233,7 @@ function OfficeAppContent({ source, controls }: AppProps) {
       setSessions((prev) => [newSession, ...prev].slice(0, 12))
       if (failed) releaseAgent(agentId)
     },
-    [bridgeConnected, commandMode, locale, releaseAgent],
+    [bridgeConnected, commandMode, finishAgentTask, locale, releaseAgent],
   )
 
   const handleAddCustomFolder = useCallback((name: string) => {
@@ -332,10 +345,13 @@ function OfficeAppContent({ source, controls }: AppProps) {
     return { ...snapshot.agents, ...agentOverrides }
   }, [snapshot.agents, agentOverrides])
 
+  const shownAgentStates = useRestAfterDone(mergedAgentStates)
+  const finishedTasks = Object.values(snapshot.agents).filter((state) => state.status === 'done').length
+
   const selectedAgent = selectedAgentId
     ? AGENTS.find((a) => a.id === selectedAgentId) ?? null
     : null
-  const selectedState = selectedAgent ? mergedAgentStates[selectedAgent.id] : undefined
+  const selectedState = selectedAgent ? shownAgentStates[selectedAgent.id] : undefined
 
   const selectedActivity = selectedAgent ? activities[selectedAgent.id] : null
 
@@ -350,7 +366,7 @@ function OfficeAppContent({ source, controls }: AppProps) {
     <main className={`app ${wallpaperMode ? 'app--wallpaper' : ''}`}>
       <OfficeCanvas
         agents={AGENTS}
-        states={mergedAgentStates}
+        states={shownAgentStates}
         selectedAgentId={selectedAgentId}
         onSelectAgent={handleSelectAgent}
         mcpStatuses={mcpStatuses}
@@ -488,7 +504,8 @@ function OfficeAppContent({ source, controls }: AppProps) {
           {openPanel === 'command' && (
             <CommandPanel
               agents={AGENTS}
-              states={mergedAgentStates}
+              states={shownAgentStates}
+              finishedTasks={finishedTasks}
               mcpStatuses={mcpStatuses}
               folders={folders}
               sessions={sessions}

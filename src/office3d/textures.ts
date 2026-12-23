@@ -430,18 +430,149 @@ export function wallClockTexture(): THREE.CanvasTexture {
   })
 }
 
-export function framedArtTexture(): THREE.CanvasTexture {
-  return getOrCreateTexture('framed-art', 128, 96, (ctx) => {
-    ctx.fillStyle = '#f4efe6'
-    ctx.fillRect(0, 0, 128, 96)
-    ctx.fillStyle = '#2b3b4c'
+const ART_PALETTES = [
+  ['#f1ebdf', '#2e5b4b', '#d08a4e', '#e7c987', '#1f2f3d'],
+  ['#eef0ec', '#30527a', '#c9694a', '#a9c3d1', '#22303c'],
+  ['#f4eee4', '#7a3b46', '#d9a441', '#d9b8a2', '#2b2a33'],
+  ['#e9efe9', '#4c8f5f', '#e2b04a', '#a8c9ae', '#24433a'],
+] as const
+
+/** Abstract prints for the walls. `design` picks the motif and the palette. */
+export function wallArtTexture(design: number): THREE.CanvasTexture {
+  return getOrCreateTexture(`wall-art-${design}`, 384, 288, (ctx) => {
+    const [paper, main, warm, soft, ink] = ART_PALETTES[design % ART_PALETTES.length]!
+    ctx.fillStyle = paper
+    ctx.fillRect(0, 0, 384, 288)
+    switch (design % 3) {
+      case 0: {
+        // Sun over layered hills
+        ctx.fillStyle = warm
+        ctx.beginPath()
+        ctx.arc(262, 96, 44, 0, Math.PI * 2)
+        ctx.fill()
+        ;[soft, main, ink].forEach((color, i) => {
+          ctx.fillStyle = color
+          ctx.beginPath()
+          ctx.moveTo(0, 288)
+          for (let x = 0; x <= 384; x += 8) ctx.lineTo(x, 150 + i * 42 + Math.sin(x / (52 - i * 7) + design + i * 2) * (24 - i * 4))
+          ctx.lineTo(384, 288)
+          ctx.fill()
+        })
+        break
+      }
+      case 1: {
+        // Overlapping arches
+        ;[[96, main], [190, warm], [286, soft]].forEach(([x, color], i) => {
+          const cx = x as number
+          for (let ring = 0; ring < 4; ring += 1) {
+            ctx.fillStyle = ring % 2 ? paper : (color as string)
+            const r = 70 - ring * 17
+            const top = 130 - (i % 2) * 34
+            ctx.beginPath()
+            ctx.arc(cx, top, r, Math.PI, 0)
+            ctx.lineTo(cx + r, 262)
+            ctx.lineTo(cx - r, 262)
+            ctx.fill()
+          }
+        })
+        ctx.fillStyle = ink
+        ctx.fillRect(18, 260, 348, 5)
+        break
+      }
+      default: {
+        // Stem with paired leaves in front of a disc
+        ctx.fillStyle = soft
+        ctx.beginPath()
+        ctx.arc(192, 140, 104, 0, Math.PI * 2)
+        ctx.fill()
+        ctx.strokeStyle = ink
+        ctx.lineWidth = 4
+        ctx.beginPath()
+        ctx.moveTo(192, 276)
+        ctx.quadraticCurveTo(176, 150, 200, 34)
+        ctx.stroke()
+        for (let i = 0; i < 12; i += 1) {
+          const side = i % 2 ? 1 : -1
+          ctx.fillStyle = i % 5 === 2 ? warm : main
+          ctx.beginPath()
+          ctx.ellipse(190 + side * 38, 246 - i * 17, 38, 11, side * -0.5, 0, Math.PI * 2)
+          ctx.fill()
+        }
+      }
+    }
+  })
+}
+
+/** Letters cut from a dark sign plate, lit from within. */
+export function wallSignTexture(text: string): THREE.CanvasTexture {
+  return getOrCreateTexture(`wall-sign-${text}`, 1024, 160, (ctx) => {
+    drawSign(ctx.canvas, text, '#14211c', '#f6e3b4')
+  })
+}
+
+/** Floor plan list in the lift lobby. */
+export function roomDirectoryTexture(): THREE.CanvasTexture {
+  return getOrCreateTexture('room-directory', 384, 498, (ctx) => {
+    ctx.fillStyle = '#12241d'
+    ctx.fillRect(0, 0, 384, 498)
+    ctx.fillStyle = '#e7c987'
+    ctx.fillRect(32, 84, 320, 3)
+    ctx.font = '700 34px system-ui, sans-serif'
+    ctx.fillText('Denah Ruangan', 32, 62)
+    const rooms = ['Orchestrator', 'Ruang Meeting', 'Perpustakaan Skill', 'Ruang Server', 'Ruang Tunggu', 'Kafe & Dapur', 'Meja Agen', 'Area Santai']
+    ctx.font = '400 26px system-ui, sans-serif'
+    rooms.forEach((room, i) => {
+      const y = 134 + i * 47
+      ctx.fillStyle = ART_PALETTES[i % 4]![2]
+      ctx.beginPath()
+      ctx.arc(44, y - 9, 9, 0, Math.PI * 2)
+      ctx.fill()
+      ctx.fillStyle = '#f2f5f2'
+      ctx.fillText(room, 70, y)
+    })
+  })
+}
+
+/** Arrow and floor mark above the lift doors. */
+export function liftIndicatorTexture(): THREE.CanvasTexture {
+  return getOrCreateTexture('lift-indicator', 256, 82, (ctx) => {
+    ctx.fillStyle = '#0b0f12'
+    ctx.fillRect(0, 0, 256, 82)
+    ctx.fillStyle = '#ffb35c'
     ctx.beginPath()
-    ctx.arc(46, 52, 26, 0, Math.PI * 2)
+    ctx.moveTo(72, 18)
+    ctx.lineTo(98, 60)
+    ctx.lineTo(46, 60)
     ctx.fill()
-    ctx.fillStyle = '#b48a5a'
-    ctx.fillRect(64, 24, 40, 48)
-    ctx.fillStyle = '#1e293b'
-    ctx.fillRect(22, 74, 84, 5)
+    ctx.font = '700 58px system-ui, sans-serif'
+    ctx.fillText('1', 150, 62)
+  })
+}
+
+/** Network map: nodes joined by lines, for the walls around the server room. */
+export function networkMapTexture(): THREE.CanvasTexture {
+  return getOrCreateTexture('network-map', 512, 320, (ctx) => {
+    ctx.fillStyle = '#0c1822'
+    ctx.fillRect(0, 0, 512, 320)
+    const random = createRandom(77)
+    const nodes = Array.from({ length: 22 }, (_, i) => ({ x: 40 + (i % 6) * 86 + random() * 34, y: 44 + Math.floor(i / 6) * 74 + random() * 30 }))
+    ctx.strokeStyle = 'rgba(103, 232, 249, 0.45)'
+    ctx.lineWidth = 2
+    nodes.forEach((a, i) => {
+      for (const b of nodes.slice(i + 1)) {
+        if (Math.hypot(a.x - b.x, a.y - b.y) > 104) continue
+        ctx.beginPath()
+        ctx.moveTo(a.x, a.y)
+        ctx.lineTo(b.x, b.y)
+        ctx.stroke()
+      }
+    })
+    nodes.forEach(({ x, y }, i) => {
+      ctx.fillStyle = i % 5 === 0 ? '#34d399' : '#67e8f9'
+      ctx.beginPath()
+      ctx.arc(x, y, i % 5 === 0 ? 10 : 6, 0, Math.PI * 2)
+      ctx.fill()
+    })
   })
 }
 

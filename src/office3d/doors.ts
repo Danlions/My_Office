@@ -1,5 +1,5 @@
 import * as THREE from 'three'
-import { DOORS, type DoorSpec, type Point2D } from '../data/officeLayout'
+import { DOORS, WALL_HEIGHT, WALL_TOP, type DoorSpec, type Point2D } from '../data/officeLayout'
 import type { SupportedLocale } from '../domain/statusPresentation'
 import { Kit } from './kit'
 import type { PaletteMaterials } from './props'
@@ -106,24 +106,24 @@ function jambDepth({ style }: DoorSpec): number {
 
 function buildCasing(mats: PaletteMaterials, wallMat: THREE.Material, capMat: THREE.Material, spec: DoorSpec, width: number): THREE.Group {
   const kit = new Kit()
-  const { wallHeight, style } = spec
+  const { style } = spec
   const glazed = style === 'glass'
   const trim = style === 'walnut' ? mats.walnut : style === 'oak' ? mats.oakDark : mats.charcoal
   const depth = glazed ? 0.1 : 0.24
   const jamb = jambDepth(spec) + 0.01
-  const above = wallHeight - DOOR_HEIGHT - 0.1
+  const above = (glazed ? WALL_TOP : WALL_HEIGHT) - DOOR_HEIGHT - 0.1
 
   // Jambs and head, with a wider architrave and a thin brass line on both faces of the wall
   for (const side of [-1, 1]) kit.box(trim, [jamb, DOOR_HEIGHT + 0.05, depth], [side * (width / 2 + 0.01 - jamb / 2), (DOOR_HEIGHT + 0.05) / 2, 0], { cast: true })
   kit.box(trim, [width, 0.08, depth], [0, DOOR_HEIGHT + 0.055, 0], { cast: true })
   if (glazed) {
     kit.box(mats.glass, [width - 0.04, above - 0.08, 0.02], [0, DOOR_HEIGHT + 0.1 + above / 2, 0])
-    kit.box(mats.charcoal, [width, 0.09, 0.08], [0, wallHeight - 0.045, 0])
+    kit.box(mats.charcoal, [width, 0.1, 0.09], [0, WALL_TOP - 0.05, 0])
     kit.box(mats.brassAccent, [width, 0.014, 0.106], [0, DOOR_HEIGHT + 0.012, 0])
   } else {
     kit.box(wallMat, [width + 0.02, above, style === 'steel' ? 0.2 : 0.15], [0, DOOR_HEIGHT + 0.1 + above / 2, 0], { cast: true })
     // The coping of the wall carries on above the door
-    kit.box(capMat, [width, 0.058, style === 'steel' ? 0.238 : 0.188], [0, wallHeight + 0.025, 0], { r: 0.01 })
+    kit.box(capMat, [width, 0.058, style === 'steel' ? 0.238 : 0.188], [0, WALL_HEIGHT + 0.025, 0], { r: 0.01 })
     for (const face of [-1, 1]) {
       const z = face * (depth / 2 - 0.005)
       for (const side of [-1, 1]) {

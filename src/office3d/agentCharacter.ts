@@ -508,6 +508,8 @@ export class AgentCharacter {
   private lastElapsed: number | null = null
   private stride = 0
   private speed = 0
+  /** When the agent, back in its chair, finished its task */
+  private doneAt = 0
   /** 0 = standing or sitting, 1 = full stride */
   private walkWeight = 0
 
@@ -602,6 +604,7 @@ export class AgentCharacter {
     position.set(position.x + stepX, 0, position.z + stepZ)
     rotation.y += turn * (jump ? 1 : 1 - Math.exp(-delta * 14))
     this.updateStatusRing(nav.status)
+    if (nav.status !== 'done' || !nav.seated || !nav.arrived) this.doneAt = elapsed
 
     if (delta > 0 && !jump) {
       const covered = Math.hypot(stepX, stepZ)
@@ -685,7 +688,16 @@ export class AgentCharacter {
           // Standby: upright and attentive, forearms on the desk
           return { ...pose, lean: 0.05 + breathe * 0.006, headPitch: 0.03 + nod, headYaw: glance * 0.32, shoulderL: desk.shoulder - 0.05, shoulderR: desk.shoulder - 0.05, elbowL: desk.elbow, elbowR: desk.elbow, armsIn: 0.26 }
         case 'done':
-          // Finished: leaning back with the arms on the armrests
+          // Finished: a long stretch with both arms overhead, then leaning back on the armrests
+          {
+            const since = still ? Infinity : time - this.doneAt
+            const up = THREE.MathUtils.smoothstep(since, 0.3, 1.3) * (1 - THREE.MathUtils.smoothstep(since, 4.4, 5.4))
+            if (up > 0) {
+              const side = Math.sin((since - 1.3) * 1.9)
+              const mix = (rest: number, stretched: number) => rest + (stretched - rest) * up
+              return { ...pose, lean: mix(-0.06, -0.2), headPitch: mix(0.06, -0.26), headYaw: side * 0.2 * up, twist: side * 0.12 * up, shoulderL: mix(-0.12, -2.95), shoulderR: mix(-0.12, -2.95), elbowL: mix(-1.2, -0.16), elbowR: mix(-1.2, -0.16), armsIn: mix(-0.1, 0.12), thighR: -1.42, shinL: mix(1.46, 1.05), shinR: mix(1.1, 0.95) }
+            }
+          }
           return { ...pose, lean: -0.15 + breathe * 0.008, headPitch: 0.06 + nod, headYaw: glance * 0.4, thighR: -1.42, shinR: 1.1, shoulderL: -0.12, shoulderR: -0.12, elbowL: -1.2, elbowR: -1.2, armsIn: -0.1 }
         case 'error':
           // Hand to the chin, studying the problem on the screen

@@ -16,6 +16,8 @@ type PanelTab = 'monitor' | 'chat' | 'folder'
 interface CommandPanelProps {
   agents: Agent[]
   states: Record<string, AgentState>
+  /** Tasks finished in the scenario, including those of agents that are idle again */
+  finishedTasks: number
   mcpStatuses: Record<string, McpHealthStatus>
   folders: ProjectFolder[]
   sessions: AgentTaskSession[]
@@ -33,6 +35,7 @@ interface CommandPanelProps {
 export function CommandPanel({
   agents,
   states,
+  finishedTasks,
   mcpStatuses,
   folders,
   sessions,
@@ -59,7 +62,6 @@ export function CommandPanel({
   const metrics = useMemo(() => {
     let activeAgents = 0
     let runningTasks = 0
-    let doneTasks = 0
     let criticalCount = 0
     let waitingCount = 0
 
@@ -67,26 +69,25 @@ export function CommandPanel({
       const st = states[a.id]?.status ?? 'off'
       if (st !== 'off') activeAgents += 1
       if (st === 'working' || st === 'ready') runningTasks += 1
-      if (st === 'done') doneTasks += 1
       if (st === 'error') criticalCount += 1
       if (st === 'waiting_approval') waitingCount += 1
     }
 
     const mcpErrors = Object.values(mcpStatuses).filter((s) => s === 'error').length
-    const totalTracked = Math.max(1, runningTasks + doneTasks + waitingCount)
-    const progress = Math.round((doneTasks / totalTracked) * 100)
+    const totalTracked = Math.max(1, runningTasks + finishedTasks + waitingCount)
+    const progress = Math.round((finishedTasks / totalTracked) * 100)
 
     return {
       activeAgents,
       runningTasks: runningTasks + sessions.filter((s) => s.status === 'running').length,
-      doneTasks: doneTasks + sessions.filter((s) => s.status === 'done').length,
+      doneTasks: finishedTasks + sessions.filter((s) => s.status === 'done').length,
       progress,
       criticalCount,
       heavyCount: mcpErrors,
       mediumCount: waitingCount,
       lightCount: 0,
     }
-  }, [agents, states, mcpStatuses, sessions])
+  }, [agents, states, finishedTasks, mcpStatuses, sessions])
 
   const selectedFolder =
     folders.find((f) => f.id === targetFolderId) ?? folders[0] ?? {

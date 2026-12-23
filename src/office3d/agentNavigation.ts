@@ -439,8 +439,10 @@ export class AgentNavigationSystem {
     const state = this.agents.get(agentId)
     if (!state || state.status === status) return
 
+    // Somebody who just finished and stretched soon gets up; others take a moment first
+    const finished = state.status === 'done' && status === 'off'
     state.status = status
-    this.idleLife?.interrupt(agentId)
+    this.idleLife?.interrupt(agentId, finished ? 1 + (state.slotIndex % 4) : undefined)
     state.activity = null
     state.speed = WALK_SPEED
     this.setTarget(state, this.deskTarget(agentId))

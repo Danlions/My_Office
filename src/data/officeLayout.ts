@@ -17,7 +17,6 @@ export interface WallSegmentSpec {
   id: string
   from: [number, number]
   to: [number, number]
-  height: number
   thickness?: number
   kind: 'wall' | 'glass'
   panels?: number
@@ -212,6 +211,13 @@ export const WAITING_ARMCHAIRS: readonly Point2D[] = [
 ]
 export const WAITING_TABLE: Point2D = { x: 5.1, z: 1.6 }
 
+/** Lift lobby: a bench on the left and a console with the room directory on the right */
+export const LIFT_LOBBY = { minX: 5.2, maxX: 10, minZ: -8.4, maxZ: -5 } as const
+export const LOBBY_BENCH = { x: 5.58, z: -6.35, width: 1.5, depth: 0.44 } as const
+export const LOBBY_CONSOLE = { x: 9.68, z: -6.35, width: 1.4, depth: 0.36 } as const
+/** Centre lines of the two lifts */
+export const LIFT_X: readonly number[] = [6.5, 8.7]
+
 /** Library: 13 shelf sections, one for the skills of every agent */
 export const LIBRARY_ROOM = { minX: -1.92, maxX: 5.1, minZ: -11.25, maxZ: -5.08 } as const
 export const LIBRARY_SHELF = { width: 1.1, depth: 0.36, height: 2.5 } as const
@@ -316,6 +322,10 @@ export const OFFICE_PLANTS: readonly PlantSpec[] = [
   { x: 15.85, z: -1.65, kind: 'monstera' },
 ]
 
+/** Every wall, glass front, and door frame is this high, inside and outside; the coping closes at WALL_TOP. */
+export const WALL_HEIGHT = 3.4
+export const WALL_TOP = WALL_HEIGHT + 0.055
+
 export type DoorStyle = 'walnut' | 'oak' | 'glass' | 'steel'
 
 /** Double swing door in a wall gap. `from`..`to` runs along x for z-walls and along z for x-walls. */
@@ -329,64 +339,104 @@ export interface DoorSpec {
   /** Outer side of the wall, with the name sign. Both leaves swing the other way, into the room. */
   side: 1 | -1
   style: DoorStyle
-  wallHeight: number
   label: { id: string; en: string }
 }
 
 export const DOORS: readonly DoorSpec[] = [
-  { id: 'door_ceo', wall: 'x', line: -5, from: -13.4, to: -11.8, side: 1, style: 'walnut', wallHeight: 3.4, label: { id: 'Orchestrator', en: 'Orchestrator' } },
-  { id: 'door_meeting', wall: 'x', line: -5, from: -6.8, to: -5.2, side: 1, style: 'walnut', wallHeight: 3.4, label: { id: 'Ruang Meeting', en: 'Meeting Room' } },
-  { id: 'door_library', wall: 'x', line: -5, from: 0.6, to: 2.2, side: 1, style: 'oak', wallHeight: 3.4, label: { id: 'Perpustakaan Skill', en: 'Skill Library' } },
-  { id: 'door_server', wall: 'x', line: -5, from: 10.4, to: 12, side: 1, style: 'steel', wallHeight: 3.4, label: { id: 'Ruang Server', en: 'Server Room' } },
-  { id: 'door_waiting', wall: 'x', line: WAITING_ROOM.minZ, from: 5.6, to: 7.2, side: -1, style: 'glass', wallHeight: 3.2, label: { id: 'Ruang Tunggu', en: 'Waiting Room' } },
-  { id: 'door_cafe', wall: 'z', line: CAFE_ROOM.minX, from: CAFE_ROOM.doorFrom, to: CAFE_ROOM.doorTo, side: -1, style: 'glass', wallHeight: 3.2, label: { id: 'Kafe & Dapur', en: 'Cafe & Kitchen' } },
+  { id: 'door_ceo', wall: 'x', line: -5, from: -13.4, to: -11.8, side: 1, style: 'walnut', label: { id: 'Orchestrator', en: 'Orchestrator' } },
+  { id: 'door_meeting', wall: 'x', line: -5, from: -6.8, to: -5.2, side: 1, style: 'walnut', label: { id: 'Ruang Meeting', en: 'Meeting Room' } },
+  { id: 'door_library', wall: 'x', line: -5, from: 0.6, to: 2.2, side: 1, style: 'oak', label: { id: 'Perpustakaan Skill', en: 'Skill Library' } },
+  { id: 'door_server', wall: 'x', line: -5, from: 10.4, to: 12, side: 1, style: 'steel', label: { id: 'Ruang Server', en: 'Server Room' } },
+  { id: 'door_waiting', wall: 'x', line: WAITING_ROOM.minZ, from: 5.6, to: 7.2, side: -1, style: 'glass', label: { id: 'Ruang Tunggu', en: 'Waiting Room' } },
+  { id: 'door_cafe', wall: 'z', line: CAFE_ROOM.minX, from: CAFE_ROOM.doorFrom, to: CAFE_ROOM.doorTo, side: -1, style: 'glass', label: { id: 'Kafe & Dapur', en: 'Cafe & Kitchen' } },
 ]
 
 /** Architectural walls & glass partitions (single source of truth for 3D scene & collision boxes) */
 export const ARCHITECTURAL_SEGMENTS: readonly WallSegmentSpec[] = [
-  // Perimeter: North (steel-grid loft windows)
-  { id: 'outer_north', from: [-16.5, -11.5], to: [16.5, -11.5], height: 4.2, thickness: 0.5, kind: 'wall', panels: 6 },
-  // Perimeter: West (steel-grid loft windows)
-  { id: 'outer_west', from: [-16.5, -11.5], to: [-16.5, 11.5], height: 4.2, thickness: 0.5, kind: 'wall', panels: 4 },
+  // Perimeter: steel-framed windows on the north and west; solid behind the lift shaft and the server room
+  { id: 'outer_north', from: [-16.5, -11.5], to: [5.2, -11.5], thickness: 0.3, kind: 'glass' },
+  { id: 'outer_north_lift', from: [5.2, -11.5], to: [10, -11.5], thickness: 0.2, kind: 'wall' },
+  { id: 'outer_north_server', from: [10, -11.5], to: [16.5, -11.5], thickness: 0.2, kind: 'wall' },
+  { id: 'outer_west', from: [-16.5, -11.5], to: [-16.5, 11.5], thickness: 0.3, kind: 'glass' },
   // Perimeter: South and East are full glass walls, shared with the cafe; the server room closes the corner
-  { id: 'outer_south', from: [-16.5, 11.5], to: [16.5, 11.5], height: 3.4, thickness: 0.1, kind: 'glass', panels: 20 },
-  { id: 'outer_east', from: [16.5, -5], to: [16.5, 11.5], height: 3.4, thickness: 0.1, kind: 'glass', panels: 10 },
+  { id: 'outer_south', from: [-16.5, 11.5], to: [16.5, 11.5], thickness: 0.1, kind: 'glass', panels: 20 },
+  { id: 'outer_east', from: [16.5, -5], to: [16.5, 11.5], thickness: 0.1, kind: 'glass', panels: 10 },
 
   // CEO Room and Meeting Room: closed fronts, each with a double door
-  { id: 'ceo_front_w1', from: [-16.5, -5], to: [-13.4, -5], height: 3.4, thickness: 0.15, kind: 'wall' },
-  { id: 'ceo_front_w2', from: [-11.8, -5], to: [-9, -5], height: 3.4, thickness: 0.15, kind: 'wall' },
-  { id: 'ceo_mtg_wall', from: [-9, -11.5], to: [-9, -5], height: 3.4, thickness: 0.15, kind: 'wall' },
-  { id: 'mtg_front_w1', from: [-9, -5], to: [-6.8, -5], height: 3.4, thickness: 0.15, kind: 'wall' },
-  { id: 'mtg_front_w2', from: [-5.2, -5], to: [-2, -5], height: 3.4, thickness: 0.15, kind: 'wall' },
-  { id: 'mtg_lib_wall', from: [-2, -11.5], to: [-2, -5], height: 3.4, thickness: 0.15, kind: 'wall' },
+  { id: 'ceo_front_w1', from: [-16.5, -5], to: [-13.4, -5], thickness: 0.15, kind: 'wall' },
+  { id: 'ceo_front_w2', from: [-11.8, -5], to: [-9, -5], thickness: 0.15, kind: 'wall' },
+  { id: 'ceo_mtg_wall', from: [-9, -11.5], to: [-9, -5], thickness: 0.15, kind: 'wall' },
+  { id: 'mtg_front_w1', from: [-9, -5], to: [-6.8, -5], thickness: 0.15, kind: 'wall' },
+  { id: 'mtg_front_w2', from: [-5.2, -5], to: [-2, -5], thickness: 0.15, kind: 'wall' },
+  { id: 'mtg_lib_wall', from: [-2, -11.5], to: [-2, -5], thickness: 0.15, kind: 'wall' },
 
   // Library: solid on all sides; the east wall is one line shared with the lift shaft
-  { id: 'lib_wall_s1', from: [-2, -5], to: [0.6, -5], height: 3.4, thickness: 0.15, kind: 'wall' },
-  { id: 'lib_wall_s2', from: [2.2, -5], to: [5.2, -5], height: 3.4, thickness: 0.15, kind: 'wall' },
-  { id: 'lib_wall_e', from: [5.2, -8.4], to: [5.2, -5], height: 3.4, thickness: 0.2, kind: 'wall' },
+  { id: 'lib_wall_s1', from: [-2, -5], to: [0.6, -5], thickness: 0.15, kind: 'wall' },
+  { id: 'lib_wall_s2', from: [2.2, -5], to: [5.2, -5], thickness: 0.15, kind: 'wall' },
+  { id: 'lib_wall_e', from: [5.2, -8.4], to: [5.2, -5], thickness: 0.2, kind: 'wall' },
 
   // Elevator shaft; its side walls continue as the library and server room walls
-  { id: 'elev_e', from: [10, -11.5], to: [10, -8.4], height: 4.2, thickness: 0.2, kind: 'wall' },
-  { id: 'elev_s', from: [10, -8.4], to: [5.2, -8.4], height: 4.2, thickness: 0.2, kind: 'wall' },
-  { id: 'elev_w', from: [5.2, -8.4], to: [5.2, -11.5], height: 4.2, thickness: 0.2, kind: 'wall' },
+  { id: 'elev_e', from: [10, -11.5], to: [10, -8.4], thickness: 0.2, kind: 'wall' },
+  { id: 'elev_s', from: [10, -8.4], to: [5.2, -8.4], thickness: 0.2, kind: 'wall' },
+  { id: 'elev_w', from: [5.2, -8.4], to: [5.2, -11.5], thickness: 0.2, kind: 'wall' },
 
   // Server Room: solid walls all round; its east wall is the outer wall of the building
-  { id: 'srv_w', from: [10, -8.4], to: [10, -5], height: 3.4, thickness: 0.2, kind: 'wall' },
-  { id: 'srv_s1', from: [10, -5], to: [10.4, -5], height: 3.4, thickness: 0.2, kind: 'wall' },
-  { id: 'srv_s2', from: [12, -5], to: [16.4, -5], height: 3.4, thickness: 0.2, kind: 'wall' },
-  { id: 'srv_e', from: [16.4, -11.5], to: [16.4, -5], height: 3.4, thickness: 0.2, kind: 'wall' },
+  { id: 'srv_w', from: [10, -8.4], to: [10, -5], thickness: 0.2, kind: 'wall' },
+  { id: 'srv_s1', from: [10, -5], to: [10.4, -5], thickness: 0.2, kind: 'wall' },
+  { id: 'srv_s2', from: [12, -5], to: [16.5, -5], thickness: 0.2, kind: 'wall' },
+  { id: 'srv_e', from: [16.5, -11.5], to: [16.5, -5], thickness: 0.2, kind: 'wall' },
 
   // Cafe and kitchen: glass towards the office, the outer glass walls on the other two sides
-  { id: 'cafe_glass_n', from: [CAFE_ROOM.minX, CAFE_ROOM.minZ], to: [CAFE_ROOM.maxX, CAFE_ROOM.minZ], height: 3.2, kind: 'glass', panels: 6 },
-  { id: 'cafe_glass_w1', from: [CAFE_ROOM.minX, CAFE_ROOM.minZ], to: [CAFE_ROOM.minX, CAFE_ROOM.doorFrom], height: 3.2, kind: 'glass', panels: 5 },
-  { id: 'cafe_glass_w2', from: [CAFE_ROOM.minX, CAFE_ROOM.doorTo], to: [CAFE_ROOM.minX, CAFE_ROOM.maxZ], height: 3.2, kind: 'glass', panels: 3 },
+  { id: 'cafe_glass_n', from: [CAFE_ROOM.minX, CAFE_ROOM.minZ], to: [CAFE_ROOM.maxX, CAFE_ROOM.minZ], kind: 'glass', panels: 6 },
+  { id: 'cafe_glass_w1', from: [CAFE_ROOM.minX, CAFE_ROOM.minZ], to: [CAFE_ROOM.minX, CAFE_ROOM.doorFrom], kind: 'glass', panels: 5 },
+  { id: 'cafe_glass_w2', from: [CAFE_ROOM.minX, CAFE_ROOM.doorTo], to: [CAFE_ROOM.minX, CAFE_ROOM.maxZ], kind: 'glass', panels: 3 },
 
   // Waiting room: solid media wall towards the desks, glass front and back, east side shared with the cafe
-  { id: 'waiting_wall_w', from: [WAITING_ROOM.minX, WAITING_ROOM.minZ], to: [WAITING_ROOM.minX, WAITING_ROOM.maxZ], height: 3.2, thickness: 0.15, kind: 'wall' },
-  { id: 'waiting_glass_n1', from: [WAITING_ROOM.minX, WAITING_ROOM.minZ], to: [5.6, WAITING_ROOM.minZ], height: 3.2, kind: 'glass', panels: 3 },
-  { id: 'waiting_glass_n2', from: [7.2, WAITING_ROOM.minZ], to: [WAITING_ROOM.maxX, WAITING_ROOM.minZ], height: 3.2, kind: 'glass', panels: 1 },
-  { id: 'waiting_glass_s', from: [WAITING_ROOM.minX, WAITING_ROOM.maxZ], to: [WAITING_ROOM.maxX, WAITING_ROOM.maxZ], height: 3.2, kind: 'glass', panels: 5 },
+  { id: 'waiting_wall_w', from: [WAITING_ROOM.minX, WAITING_ROOM.minZ], to: [WAITING_ROOM.minX, WAITING_ROOM.maxZ], thickness: 0.15, kind: 'wall' },
+  { id: 'waiting_glass_n1', from: [WAITING_ROOM.minX, WAITING_ROOM.minZ], to: [5.6, WAITING_ROOM.minZ], kind: 'glass', panels: 3 },
+  { id: 'waiting_glass_n2', from: [7.2, WAITING_ROOM.minZ], to: [WAITING_ROOM.maxX, WAITING_ROOM.minZ], kind: 'glass', panels: 1 },
+  { id: 'waiting_glass_s', from: [WAITING_ROOM.minX, WAITING_ROOM.maxZ], to: [WAITING_ROOM.maxX, WAITING_ROOM.maxZ], kind: 'glass', panels: 5 },
 ]
+
+export interface PillarSpec extends Point2D {
+  /** Side of the square shaft */
+  size: number
+  outer: boolean
+}
+
+/** Pillars that only divide the long stretches of outer glass, between the ones at the junctions */
+const GLASS_WALL_PILLARS: readonly Point2D[] = [
+  { x: -16.5, z: 0.5 },
+  { x: -16.5, z: 6 },
+  { x: -10.4, z: 11.5 },
+  { x: -4.25, z: 11.5 },
+  { x: 1.9, z: 11.5 },
+  { x: 16.5, z: 5.25 },
+]
+
+const near = (a: number, b: number) => Math.abs(a - b) < 0.01
+
+/** True where walls of different directions meet at `point`: in a corner or in a branch. */
+function isJunction({ x, z }: Point2D): boolean {
+  const touching = ARCHITECTURAL_SEGMENTS.filter(({ from, to }) =>
+    near(from[1], to[1])
+      ? near(from[1], z) && x > Math.min(from[0], to[0]) - 0.01 && x < Math.max(from[0], to[0]) + 0.01
+      : near(from[0], x) && z > Math.min(from[1], to[1]) - 0.01 && z < Math.max(from[1], to[1]) + 0.01,
+  )
+  return touching.some(({ from, to }) => near(from[1], to[1])) && touching.some(({ from, to }) => near(from[0], to[0]))
+}
+
+/** One pillar on every corner and branch of the walls, derived from the walls so the two always line up. */
+export const WALL_PILLARS: readonly PillarSpec[] = [
+  ...ARCHITECTURAL_SEGMENTS.flatMap(({ from, to }) => [from, to].map(([x, z]) => ({ x, z }))).filter(isJunction),
+  ...GLASS_WALL_PILLARS,
+]
+  .filter((p, i, all) => all.findIndex((q) => near(p.x, q.x) && near(p.z, q.z)) === i)
+  .map(({ x, z }) => {
+    const { minX, maxX, minZ, maxZ } = OFFICE_BOUNDS
+    const outer = near(x, minX) || near(x, maxX) || near(z, minZ) || near(z, maxZ)
+    return { x, z, outer, size: outer ? 0.42 : 0.25 }
+  })
 
 function segmentToRect(seg: WallSegmentSpec): Rect2D {
   const half = (seg.thickness ?? 0.1) / 2
@@ -480,6 +530,8 @@ export const FURNITURE_OBSTACLES: readonly Rect2D[] = [
   ...WINDOW_BENCHES.map(({ x, z }, i) => centeredRect(`window_bench_${i + 1}`, x, z, 3.3, 0.5)),
   centeredRect('vending_machine', VENDING_MACHINE.x, VENDING_MACHINE.z, 0.95, 0.8),
   centeredRect('water_dispenser', WATER_DISPENSER.x, WATER_DISPENSER.z, 0.4, 0.4),
+  centeredRect('lobby_bench', LOBBY_BENCH.x, LOBBY_BENCH.z, LOBBY_BENCH.depth, LOBBY_BENCH.width),
+  centeredRect('lobby_console', LOBBY_CONSOLE.x, LOBBY_CONSOLE.z, LOBBY_CONSOLE.depth, LOBBY_CONSOLE.width),
   centeredRect('waiting_sofa_1', WAITING_SOFAS[0]!.x, WAITING_SOFAS[0]!.z, 0.95, 2.6),
   centeredRect('waiting_sofa_2', WAITING_SOFAS[1]!.x, WAITING_SOFAS[1]!.z, 2.6, 0.95),
   ...WAITING_ARMCHAIRS.map(({ x, z }, i) => centeredRect(`waiting_armchair_${i + 1}`, x, z, 0.8, 0.8)),
@@ -498,6 +550,7 @@ export const FURNITURE_OBSTACLES: readonly Rect2D[] = [
 /** Complete list of static solid obstacles (walls + glass partitions + furniture + racks) */
 export const OBSTACLE_BOXES: readonly Rect2D[] = [
   ...ARCHITECTURAL_SEGMENTS.map(segmentToRect),
+  ...WALL_PILLARS.map(({ x, z, size }, i) => box(`pillar_${i + 1}`, { x, z }, size)),
   ...DOOR_LEAF_OBSTACLES,
   ...FURNITURE_OBSTACLES,
 ]

@@ -77,7 +77,7 @@ export class IdleLife {
   }
 
   /** A task arrived or ended: drop the current plan. The navigation system moves the agent. */
-  interrupt(agentId: string): void {
+  interrupt(agentId: string, restSeconds = 5 + this.random() * 6): void {
     const me = this.people.get(agentId)
     if (!me) return
     const partner = me.partnerId ? this.people.get(me.partnerId) : undefined
@@ -87,7 +87,7 @@ export class IdleLife {
     }
     this.leaveSpot(agentId, me)
     me.phase = 'desk'
-    me.timer = 5 + this.random() * 6
+    me.timer = restSeconds
   }
 
   step(dt: number): void {

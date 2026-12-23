@@ -1,14 +1,16 @@
 import { describe, expect, it } from 'vitest'
 import { AGENTS } from '../data/agents'
 import { IDLE_SPOTS } from '../data/idleSpots'
-import { AGENT_RADIUS, AGENT_ROOM_ROUTES, DOORS, MIN_AGENT_SEPARATION, OBSTACLE_BOXES } from '../data/officeLayout'
+import { AGENT_RADIUS, AGENT_ROOM_ROUTES, CAFE_QUEUE, DOORS, MIN_AGENT_SEPARATION, OBSTACLE_BOXES } from '../data/officeLayout'
 import { SCENARIO } from '../data/scenario'
+import { CafeBarista } from './barista'
 import { AgentNavigationSystem, buildAgentPath, findIntersectingObstacle } from './agentNavigation'
 
 const AGENT_IDS = AGENTS.map((a) => a.id)
 
-function assertNoCollisions(nav: AgentNavigationSystem, label: string): void {
-  const floor = nav.getAllAgents().filter((a) => a.dock === 'none')
+function assertNoCollisions(nav: AgentNavigationSystem, label: string, barista?: CafeBarista): void {
+  const everyone: { id: string; x: number; z: number }[] = nav.getAllAgents().filter((a) => a.dock === 'none')
+  const floor = barista?.onFloor ? [...everyone, { id: 'barista', x: barista.position.x, z: barista.position.z }] : everyone
   floor.forEach((a, i) => {
     const hit = findIntersectingObstacle(a.x, a.z, AGENT_RADIUS - 0.012, OBSTACLE_BOXES)
     if (hit) throw new Error(`[${label}] ${a.id} menabrak ${hit.id}`)
@@ -32,7 +34,7 @@ describe('waktu luang agen', () => {
   })
 
   it('orang yang berdiri tidak menutup kursi, meja, atau tempat orang lain', () => {
-    const standing = IDLE_SPOTS.filter((s) => !s.approach)
+    const standing = [...IDLE_SPOTS.filter((s) => !s.approach), ...CAFE_QUEUE.map((p, i) => ({ id: `antrean-${i}`, ...p }))]
     const floorPoints = [
       ...IDLE_SPOTS.map((s) => ({ id: s.id, ...(s.approach ?? { x: s.x, z: s.z }) })),
       ...Object.entries(AGENT_ROOM_ROUTES).map(([id, r]) => ({ id, ...r.approach })),
@@ -57,13 +59,15 @@ describe('waktu luang agen', () => {
 
   it.each([1, 77])('6 menit tanpa tugas: agen berganti kegiatan, tidak bertabrakan, tidak macet (seed %i)', (seed) => {
     const nav = new AgentNavigationSystem(AGENT_IDS, { idleLife: true, seed })
+    const barista = new CafeBarista(nav)
     const seen = new Set<string>()
     const travel = new Map<string, number>()
     let mostAtDesk = 0
     let fewestAtDesk = AGENT_IDS.length
     for (let frame = 0; frame < 360 * 30; frame += 1) {
       nav.step(1 / 30)
-      assertNoCollisions(nav, `detik ${(frame / 30).toFixed(1)}`)
+      barista.update(frame / 30, 1 / 30, false)
+      assertNoCollisions(nav, `detik ${(frame / 30).toFixed(1)}`, barista)
       let atDesk = 0
       for (const a of nav.getAllAgents()) {
         const time = a.arrived ? 0 : (travel.get(a.id) ?? 0) + 1 / 30
@@ -83,16 +87,19 @@ describe('waktu luang agen', () => {
 
   it('tugas memanggil agen dari mana pun kembali ke tempat kerja, juga saat duduk di kafe', () => {
     const nav = new AgentNavigationSystem(AGENT_IDS, { idleLife: true })
+    const barista = new CafeBarista(nav)
     const waiting = new Map<string, number>()
     const run = (seconds: number, label: string) => {
       for (let frame = 0; frame < seconds * 60; frame += 1) {
         nav.step(1 / 60)
-        assertNoCollisions(nav, label)
+        barista.update(frame / 60, 1 / 60, false)
+        assertNoCollisions(nav, label, barista)
         for (const a of nav.getAllAgents()) {
           const free = a.status === 'off'
           const time = a.arrived || free ? 0 : (waiting.get(a.id) ?? 0) + 1 / 60
           waiting.set(a.id, time)
-          if (time > 20) throw new Error(`${a.id} belum sampai pada langkah ${label}`)
+          // Across the whole office, plus pulling out the chair and sitting down
+          if (time > 30) throw new Error(`${a.id} belum sampai pada langkah ${label}`)
         }
       }
     }
@@ -103,7 +110,7 @@ describe('waktu luang agen', () => {
       run((step.durationMs || 7000) / 1000, step.id)
     }
     for (const id of AGENT_IDS) nav.setAgentStatus(id, 'working')
-    run(20, 'semua bekerja')
+    run(30, 'semua bekerja')
     for (const a of nav.getAllAgents()) {
       const { chair } = AGENT_ROOM_ROUTES[a.id]!
       expect(Math.hypot(a.x - chair.x, a.z - chair.z), a.id).toBeLessThan(0.15)

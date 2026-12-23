@@ -26,6 +26,7 @@ import { buildPillars, buildWindowWalls } from './architecture'
 import { AgentCharacter, disposeCharacterSharedResources } from './agentCharacter'
 import { AgentNavigationSystem } from './agentNavigation'
 import { CafeBarista } from './barista'
+import { CafeTableware } from './cafeTableware'
 import { createMonitorCanvas, drawMonitor } from './monitorTexture'
 import { resolveTimeMode, type OfficeTheme, type TimeMode } from './timeMode'
 import { buildCafeBarIsland, buildCafeGlazing, buildCafeSeating, buildKitchen, createCafeMaterials } from './cafe'
@@ -161,7 +162,8 @@ export class OfficeScene {
   private readonly lastActivities = new Map<string, IdleActivity | null>()
   private readonly doors: OfficeDoors
   private readonly tennisBall = new TennisBall()
-  private readonly barista = new CafeBarista()
+  private readonly barista: CafeBarista
+  private readonly tableware = new CafeTableware()
   /** Chairs that turn along with the people using them */
   private readonly seatSets: SeatSet[] = []
   /** Walls that hide the library shelves from the pointer */
@@ -211,6 +213,7 @@ export class OfficeScene {
     this.mcpStatuses = options.mcpStatuses ? { ...options.mcpStatuses } : {}
 
     this.navigation = new AgentNavigationSystem(options.agents.map((a) => a.id), { idleLife: true })
+    this.barista = new CafeBarista(this.navigation)
 
     this.renderer = new THREE.WebGLRenderer({
       antialias: true,
@@ -307,7 +310,7 @@ export class OfficeScene {
     this.scene.add(this.hoverRing)
 
     this.doors = new OfficeDoors(this.mats, this.wallMat, this.wallCapMat, this.locale)
-    this.scene.add(this.doors.group, this.tennisBall.mesh, this.barista.character.group)
+    this.scene.add(this.doors.group, this.tennisBall.mesh, this.barista.character.group, this.tableware.group)
     this.buildCorporateOffice()
     options.agents.forEach((agent, index) => {
       this.buildAgentDeskAndCharacter(agent, index)
@@ -367,8 +370,9 @@ export class OfficeScene {
         }
       }
       const agents = this.navigation.getAllAgents()
-      this.barista.update(agents, elapsed, delta, reducedMotion)
-      for (const seats of this.seatSets) seats.update(agents, delta, reducedMotion)
+      this.barista.update(elapsed, delta, reducedMotion)
+      this.tableware.update(this.navigation.cafe)
+      for (const seats of this.seatSets) seats.update(agents)
       this.doors.update(agents, delta, reducedMotion)
       let players = 0
       for (const activity of this.lastActivities.values()) if (activity === 'tennis') players += 1

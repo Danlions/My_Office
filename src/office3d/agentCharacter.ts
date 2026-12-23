@@ -9,10 +9,16 @@ import { getRoundedBoxGeometry } from './props'
 
 export { solveArm }
 
+/** The left hand slides a chair by its back; the right one may be holding a cup. */
+const CHAIR_ARM = solveArm(0.4, 0.38)
+const CHAIR_GRIP = { shoulderL: CHAIR_ARM.shoulder - 0.12, elbowL: CHAIR_ARM.elbow, lean: 0.12, headPitch: 0.3, armsIn: 0.05 } as const
+const CUP_ARM = solveArm(0.3, 0.24)
+const CARRY_ARM = { shoulderR: CUP_ARM.shoulder, elbowR: CUP_ARM.elbow } as const
+
 /** The part of the navigation state that a body needs to know. */
 export type CharacterMotion = Pick<
   ManagedAgentNavState,
-  'x' | 'z' | 'facing' | 'walking' | 'arrived' | 'seated' | 'status' | 'activity' | 'dock' | 'target' | 'seatHipY'
+  'x' | 'z' | 'facing' | 'walking' | 'arrived' | 'seated' | 'status' | 'activity' | 'dock' | 'target' | 'seatHipY' | 'handling'
 >
 
 interface AgentAppearance {
@@ -619,12 +625,15 @@ export class AgentCharacter {
     const idle = override ?? (this.isIdle(nav)
       ? idlePose(nav.activity!, nav.seated, nav.target.hipY, nav.facing, elapsed, this.slotIndex * 0.37, reducedMotion)
       : null)
-    const target = idle?.pose ?? this.targetPose(nav, reducedMotion ? 0 : elapsed, reducedMotion)
+    const target = { ...(idle?.pose ?? this.targetPose(nav, reducedMotion ? 0 : elapsed, reducedMotion)) }
+    if (nav.handling) Object.assign(target, CHAIR_GRIP)
+    const carrying = override === null && nav.target.carry !== undefined && nav.dock !== 'docked'
+    if (carrying) Object.assign(target, CARRY_ARM)
     // Ease between poses so sitting down and standing up read as movement
     const blend = first || reducedMotion ? 1 : 1 - Math.exp(-delta * 7.5)
     for (const key of POSE_KEYS) this.pose[key] += (target[key] - this.pose[key]) * blend
-    this.applyPose(this.walkWeight > 0.002 ? this.mixWalk(override !== null) : this.pose)
-    this.props.show(idle?.prop ?? null)
+    this.applyPose(this.walkWeight > 0.002 ? this.mixWalk(override !== null || carrying) : this.pose)
+    this.props.show(carrying ? nav.target.carry! : (idle?.prop ?? null))
     this.props.follow()
   }
 

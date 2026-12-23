@@ -17,6 +17,7 @@ import {
   WAITING_SOFAS,
   WATER_DISPENSER,
   WINDOW_BENCHES,
+  chairPull,
   type ChairSpec,
   type Point2D,
 } from './officeLayout'
@@ -27,6 +28,7 @@ export type IdleActivity =
   | 'stretch'
   | 'phone'
   | 'coffee'
+  | 'order'
   | 'barista'
   | 'snack'
   | 'read'
@@ -44,6 +46,7 @@ export const IDLE_ACTIVITY_LABELS: Record<IdleActivity, { id: string; en: string
   stretch: { id: 'Peregangan', en: 'Stretching' },
   phone: { id: 'Main HP', en: 'On the phone' },
   coffee: { id: 'Ngopi', en: 'Having coffee' },
+  order: { id: 'Memesan kopi', en: 'Ordering coffee' },
   barista: { id: 'Meracik kopi', en: 'Making coffee' },
   snack: { id: 'Beli camilan', en: 'Getting a snack' },
   read: { id: 'Membaca', en: 'Reading' },
@@ -65,6 +68,8 @@ export interface IdleSpot extends Point2D {
   hipY?: number
   /** Open-floor point next to a seat that lies inside a furniture footprint. */
   approach?: Point2D
+  /** How far the chair slides back for sitting down; absent for fixed seats such as sofas */
+  pull?: number
   /** Spots sharing a pair id are only used by two agents together. */
   pair?: string
 }
@@ -74,12 +79,12 @@ function isOpenFloor({ x, z }: Point2D): boolean {
 }
 
 /**
- * Open floor next to a chair at a table: beside it when there is room, otherwise behind it. The chair
- * turns towards this point while somebody sits down, so nobody steps through its back.
+ * Open floor next to a chair at a table: beside it when there is room, otherwise diagonally behind it,
+ * clear of the chair when it slides back.
  */
 function besideChair({ x, z, facing }: ChairSpec): Point2D {
-  for (const turn of [Math.PI / 2, -Math.PI / 2, 2, -2, 2.4, -2.4, Math.PI]) {
-    for (const distance of [0.76, 0.84, 0.92, 1]) {
+  for (const turn of [Math.PI / 2, -Math.PI / 2, 2, -2, 2.3, -2.3, 2.5, -2.5]) {
+    for (const distance of [0.76, 0.84, 0.92, 1, 1.1]) {
       const point = { x: x + Math.sin(facing + turn) * distance, z: z + Math.cos(facing + turn) * distance }
       if (isOpenFloor(point)) return point
     }
@@ -91,7 +96,7 @@ const CHAIR_HIP = 0.555
 const SOFA_HIP = 0.53
 
 function chairSpot(id: string, chair: ChairSpec, activity: IdleActivity, hipY = CHAIR_HIP, pair?: string): IdleSpot {
-  return { id, activity, ...chair, hipY, approach: besideChair(chair), ...(pair ? { pair } : {}) }
+  return { id, activity, ...chair, hipY, approach: besideChair(chair), pull: chairPull(chair), ...(pair ? { pair } : {}) }
 }
 
 /** Three seats on a sofa whose front points along `rotationY`. */

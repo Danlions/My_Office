@@ -180,7 +180,15 @@ export const KITCHEN_COUNTER = { x: 12.35, z: -0.56, width: 7.9, depth: 0.66 } a
 export const CAFE_ISLAND = { x: 12.4, z: 2.3, width: 4.8, depth: 0.9 } as const
 /** Working aisle of the barista, between the kitchen run and the bar */
 export const BARISTA_AISLE = { minX: 8.5, maxX: 15.9, minZ: -0.2, maxZ: 1.84, standZ: 1.48 } as const
-export const CAFE_STOOLS: readonly Point2D[] = [-1.8, -0.9, 0, 0.9, 1.8].map((dx) => ({ x: CAFE_ISLAND.x + dx, z: CAFE_ISLAND.z + 0.74 }))
+export const CAFE_STOOLS: readonly Point2D[] = [-2.05, -1.2, -0.35, 0.5].map((dx) => ({ x: CAFE_ISLAND.x + dx, z: CAFE_ISLAND.z + 0.74 }))
+/** Where guests order: the first stands at the till, the others wait behind */
+export const CAFE_QUEUE: readonly Point2D[] = [
+  { x: 14.45, z: 3.2 },
+  { x: 14.45, z: 4.15 },
+  { x: 15.3, z: 4.6 },
+]
+/** End of the bar where the barista steps out into the room, away from the queue */
+export const CAFE_GATE = { inside: { x: 9.2, z: BARISTA_AISLE.standZ }, outside: { x: 9.5, z: 2.5 } } as const
 export const CAFE_TABLES: readonly Point2D[] = [
   { x: 11.1, z: 6.1 },
   { x: 14.2, z: 6.1 },
@@ -554,3 +562,19 @@ export const OBSTACLE_BOXES: readonly Rect2D[] = [
   ...DOOR_LEAF_OBSTACLES,
   ...FURNITURE_OBSTACLES,
 ]
+
+const CHAIR_HALF = 0.25
+
+/** How far a chair can slide back from its table: about half a metre, less where something stands behind it. */
+export function chairPull({ x, z, facing }: ChairSpec): number {
+  const hits = (distance: number) => {
+    const cx = x - Math.sin(facing) * distance
+    const cz = z - Math.cos(facing) * distance
+    return OBSTACLE_BOXES.filter((o) => cx > o.minX - CHAIR_HALF && cx < o.maxX + CHAIR_HALF && cz > o.minZ - CHAIR_HALF && cz < o.maxZ + CHAIR_HALF)
+  }
+  // The chair itself and its table do not count
+  const own = new Set(hits(0))
+  let pull = 0.5
+  while (pull > 0.3 && hits(pull).some((o) => !own.has(o))) pull -= 0.05
+  return pull
+}

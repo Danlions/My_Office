@@ -66,6 +66,12 @@ export function idlePose(
         activity === 'coffee' ? 'mug' : activity === 'water' ? 'cup' : 'can',
       )
     }
+    case 'order': {
+      // Talks to the barista, then waits with the arms folded in front
+      const talking = still ? 0 : now(t, 6, 0.4)
+      const arms = solveArm(0.18, 0.36)
+      return make({ shoulderL: arms.shoulder, elbowL: arms.elbow, shoulderR: arms.shoulder - talking * 0.5, elbowR: arms.elbow, armsIn: 0.24 - talking * 0.16, headYaw: glance * 0.4, headPitch: 0.04 + talking * 0.06 })
+    }
     case 'barista': {
       const stir = still ? 0 : Math.sin(t * 5) * 0.025
       const left = solveArm(0.36, 0.33)

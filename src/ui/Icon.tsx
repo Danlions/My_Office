@@ -21,6 +21,7 @@ export const ACTIVITY_ICONS: Record<IdleActivity, IconName> = {
   stretch: 'stretch',
   phone: 'phone',
   coffee: 'coffee',
+  order: 'coffee',
   barista: 'coffee',
   snack: 'drink',
   read: 'book',

@@ -1,4 +1,5 @@
 import * as THREE from 'three'
+import { TILL_X } from './cafeService'
 import {
   CAFE_BANQUETTE,
   CAFE_BANQUETTE_TABLES,
@@ -245,7 +246,7 @@ export function buildCafeBarIsland(mats: PaletteMaterials, cafe: CafeMaterials):
     drawEspressoMachine(kit, mats, cafe, -1.45, h, -0.1)
     drawGrinder(kit, mats, cafe, -0.92, h, -0.16)
     drawPastryCase(kit, mats, cafe, 0.55, h, -0.08)
-    drawTill(kit, mats, cafe, 1.5, h, -0.1)
+    drawTill(kit, mats, cafe, TILL_X - CAFE_ISLAND.x, h, -0.1)
 
     // Cups stacked for service, a tip jar, and a flower vase
     for (let i = 0; i < 5; i += 1) {
@@ -253,7 +254,7 @@ export function buildCafeBarIsland(mats: PaletteMaterials, cafe: CafeMaterials):
         kit.lathe('#f4f1ea', [[0.018, 0], [0.03, 0.012], [0.036, 0.05], [0.032, 0.05], [0.026, 0.014], [0, 0.012]], [-0.62 + i * 0.085, h + level * 0.034, -0.27], { seg: 12 })
       }
     }
-    kit.cyl(cafe.clearGlass, 0.05, 0.045, 0.13, [1.92, h + 0.065, 0.1], { seg: 16 })
+    kit.cyl(cafe.clearGlass, 0.05, 0.045, 0.13, [1.36, h + 0.065, 0.1], { seg: 16 })
     kit.lathe('#d7e3dd', [[0, 0], [0.035, 0], [0.05, 0.05], [0.026, 0.12], [0.032, 0.15], [0.026, 0.15], [0, 0.03]], [2.15, h, -0.16], { seg: 16 })
     for (let i = 0; i < 9; i += 1) {
       const a = i * 2.4
@@ -443,19 +444,7 @@ function drawBistroTable(kit: Kit, mats: PaletteMaterials, cafe: CafeMaterials, 
   kit.cyl(variant % 2 ? cafe.marble : cafe.marbleGreen, r, r, 0.024, [x, y - 0.012, z], { seg: 32, cast: true })
   kit.ring(mats.brassAccent, r, 0.011, [x, y - 0.013, z], { seg: 32 })
   kit.lathe(mats.brassAccent, [[0.24, 0], [0.235, 0.014], [0.05, 0.03], [0.026, 0.07], [0.026, 0.62], [0.08, 0.71], [0, 0.715]], [x, 0, z], { seg: 22, cast: true })
-  // Coffee for two, a croissant plate, and a bud vase
-  for (const side of [-1, 1]) {
-    const cx = x + side * r * 0.52
-    const cz = z + side * r * 0.22
-    kit.lathe('#f4f1ea', [[0, 0], [0.03, 0.002], [0.066, 0.011], [0.064, 0.014], [0, 0.007]], [cx, y, cz], { seg: 16 })
-    kit.lathe('#f4f1ea', [[0, 0], [0.018, 0], [0.034, 0.02], [0.037, 0.048], [0.033, 0.048], [0.03, 0.04], [0, 0.04]], [cx, y + 0.008, cz], { seg: 14 })
-    kit.cyl('#7a4a28', 0.031, 0.031, 0.002, [cx, y + 0.049, cz], { seg: 12 })
-    kit.ring('#f4f1ea', 0.017, 0.004, [cx + 0.043, y + 0.034, cz], { rot: [Math.PI / 2, 0, 0], seg: 10 })
-  }
-  if (variant % 2 === 0) {
-    kit.cyl('#f4f1ea', 0.08, 0.05, 0.012, [x + 0.05, y + 0.006, z - r * 0.55], { seg: 18 })
-    kit.ball('#c9843c', 0.04, [x + 0.05, y + 0.033, z - r * 0.55], { scale: [1.35, 0.7, 0.8], seg: 10 })
-  }
+  // Only a bud vase: cups appear when guests bring them
   kit.lathe(mats.ceramicWhite, [[0, 0], [0.026, 0], [0.034, 0.03], [0.014, 0.085], [0.018, 0.1], [0, 0.02]], [x - 0.02, y, z], { seg: 12 })
   for (let i = 0; i < 5; i += 1) {
     const a = i * 2.5

@@ -6,11 +6,13 @@ import {
   OBSTACLE_BOXES,
   OFFICE_BOUNDS,
   PREFERRED_AGENT_SEPARATION,
+  chairPull,
   type Point2D,
   type Rect2D,
 } from '../data/officeLayout'
 import type { IdleActivity } from '../data/idleSpots'
 import type { AgentStatus } from '../domain/types'
+import { CafeService } from './cafeService'
 import { IdleLife } from './idleLife'
 
 export interface CharacterPoseTarget {
@@ -22,6 +24,12 @@ export interface CharacterPoseTarget {
   hipY?: number
   /** Set when the seat lies inside a furniture footprint: walk here first, then sit down */
   approach?: Point2D
+  /** The seat is a chair that slides this far back for sitting down */
+  pull?: number
+  /** Walks the last step forwards instead of backing in */
+  forwards?: boolean
+  /** Brings a cup from the counter */
+  carry?: 'mug'
 }
 
 /** How an agent relates to a seat inside furniture: walking freely, sitting down, seated, or getting up. */
@@ -50,8 +58,16 @@ export interface ManagedAgentNavState {
   dock: DockPhase
   /** Floor point to return to when getting up */
   dockExit: Point2D | null
-  /** The seat being used while docked; the chair there turns along with its owner */
+  /** The seat being used while docked, and the way it faces */
   seat: Point2D | null
+  seatFacing: number
+  /** Full slide of the chair at that seat (0 = fixed seat) and how far it is out right now */
+  seatPull: number
+  chairPull: number
+  /** Step of sitting down on a chair, 0..4; getting up runs through the same steps backwards */
+  dockStage: number
+  /** One hand on the chair, sliding it */
+  handling: boolean
   /** Hip height on that seat */
   seatHipY?: number
   dockWait: number
@@ -70,6 +86,10 @@ export interface ManagedAgentNavState {
 const WALK_SPEED = 2.1
 const STROLL_SPEED = 1.25
 const DOCK_SPEED = 0.95
+/** Chairs glide out and in at this pace, by hand or with somebody on them */
+const CHAIR_SPEED = 0.8
+/** From the middle of a chair to somebody sliding it by hand */
+const CHAIR_REACH = 0.64
 const ACCELERATION = 7
 const BRAKING = 2.6
 const TURN_RATE = 5.2
@@ -173,9 +193,9 @@ export function getDeskTarget(agentId: string, slotIndex: number): CharacterPose
   if (!route) {
     const seat = MEETING_SEATS[slotIndex % MEETING_SEATS.length]!
     const outward = seat.row === 'south' ? 1 : -1
-    return { x: seat.x, z: seat.z, facing: seat.facing, seated: true, approach: { x: seat.x, z: seat.z + outward * 0.75 } }
+    return { x: seat.x, z: seat.z, facing: seat.facing, seated: true, pull: chairPull(seat), approach: { x: seat.x + 0.8, z: seat.z + outward * 0.75 } }
   }
-  return { ...route.chair, facing: route.seatFacing, seated: true, approach: route.approach }
+  return { ...route.chair, facing: route.seatFacing, seated: true, approach: route.approach, pull: chairPull({ ...route.chair, facing: route.seatFacing }) }
 }
 
 function wrapAngle(angle: number): number {
@@ -378,6 +398,48 @@ export function buildAgentPath(from: Point2D, to: Point2D, peers: readonly Point
   return out
 }
 
+/** Last step of sitting down on a chair: rolling up to the table */
+const LAST_STAGE = 4
+
+/** Somebody who is already in place at `target`. */
+function createState(id: string, slotIndex: number, target: CharacterPoseTarget): ManagedAgentNavState {
+  return {
+    id,
+    slotIndex,
+    status: 'off',
+    x: target.x,
+    z: target.z,
+    facing: target.facing,
+    walking: false,
+    arrived: true,
+    seated: target.seated,
+    target,
+    waypoints: [],
+    departureDelay: 0,
+    blockedTime: 0,
+    speed: WALK_SPEED,
+    activity: null,
+    vx: 0,
+    vz: 0,
+    dock: 'docked',
+    dockExit: target.approach ?? null,
+    seat: { x: target.x, z: target.z },
+    seatHipY: target.hipY,
+    seatFacing: target.facing,
+    seatPull: target.pull ?? 0,
+    chairPull: 0,
+    dockStage: LAST_STAGE,
+    handling: false,
+    dockWait: 0,
+    shortcutTimer: SHORTCUT_SECONDS,
+    progressX: target.x,
+    progressZ: target.z,
+    progressTimer: PROGRESS_CHECK_SECONDS,
+    stuckCount: 0,
+    yielding: false,
+  }
+}
+
 /**
  * Coordinates all agents' movement, staggered doorway departures, directional corridor lanes,
  * personal-space avoidance, and hard non-penetration against walls, glass, furniture, and peers.
@@ -385,46 +447,21 @@ export function buildAgentPath(from: Point2D, to: Point2D, peers: readonly Point
 export class AgentNavigationSystem {
   private readonly agents = new Map<string, ManagedAgentNavState>()
   private readonly orderedIds: string[] = []
+  /** The barista: walks among the agents, but has no tasks and no free time */
+  private readonly staff: ManagedAgentNavState[] = []
+  readonly cafe = new CafeService()
   private readonly idleLife: IdleLife | null
 
   /** With `idleLife`, agents without a task wander off for coffee, a book, or a chat. */
   constructor(agentIds: readonly string[], options: { idleLife?: boolean; seed?: number } = {}) {
     agentIds.forEach((id, slotIndex) => {
       const target = getDeskTarget(id, slotIndex)
-      this.agents.set(id, {
-        id,
-        slotIndex,
-        status: 'off',
-        x: target.x,
-        z: target.z,
-        facing: target.facing,
-        walking: false,
-        arrived: true,
-        seated: target.seated,
-        target,
-        waypoints: [],
-        departureDelay: 0,
-        blockedTime: 0,
-        speed: WALK_SPEED,
-        activity: null,
-        vx: 0,
-        vz: 0,
-        dock: 'docked',
-        dockExit: target.approach!,
-        seat: { x: target.x, z: target.z },
-        dockWait: 0,
-        shortcutTimer: SHORTCUT_SECONDS,
-        progressX: target.x,
-        progressZ: target.z,
-        progressTimer: PROGRESS_CHECK_SECONDS,
-        stuckCount: 0,
-        yielding: false,
-      })
+      this.agents.set(id, createState(id, slotIndex, target))
       this.orderedIds.push(id)
     })
     // Built up front, so the first walk does not cause a hiccup
     getGrid()
-    this.idleLife = options.idleLife ? new IdleLife(this, options.seed) : null
+    this.idleLife = options.idleLife ? new IdleLife(this, this.cafe, options.seed) : null
   }
 
   getAgent(agentId: string): ManagedAgentNavState | undefined {
@@ -433,6 +470,28 @@ export class AgentNavigationSystem {
 
   getAllAgents(): readonly ManagedAgentNavState[] {
     return this.orderedIds.map((id) => this.agents.get(id)!)
+  }
+
+  /** Adds a member of staff, who starts out of everyone's way inside furniture, such as behind the bar. */
+  addStaff(id: string, at: CharacterPoseTarget): ManagedAgentNavState {
+    const state = createState(id, this.agents.size + this.staff.length, at)
+    state.speed = STROLL_SPEED
+    this.staff.push(state)
+    return state
+  }
+
+  /** Sends a member of staff somewhere, leaving through `gate` when still behind the bar. */
+  sendStaff(state: ManagedAgentNavState, target: CharacterPoseTarget, gate?: { inside: Point2D; outside: Point2D }): void {
+    if (gate) {
+      state.seat = { ...gate.inside }
+      state.dockExit = { ...gate.outside }
+    }
+    this.setTarget(state, target)
+  }
+
+  /** Everybody who takes up room */
+  private everyone(): readonly ManagedAgentNavState[] {
+    return [...this.getAllAgents(), ...this.staff]
   }
 
   setAgentStatus(agentId: string, status: AgentStatus): void {
@@ -497,7 +556,7 @@ export class AgentNavigationSystem {
   }
 
   private planRoute(agent: ManagedAgentNavState): void {
-    const peers = this.getAllAgents()
+    const peers = this.everyone()
       .filter((other) => other.id !== agent.id && !other.target.approach)
       .map((other) => other.target)
     agent.waypoints = buildAgentPath({ x: agent.x, z: agent.z }, agent.target.approach ?? agent.target, peers)
@@ -525,6 +584,11 @@ export class AgentNavigationSystem {
         a.dockExit = a.target.approach ?? null
         a.seat = a.target.approach ? { x: a.target.x, z: a.target.z } : null
         a.seatHipY = a.target.hipY
+        a.seatFacing = a.target.facing
+        a.seatPull = a.target.pull ?? 0
+        a.chairPull = 0
+        a.dockStage = LAST_STAGE
+        a.handling = false
         a.vx = 0
         a.vz = 0
       }
@@ -544,12 +608,14 @@ export class AgentNavigationSystem {
   private stepDock(a: ManagedAgentNavState, list: readonly ManagedAgentNavState[], dt: number): boolean {
     if (a.dock === 'none') return false
     if (a.dock === 'docked') {
+      if (this.staff.includes(a)) return true
       turnTowards(a, a.target.facing, dt, 0.75)
       return true
     }
+    if (a.seatPull > 0) return this.stepChair(a, list, dt)
     const exit = a.dockExit!
     const seat = a.seat!
-    const heading = seatHeading(seat, exit)
+    const heading = seatHeading(seat, exit) + (a.dock === 'in' && a.target.forwards ? Math.PI : 0)
     if (a.dock === 'out') {
       const occupied = list.some(
         (b) => b.id !== a.id && b.dock === 'none' && Math.hypot(b.x - exit.x, b.z - exit.z) < MIN_AGENT_SEPARATION + 0.04,
@@ -591,12 +657,129 @@ export class AgentNavigationSystem {
       a.arrived = true
       a.seated = a.target.seated
     } else {
-      a.dock = 'none'
-      a.dockExit = null
-      a.seat = null
-      a.vx = 0
-      a.vz = 0
-      this.setTarget(a, a.target)
+      this.leaveDock(a)
+    }
+    return true
+  }
+
+  private leaveDock(a: ManagedAgentNavState): void {
+    a.dock = 'none'
+    a.dockExit = null
+    a.seat = null
+    a.seatPull = 0
+    a.vx = 0
+    a.vz = 0
+    this.setTarget(a, a.target)
+  }
+
+  /**
+   * Sitting down on a chair at a table, the way people do it: slide the chair back, step in between chair
+   * and table, sit down, and move up to the table together with the chair. The chair never turns.
+   * Getting up runs through the same steps backwards, so a change of plan can reverse it at any point.
+   */
+  private stepChair(a: ManagedAgentNavState, list: readonly ManagedAgentNavState[], dt: number): boolean {
+    const goingIn = a.dock === 'in'
+    const seat = a.seat!
+    const exit = a.dockExit!
+    const fx = Math.sin(a.seatFacing)
+    const fz = Math.cos(a.seatFacing)
+    const back = { x: seat.x - fx * a.seatPull, z: seat.z - fz * a.seatPull }
+    const across = (exit.x - seat.x) * fz - (exit.z - seat.z) * fx
+    const beside = Math.sign(across || 1) * Math.min(0.5, Math.abs(across))
+    const side = { x: seat.x + fz * beside, z: seat.z - fx * beside }
+    // Close enough to reach the chair's back from the exit
+    const away = Math.hypot(exit.x - seat.x, exit.z - seat.z)
+    const near = Math.min(1, CHAIR_REACH / away)
+    const grip = { x: seat.x + (exit.x - seat.x) * near, z: seat.z + (exit.z - seat.z) * near }
+    const slideChair = (to: number): boolean => {
+      const left = to - a.chairPull
+      a.chairPull = Math.abs(left) <= CHAIR_SPEED * dt ? to : a.chairPull + Math.sign(left) * CHAIR_SPEED * dt
+      return a.chairPull === to
+    }
+    const go = (goal: Point2D, speed = DOCK_SPEED): boolean => {
+      const dist = Math.hypot(goal.x - a.x, goal.z - a.z)
+      const move = Math.min(dist, speed * dt)
+      if (dist > 1e-6) {
+        a.x += ((goal.x - a.x) / dist) * move
+        a.z += ((goal.z - a.z) / dist) * move
+      }
+      return dist - move < 0.004
+    }
+    const walk = (goal: Point2D): boolean => {
+      const dist = Math.hypot(goal.x - a.x, goal.z - a.z)
+      if (dist < 0.02) return go(goal)
+      if (Math.abs(turnTowards(a, Math.atan2(goal.x - a.x, goal.z - a.z), dt)) > 0.6) return false
+      a.walking = true
+      return go(goal)
+    }
+    // Nobody pushes a chair into a passer-by or steps out onto their feet
+    const mayGo = (spot: Point2D, room: number): boolean => {
+      const occupied = list.some((b) => b.id !== a.id && b.dock === 'none' && Math.hypot(b.x - spot.x, b.z - spot.z) < room)
+      if (!occupied || a.dockWait >= MAX_DOCK_WAIT) return true
+      a.dockWait += dt
+      return false
+    }
+    const next = (): void => {
+      a.dockStage += goingIn ? 1 : -1
+      a.dockWait = 0
+    }
+
+    a.walking = false
+    a.handling = false
+    switch (a.dockStage) {
+      case 0: {
+        // Chair back in its place: step away from it
+        if (!goingIn && a.chairPull === 0) {
+          if (walk(exit)) this.leaveDock(a)
+          break
+        }
+        // Beside the chair, one hand on its back
+        if (goingIn && a.chairPull === 0 && Math.hypot(grip.x - a.x, grip.z - a.z) > 0.02) {
+          if (mayGo(back, 0.62)) walk(grip)
+          break
+        }
+        const middle = { x: seat.x - fx * 0.3, z: seat.z - fz * 0.3 }
+        if (Math.abs(turnTowards(a, Math.atan2(middle.x - a.x, middle.z - a.z), dt)) > 0.4) break
+        a.handling = true
+        if (!slideChair(goingIn ? a.seatPull : 0)) break
+        a.handling = false
+        if (goingIn) next()
+        break
+      }
+      case 1:
+        if (walk(goingIn ? side : grip)) next()
+        break
+      case 2:
+        if (!goingIn) {
+          if (mayGo(exit, MIN_AGENT_SEPARATION + 0.04) && walk(side)) next()
+        } else if ((Math.hypot(seat.x - a.x, seat.z - a.z) < 0.02 || walk(seat)) && Math.abs(turnTowards(a, a.seatFacing, dt)) < 0.12) {
+          next()
+        }
+        break
+      case 3:
+        turnTowards(a, a.seatFacing, dt)
+        a.seated = goingIn
+        if (go(goingIn ? back : seat, 0.8)) {
+          // A moment to settle into the chair or to straighten up
+          a.dockWait += dt
+          if (a.dockWait > STAND_SECONDS * 0.6) next()
+        }
+        break
+      default: {
+        turnTowards(a, a.seatFacing, dt)
+        if (!goingIn && a.chairPull === 0 && !mayGo(back, 0.7)) break
+        const done = slideChair(goingIn ? 0 : a.seatPull)
+        a.x = seat.x - fx * a.chairPull
+        a.z = seat.z - fz * a.chairPull
+        if (!done) break
+        if (goingIn) {
+          a.dock = 'docked'
+          a.arrived = true
+          a.dockWait = 0
+        } else {
+          next()
+        }
+      }
     }
     return true
   }
@@ -651,7 +834,7 @@ export class AgentNavigationSystem {
 
   private stepSubframe(dt: number): void {
     this.idleLife?.step(dt)
-    const list = this.getAllAgents()
+    const list = this.everyone()
 
     for (const a of list) {
       if (this.stepDock(a, list, dt)) continue
@@ -686,6 +869,10 @@ export class AgentNavigationSystem {
           a.dockExit = a.target.approach
           a.seat = { x: a.target.x, z: a.target.z }
           a.seatHipY = a.target.hipY
+          a.seatFacing = a.target.facing
+          a.seatPull = a.target.pull ?? 0
+          a.chairPull = 0
+          a.dockStage = 0
           a.dockWait = 0
           a.walking = false
           continue

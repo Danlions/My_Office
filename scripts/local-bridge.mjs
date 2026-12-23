@@ -6,17 +6,26 @@
  * - Binds strictly to 127.0.0.1 (never 0.0.0.0)
  * - Requests from origins or hosts outside the allowlist are refused with 403 (localhost / 127.0.0.1 / my-office.danlion.workers.dev)
  * - Strict path traversal guard confined inside PROJECTS_ROOT
+ * - Reports live agent status read-only from ~/.my_office/live (see scripts/live)
+ * - Serves the built app from dist, so the live office opens at http://127.0.0.1:4179
  * - Writes auditable task brief markdown files (never executes arbitrary shell commands)
  */
 import http from 'node:http'
 import fs from 'node:fs'
 import path from 'node:path'
+import { fileURLToPath } from 'node:url'
+import { liveSnapshot } from './live/state.mjs'
+import { readSessions } from './live/store.mjs'
 
 const HOST = '127.0.0.1'
 const PORT = Number(process.env.MY_OFFICE_BRIDGE_PORT || 4179)
 const PROJECTS_ROOT = path.resolve(process.env.MY_OFFICE_PROJECTS_ROOT || path.dirname(process.cwd()))
 
+const DIST = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../dist')
+
 const ALLOWED_ORIGINS = new Set([
+  `http://localhost:${PORT}`,
+  `http://127.0.0.1:${PORT}`,
   'http://localhost:5173',
   'http://127.0.0.1:5173',
   'http://localhost:4173',
@@ -63,7 +72,44 @@ function isSafeSubPath(root, target) {
   return Boolean(rel && !rel.startsWith('..') && !path.isAbsolute(rel))
 }
 
-const server = http.createServer((req, res) => {
+const CONTENT_TYPES = {
+  '.html': 'text/html; charset=utf-8',
+  '.js': 'text/javascript; charset=utf-8',
+  '.css': 'text/css; charset=utf-8',
+  '.svg': 'image/svg+xml',
+  '.png': 'image/png',
+  '.jpg': 'image/jpeg',
+  '.ico': 'image/x-icon',
+  '.woff2': 'font/woff2',
+  '.json': 'application/json; charset=utf-8',
+}
+
+/** Sends a file of the built app. @returns false when there is none */
+function sendAppFile(res, url) {
+  let file
+  let found = false
+  try {
+    const pathname = decodeURIComponent(url.split('?')[0])
+    file = path.resolve(DIST, `.${pathname === '/' ? '/index.html' : pathname}`)
+    found = isSafeSubPath(DIST, file) && fs.statSync(file).isFile()
+  } catch {
+    // Malformed address or no such file
+    return false
+  }
+  const type = CONTENT_TYPES[path.extname(file)]
+  if (!type || !found) return false
+  res.writeHead(200, {
+    'Content-Type': type,
+    'Cache-Control': 'no-cache',
+    'X-Content-Type-Options': 'nosniff',
+    'X-Frame-Options': 'SAMEORIGIN',
+    'Referrer-Policy': 'no-referrer',
+  })
+  fs.createReadStream(file).pipe(res)
+  return true
+}
+
+export const server = http.createServer((req, res) => {
   const origin = req.headers.origin
   // CORS headers alone only hide the response; the request itself must be refused too
   if (!ALLOWED_HOSTS.has(req.headers.host) || (origin && !ALLOWED_ORIGINS.has(origin))) {
@@ -83,6 +129,11 @@ const server = http.createServer((req, res) => {
 
   if (req.method === 'GET' && req.url === '/api/tasks') {
     sendJson(res, 200, { ok: true, tasks }, origin)
+    return
+  }
+
+  if (req.method === 'GET' && req.url === '/api/live') {
+    sendJson(res, 200, { ok: true, ...liveSnapshot(readSessions()) }, origin)
     return
   }
 
@@ -158,6 +209,8 @@ const server = http.createServer((req, res) => {
     })
     return
   }
+
+  if (req.method === 'GET' && !req.url.startsWith('/api/') && sendAppFile(res, req.url)) return
 
   sendJson(res, 404, { ok: false, error: 'Not found' }, origin)
 })

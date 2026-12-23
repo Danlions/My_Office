@@ -382,8 +382,8 @@ export function CommandPanel({
                 {bridgeConnected
                   ? bridgeRootDir ?? 'http://127.0.0.1:4179'
                   : isEn
-                    ? 'Run `npm run bridge` locally to link real project folders.'
-                    : 'Jalankan `npm run bridge` di lokal untuk menghubungkan folder project asli.'}
+                    ? 'Open it with buka_kantor.cmd in the My_Office folder to link real work.'
+                    : 'Buka lewat buka_kantor.cmd di folder My_Office untuk menghubungkan pekerjaan asli.'}
               </p>
             </div>
             <button type="button" className="command-refresh-btn" onClick={onRefreshBridge}>

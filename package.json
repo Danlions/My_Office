@@ -8,6 +8,8 @@
     "preview": "vite preview",
     "test": "vitest run",
     "bridge": "node scripts/local-bridge.mjs",
+    "office": "node scripts/office.mjs",
+    "connect": "node scripts/live/connect.mjs",
     "icons": "node scripts/build-icons.mjs"
   },
   "dependencies": {

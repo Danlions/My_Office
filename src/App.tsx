@@ -19,9 +19,11 @@ import {
   type AgentTaskSession,
   type ProjectFolder,
 } from './services/localBridgeClient'
+import type { LiveInfo, LiveSource } from './services/LiveSource'
 import { AgentPopup } from './ui/AgentPopup'
 import { CommandPanel } from './ui/CommandPanel'
 import { Icon, IconButton } from './ui/Icon'
+import { LiveBar } from './ui/LiveBar'
 import { McpPopup } from './ui/McpPopup'
 import { OfficeCanvas, type OfficeSceneApi } from './ui/OfficeCanvas'
 import { SettingsPanel } from './ui/SettingsPanel'
@@ -34,7 +36,12 @@ import { DONE_REST_MS, useRestAfterDone } from './ui/useRestAfterDone'
 interface AppProps {
   source: OfficeSource
   controls?: SimulationControls
+  /** Real work on this computer; shown in live mode */
+  live?: LiveSource
 }
+
+const NO_LIVE: LiveInfo = { connected: false, tasks: [], finishedToday: 0 }
+const noSubscription = () => () => {}
 
 const THEME_STORAGE_KEY = 'my_office_theme_v1'
 /** How long an agent shows as working after a Command Panel prompt before it is done. */
@@ -71,9 +78,12 @@ function readInitialWallpaperMode(): boolean {
   }
 }
 
-function OfficeAppContent({ source, controls }: AppProps) {
+function OfficeAppContent({ source, controls, live }: AppProps) {
   const { locale, t } = useLanguage()
-  const snapshot = useOfficeSnapshot(source)
+  const [commandMode, setCommandMode] = useState<'live' | 'simulation'>('simulation')
+  const liveInfo = useSyncExternalStore(live?.subscribe ?? noSubscription, () => live?.getInfo() ?? NO_LIVE)
+  const isLive = Boolean(live) && commandMode === 'live'
+  const snapshot = useOfficeSnapshot(isLive && live ? live : source)
   const audioSettings = useSyncExternalStore(soundEngine.subscribe, soundEngine.getSettings)
 
   const [selectedAgentId, setSelectedAgentId] = useState<string | null>(null)
@@ -86,7 +96,6 @@ function OfficeAppContent({ source, controls }: AppProps) {
   const [openPanel, setOpenPanel] = useState<'command' | 'library' | 'settings' | null>(null)
   const [libraryShelfId, setLibraryShelfId] = useState<string | null>(null)
   const [activities, setActivities] = useState<Record<string, IdleActivity | null>>({})
-  const [commandMode, setCommandMode] = useState<'live' | 'simulation'>('simulation')
   const [folders, setFolders] = useState<ProjectFolder[]>(() => [...PRESET_PROJECT_FOLDERS])
   const [sessions, setSessions] = useState<AgentTaskSession[]>([])
   const [bridgeConnected, setBridgeConnected] = useState<boolean>(false)
@@ -110,13 +119,24 @@ function OfficeAppContent({ source, controls }: AppProps) {
 
   const refreshBridge = useCallback(async () => {
     const health = await checkLocalBridgeHealth()
+    if (health.connected) live?.start()
     setBridgeConnected(health.connected)
     setBridgeRootDir(health.rootDir)
     if (health.connected && health.folders && health.folders.length > 0) {
       setFolders(health.folders)
       setCommandMode('live')
     }
-  }, [])
+  }, [live])
+
+  // Once the bridge answers, real work takes over from the simulation
+  useEffect(() => {
+    if (liveInfo.connected) {
+      setCommandMode('live')
+      void refreshBridge()
+    } else {
+      setBridgeConnected(false)
+    }
+  }, [liveInfo.connected, refreshBridge])
 
   /** Return an agent to its scenario status and close its running Command Panel sessions. */
   const releaseAgent = useCallback((agentId: string) => {
@@ -169,21 +189,24 @@ function OfficeAppContent({ source, controls }: AppProps) {
       const targetAgent = AGENTS.find((a) => a.id === agentId)
       const activeNode = targetAgent?.graph.nodes[1]?.id ?? targetAgent?.graph.nodes[0]?.id
 
-      clearTimeout(overrideTimersRef.current.get(agentId))
-      overrideTimersRef.current.set(
-        agentId,
-        setTimeout(() => finishAgentTask(agentId), PANEL_TASK_DISPLAY_MS),
-      )
+      // Live agents only move for real work, and saving a brief is not work yet
+      if (!isLive) {
+        clearTimeout(overrideTimersRef.current.get(agentId))
+        overrideTimersRef.current.set(
+          agentId,
+          setTimeout(() => finishAgentTask(agentId), PANEL_TASK_DISPLAY_MS),
+        )
 
-      // Immediately update 3D agent status & speech bubble above head
-      setAgentOverrides((prev) => ({
-        ...prev,
-        [agentId]: {
-          status: 'working',
-          activeNodeIds: activeNode ? [activeNode] : [],
-          note: `[${folder.name}] ${prompt}`,
-        },
-      }))
+        // Immediately update 3D agent status & speech bubble above head
+        setAgentOverrides((prev) => ({
+          ...prev,
+          [agentId]: {
+            status: 'working',
+            activeNodeIds: activeNode ? [activeNode] : [],
+            note: `[${folder.name}] ${prompt}`,
+          },
+        }))
+      }
 
       let dispatchedVia: 'simulation' | 'local-bridge' = 'simulation'
       let briefFile: string | undefined
@@ -204,8 +227,8 @@ function OfficeAppContent({ source, controls }: AppProps) {
           briefFile = res.briefFile
           replyText =
             locale === 'en'
-              ? `Dispatched via Local Bridge. Brief saved to ${res.briefFile}.`
-              : `Terkirim lewat Local Bridge. Brief tersimpan di ${res.briefFile}.`
+              ? `Brief saved to ${res.briefFile}. Ask your coding agent to work on it; the office follows once it starts.`
+              : `Brief tersimpan di ${res.briefFile}. Minta agent-mu mengerjakannya; kantor ikut bergerak begitu tugasnya mulai.`
         } else {
           failed = true
           replyText =
@@ -213,6 +236,12 @@ function OfficeAppContent({ source, controls }: AppProps) {
               ? `Local Bridge did not save the brief: ${res.error}.`
               : `Local Bridge gagal menyimpan brief: ${res.error}.`
         }
+      } else if (isLive) {
+        failed = true
+        replyText =
+          locale === 'en'
+            ? 'Not sent: the Local Bridge is not connected. Open the office with buka_kantor.cmd, or switch to Simulation.'
+            : 'Tidak terkirim: Local Bridge belum tersambung. Buka kantor lewat buka_kantor.cmd, atau pindah ke Simulasi.'
       }
 
       const newSession: AgentTaskSession = {
@@ -221,7 +250,7 @@ function OfficeAppContent({ source, controls }: AppProps) {
         folderId: folder.id,
         folderName: folder.name,
         prompt,
-        status: failed ? 'done' : 'running',
+        status: failed ? 'done' : isLive ? 'saved' : 'running',
         dispatchedVia,
         briefFile,
         createdAt: nowTime,
@@ -233,7 +262,7 @@ function OfficeAppContent({ source, controls }: AppProps) {
       setSessions((prev) => [newSession, ...prev].slice(0, 12))
       if (failed) releaseAgent(agentId)
     },
-    [bridgeConnected, commandMode, finishAgentTask, locale, releaseAgent],
+    [bridgeConnected, commandMode, finishAgentTask, isLive, locale, releaseAgent],
   )
 
   const handleAddCustomFolder = useCallback((name: string) => {
@@ -341,12 +370,12 @@ function OfficeAppContent({ source, controls }: AppProps) {
   }, [])
 
   const mergedAgentStates = useMemo(() => {
-    if (Object.keys(agentOverrides).length === 0) return snapshot.agents
+    if (isLive || Object.keys(agentOverrides).length === 0) return snapshot.agents
     return { ...snapshot.agents, ...agentOverrides }
-  }, [snapshot.agents, agentOverrides])
+  }, [snapshot.agents, agentOverrides, isLive])
 
   const shownAgentStates = useRestAfterDone(mergedAgentStates)
-  const finishedTasks = Object.values(snapshot.agents).filter((state) => state.status === 'done').length
+  const finishedTasks = isLive ? liveInfo.finishedToday : Object.values(snapshot.agents).filter((state) => state.status === 'done').length
 
   const selectedAgent = selectedAgentId
     ? AGENTS.find((a) => a.id === selectedAgentId) ?? null
@@ -545,7 +574,8 @@ function OfficeAppContent({ source, controls }: AppProps) {
             )}
           </div>
 
-          {simulationControls && <SimulationBar snapshot={snapshot} controls={simulationControls} />}
+          {isLive && <LiveBar info={liveInfo} />}
+          {!isLive && simulationControls && <SimulationBar snapshot={snapshot} controls={simulationControls} />}
         </>
       )}
     </main>

@@ -18,7 +18,8 @@ export interface AgentTaskSession {
   folderId: string
   folderName: string
   prompt: string
-  status: 'running' | 'waiting_approval' | 'done'
+  /** 'saved': the brief is a file on disk; nothing runs until a coding agent picks it up */
+  status: 'running' | 'waiting_approval' | 'done' | 'saved'
   dispatchedVia: 'simulation' | 'local-bridge'
   briefFile?: string
   createdAt: string

@@ -4,6 +4,7 @@ import App from './App'
 import { AGENTS } from './data/agents'
 import { SCENARIO } from './data/scenario'
 import { validateAgents, validateScenario } from './domain/validate'
+import { isLocalPage, LiveSource } from './services/LiveSource'
 import { SimulationSource } from './simulation/SimulationSource'
 import './styles.css'
 
@@ -32,9 +33,11 @@ if (validationErrors.length > 0) {
   )
 } else {
   const source = new SimulationSource(AGENTS, SCENARIO)
+  const live = new LiveSource(AGENTS)
+  if (isLocalPage()) live.start()
   root.render(
     <StrictMode>
-      <App source={source} controls={source} />
+      <App source={source} controls={source} live={live} />
     </StrictMode>,
   )
 }

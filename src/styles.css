@@ -2425,3 +2425,10 @@ button:disabled,
     transform: translateY(-50%) !important;
   }
 }
+
+/* Live bar: one line per real task */
+.live-bar__task {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}

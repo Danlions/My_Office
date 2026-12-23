@@ -7,6 +7,7 @@ import { MCP_SERVERS } from './data/mcpServers'
 import { OFFICE_ROOMS } from './data/rooms'
 import { SCENARIO } from './data/scenario'
 import { LANGUAGE_STORAGE_KEY } from './i18n/translations'
+import { LiveSource } from './services/LiveSource'
 import { SimulationSource } from './simulation/SimulationSource'
 
 vi.mock('./ui/OfficeCanvas', () => ({
@@ -312,5 +313,29 @@ describe('App', () => {
     expect(screen.getByText('[My_Office] tugas kedua')).toBeTruthy()
     fireEvent.click(screen.getByRole('button', { name: 'Reset' }))
     expect(screen.queryByText('[My_Office] tugas kedua')).toBeNull()
+  })
+
+  it('pekerjaan nyata menggantikan simulasi begitu bridge menjawab, dan bisa kembali ke simulasi', async () => {
+    const entry = { app: 'Claude Code', project: 'EnviMesh', status: 'waiting_approval', act: 'edit', target: 'App.tsx' }
+    vi.stubGlobal('fetch', vi.fn(async (url: string) =>
+      new Response(JSON.stringify(url.endsWith('/api/live')
+        ? { ok: true, agents: { '00-orchestrator': entry }, tasks: [entry], finishedToday: 3 }
+        : { ok: true, folders: [] }))))
+    const live = new LiveSource(AGENTS)
+    render(<App source={source} controls={source} live={live} />)
+    expect(screen.getByRole('button', { name: 'Mulai' })).toBeTruthy()
+
+    live.start()
+    await act(() => vi.advanceTimersByTimeAsync(50))
+    expect(screen.queryByRole('button', { name: 'Mulai' })).toBeNull()
+    expect(screen.getByRole('region', { name: 'Pekerjaan nyata' }).textContent).toContain('3 selesai hari ini')
+    fireEvent.click(screen.getByRole('button', { name: 'pilih-monitor' }))
+    expect(screen.getByTestId('status-badge').textContent).toContain('Menunggu approval')
+
+    fireEvent.click(screen.getByRole('button', { name: 'Panel' }))
+    fireEvent.click(screen.getByRole('tab', { name: 'Simulasi' }))
+    expect(screen.getByRole('button', { name: 'Mulai' })).toBeTruthy()
+    live.stop()
+    vi.unstubAllGlobals()
   })
 })

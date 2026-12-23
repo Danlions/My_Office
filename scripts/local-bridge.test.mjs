@@ -31,8 +31,10 @@ const inboxFiles = () => {
 beforeAll(async () => {
   root = fs.mkdtempSync(path.join(os.tmpdir(), 'my-office-bridge-'))
   fs.mkdirSync(path.join(root, 'demo'))
+  fs.mkdirSync(path.join(root, 'live'))
+  fs.writeFileSync(path.join(root, 'live', 'claude-a.jsonl'), `${JSON.stringify({ t: Date.now(), kind: 'start', project: 'demo' })}\n`)
   bridge = spawn(process.execPath, [path.resolve('scripts/local-bridge.mjs')], {
-    env: { ...process.env, MY_OFFICE_BRIDGE_PORT: String(PORT), MY_OFFICE_PROJECTS_ROOT: root },
+    env: { ...process.env, MY_OFFICE_BRIDGE_PORT: String(PORT), MY_OFFICE_PROJECTS_ROOT: root, MY_OFFICE_HOME: root },
   })
   await new Promise((resolve, reject) => {
     bridge.stdout.once('data', resolve)
@@ -64,6 +66,20 @@ describe('Local Bridge', () => {
     const headers = { Origin: APP_ORIGIN, 'Content-Type': 'application/json' }
     expect((await request({ method: 'POST', url: '/api/tasks', headers, body: task })).statusCode).toBe(201)
     expect(inboxFiles()).toHaveLength(1)
+  })
+})
+
+describe('Status live', () => {
+  it('hanya bisa dibaca aplikasi My_Office', async () => {
+    expect((await request({ url: '/api/live', headers: { Origin: 'https://evil.example' } })).statusCode).toBe(403)
+    const data = await (await fetch(`http://127.0.0.1:${PORT}/api/live`)).json()
+    expect(data.agents['00-orchestrator']).toMatchObject({ status: 'working', project: 'demo', app: 'Claude Code' })
+  })
+
+  it('tidak menyajikan file di luar dist', async () => {
+    for (const url of ['/../package.json', '/%2e%2e/package.json', '/..%5cpackage.json', '/%', '/%00.js']) {
+      expect((await request({ url })).statusCode, url).toBe(404)
+    }
   })
 })
 

@@ -65,6 +65,13 @@ export interface UiDictionary {
   simApprove: string
   simReset: string
   simPhases: Record<SimulationPhase, string>
+  // LiveBar
+  liveBarAria: string
+  liveConnected: (finishedToday: number) => string
+  liveDisconnected: string
+  liveNoTasks: string
+  liveHowToConnect: string
+  liveMore: (count: number) => string
   // AgentPopup & Detail Info
   popupAria: (name: string) => string
   popupClose: string
@@ -150,6 +157,12 @@ const ID_DICT: UiDictionary = {
   simResume: 'Lanjut',
   simApprove: 'Setujui',
   simReset: 'Reset',
+  liveBarAria: 'Pekerjaan nyata',
+  liveConnected: (finishedToday) => `Live · ${finishedToday} selesai hari ini`,
+  liveDisconnected: 'Live · belum tersambung',
+  liveNoTasks: 'Belum ada tugas yang berjalan',
+  liveHowToConnect: 'Buka lewat buka_kantor.cmd di folder My_Office',
+  liveMore: (count) => `+${count} tugas lain`,
   simPhases: {
     idle: 'Siap',
     running: 'Berjalan',
@@ -237,6 +250,12 @@ const EN_DICT: UiDictionary = {
   statusLegendHeading: 'Status',
   statusLegendCollapseAria: 'Collapse status legend',
   statusLegendExpandAria: 'Expand status legend',
+  liveBarAria: 'Real work',
+  liveConnected: (finishedToday) => `Live · ${finishedToday} done today`,
+  liveDisconnected: 'Live · not connected',
+  liveNoTasks: 'No task is running',
+  liveHowToConnect: 'Open it with buka_kantor.cmd in the My_Office folder',
+  liveMore: (count) => `+${count} more tasks`,
   simControlAria: 'Simulation controls',
   simReadyDefault: 'Ready to run',
   simFinishedDefault: 'Finished',
@@ -909,9 +928,34 @@ export function localizeStepTitle(title: string | null, locale: Locale): string 
   return SCENARIO_TITLE_EN[title] ?? title
 }
 
+/** Live notes carry file and project names, so only their fixed words are translated. */
+const LIVE_NOTE_EN: readonly [string, string][] = [
+  ['Berpikir', 'Thinking'],
+  ['Memimpin tugas', 'Leading the task'],
+  ['Membagi tugas', 'Delegating'],
+  ['Mengedit', 'Editing'],
+  ['Membaca', 'Reading'],
+  ['Mencari di web', 'Searching the web'],
+  ['Menjalankan perintah', 'Running a command'],
+  ['Menyimpan dan merilis', 'Committing and releasing'],
+  ['Memeriksa keamanan', 'Checking security'],
+  ['Menjalankan tes', 'Running tests'],
+  ['Merender', 'Rendering'],
+  ['Mengerjakan firmware', 'Working on firmware'],
+  ['Membangun aplikasi', 'Building the app'],
+  ['Merapikan file', 'Tidying files'],
+  ['Memakai skill', 'Using skill'],
+  ['Memakai alat MCP', 'Using an MCP tool'],
+  ['Berhenti karena error di', 'Stopped by an error in'],
+]
+
 export function localizeAgentNote(note: string | undefined, locale: Locale): string | undefined {
   if (!note || locale === 'id') return note
-  return NOTE_EN[note] ?? note
+  if (NOTE_EN[note]) return NOTE_EN[note]
+  const [, prefix = '', waiting = '', text = ''] = /^(\[[^\]]*\] )?(Menunggu jawabanmu di [^:]+: )?(.*)$/s.exec(note) ?? []
+  const phrase = LIVE_NOTE_EN.find(([id]) => text === id || text.startsWith(`${id} `))
+  if (!phrase) return note
+  return `${prefix}${waiting.replace('Menunggu jawabanmu di', 'Waiting for your answer in')}${phrase[1]}${text.slice(phrase[0].length)}`
 }
 
 export function readSavedLocale(): Locale {

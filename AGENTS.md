@@ -52,3 +52,9 @@ Prinsip: **satu agent = satu peran jelas dengan set skill non-tumpang tindih** y
   _archive/     versi lama
 ```
 Penamaan proyek, folder, dan file: `snake_case`, contoh `contoh_project`. Tanggal `YYYY-MM-DD`, versi `v1`, `v2`.
+
+## Kantor live
+- `buka_kantor.cmd` (atau `npm run office`) membuka kantor di `http://127.0.0.1:4179` dan menanyakan sekali apakah agent boleh disambungkan.
+- `npm run connect` memasang pencatat di pengaturan Claude Code, OpenCode, dan Antigravity; `npm run connect -- --remove` melepasnya.
+- Pencatat menulis ke `~/.my_office/live`: hanya nama proyek, nama file, dan jenis kegiatan, tidak pernah isi prompt, perintah, atau kode.
+- Kode ada di `scripts/live/`. Aturan pekerjaan mana diperankan agen mana ada di `scripts/live/routing.mjs`.

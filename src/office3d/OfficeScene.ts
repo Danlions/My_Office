@@ -22,6 +22,7 @@ import type { IdleActivity } from '../data/idleSpots'
 import { OFFICE_ROOMS, type RoomId } from '../data/rooms'
 import type { SupportedLocale } from '../domain/statusPresentation'
 import type { Agent, AgentState, AgentStatus, McpHealthStatus } from '../domain/types'
+import { placeLabels, type LabelItem } from './labelPlacement'
 import { buildPillars, buildWindowWalls } from './architecture'
 import { AgentCharacter, disposeCharacterSharedResources } from './agentCharacter'
 import { AgentNavigationSystem } from './agentNavigation'
@@ -680,7 +681,7 @@ export class OfficeScene {
     const height = this.renderer.domElement.clientHeight || this.container.clientHeight
     if (width === 0 || height === 0) return
 
-    const placements: { agentId: string; x: number; y: number; visible: boolean }[] = []
+    const placements: LabelItem[] = []
     for (const [agentId, handle] of this.characters.entries()) {
       handle.character.getAnchorWorldPosition(this.projectedVec)
       this.projectedVec.project(this.camera)
@@ -693,28 +694,12 @@ export class OfficeScene {
         x: ((this.projectedVec.x + 1) / 2) * width,
         y: ((1 - this.projectedVec.y) / 2) * height,
         visible,
+        nameLength: this.agentsById.get(agentId)?.name.length ?? 8,
+        status: handle.status,
       })
     }
 
-    // Map-style label collision: keep the topmost label of a cluster and hide the
-    // ones that would overlap it, instead of piling 13 name tags on top of each other.
-    // Rough half width in pixels: dot, icon, padding, and about 6.4 px per letter
-    const halfWidth = (agentId: string) => 24 + (this.agentsById.get(agentId)?.name.length ?? 8) * 3.2
-    const LABEL_H = 24
-    const placed: { x: number; y: number; half: number }[] = []
-    for (const item of placements.filter((p) => p.visible).sort((a, b) => a.y - b.y)) {
-      const half = halfWidth(item.agentId)
-      const overlaps = placed.some(
-        (other) => Math.abs(other.x - item.x) < other.half + half + 4 && Math.abs(other.y - item.y) < LABEL_H,
-      )
-      if (overlaps) {
-        item.visible = false
-      } else {
-        placed.push({ x: item.x, y: item.y, half })
-      }
-    }
-
-    for (const { agentId, x, y, visible } of placements) {
+    for (const { agentId, x, y, visible } of placeLabels(placements)) {
       const prev = this.lastProjectedLabels.get(agentId)
       if (
         prev &&

@@ -1,7 +1,7 @@
 import type { McpHealthStatus, McpServerNode } from '../domain/types'
 
 export const MCP_SERVERS: readonly McpServerNode[] = [
-  // Row 1 (North row inside Server Room: z = 8.6, facing South)
+  // Server Room: 3 rows x 4 racks, all facing south toward the camera
   {
     id: 'mcp-filesystem',
     name: 'MCP Filesystem & Assets',
@@ -20,7 +20,7 @@ export const MCP_SERVERS: readonly McpServerNode[] = [
     diagnostic: 'Koneksi stdio & cache SSD lokal sehat; throughput baca 420 MB/s tanpa galat I/O.',
     healthyDiagnostic: 'Koneksi stdio & cache SSD lokal sehat; throughput baca 420 MB/s tanpa galat I/O.',
     errorDiagnostic: 'Simulasi gangguan I/O: mount direktori aset terkunci (timeout baca/tulis); perlu restart node MCP.',
-    position: { x: 14.5, z: 8.6 },
+    position: { x: 12, z: -10.7 },
     rotationY: 0,
   },
   {
@@ -41,7 +41,7 @@ export const MCP_SERVERS: readonly McpServerNode[] = [
     diagnostic: 'Webhook repositori & runner CI/CD aktif; 0 antrean build tersendat.',
     healthyDiagnostic: 'Webhook repositori & runner CI/CD aktif; 0 antrean build tersendat.',
     errorDiagnostic: 'Simulasi gangguan gateway: runner CI/CD gagal merespons webhook repositori; restart node diperlukan.',
-    position: { x: 15.8, z: 8.6 },
+    position: { x: 13.1, z: -10.7 },
     rotationY: 0,
   },
   {
@@ -65,7 +65,7 @@ export const MCP_SERVERS: readonly McpServerNode[] = [
       'Cache VRAM GPU bersih dan worker encoder pulih; pipeline LUT & motion graphic siap memproses antrean.',
     errorDiagnostic:
       'Worker encoder mengalami kehabisan memori VRAM saat antrean render 4K; perlu restart node atau pembersihan cache GPU.',
-    position: { x: 17.1, z: 8.6 },
+    position: { x: 14.2, z: -10.7 },
     rotationY: 0,
   },
   {
@@ -86,7 +86,7 @@ export const MCP_SERVERS: readonly McpServerNode[] = [
     diagnostic: 'Indeks tren dan crawler sandbox berjalan normal dengan pembatasan domain aman.',
     healthyDiagnostic: 'Indeks tren dan crawler sandbox berjalan normal dengan pembatasan domain aman.',
     errorDiagnostic: 'Simulasi gangguan crawler: kuota indeks tren terlampaui dan antrean riset tertahan; restart node untuk memulihkan.',
-    position: { x: 18.4, z: 8.6 },
+    position: { x: 15.3, z: -10.7 },
     rotationY: 0,
   },
   {
@@ -107,7 +107,7 @@ export const MCP_SERVERS: readonly McpServerNode[] = [
     diagnostic: 'Sinkronisasi pustaka komponen dan validasi tekstur selesai dalam < 20ms.',
     healthyDiagnostic: 'Sinkronisasi pustaka komponen dan validasi tekstur selesai dalam < 20ms.',
     errorDiagnostic: 'Simulasi gangguan sinkronisasi: cache aset 3D & template Canva tidak konsisten; perlu restart node.',
-    position: { x: 19.7, z: 8.6 },
+    position: { x: 12, z: -8.9 },
     rotationY: 0,
   },
   {
@@ -131,11 +131,10 @@ export const MCP_SERVERS: readonly McpServerNode[] = [
       'Sertifikat mTLS telah dirotasi dan daemon pemindai SAST/CSP kembali aktif memantau seluruh hasil kerja.',
     errorDiagnostic:
       'Sertifikat mTLS internal daemon pemindai kedaluwarsa; rotasi sertifikat diperlukan agar pemindaian otomatis pulih.',
-    position: { x: 21.0, z: 8.6 },
+    position: { x: 13.1, z: -8.9 },
     rotationY: 0,
   },
 
-  // Row 2 (South row inside Server Room: z = 12.6, facing North)
   {
     id: 'mcp-supabase-db',
     name: 'MCP Supabase & Postgres',
@@ -154,8 +153,8 @@ export const MCP_SERVERS: readonly McpServerNode[] = [
     diagnostic: 'Connection pool sehat (4/40 aktif); replikasi dan indeks query optimal.',
     healthyDiagnostic: 'Connection pool sehat (4/40 aktif); replikasi dan indeks query optimal.',
     errorDiagnostic: 'Simulasi pool koneksi penuh; perlu restart node agar koneksi idle dibersihkan.',
-    position: { x: 14.5, z: 12.6 },
-    rotationY: Math.PI,
+    position: { x: 14.2, z: -8.9 },
+    rotationY: 0,
   },
   {
     id: 'mcp-iot-mqtt',
@@ -175,8 +174,8 @@ export const MCP_SERVERS: readonly McpServerNode[] = [
     diagnostic: 'Broker MQTT aktif menerima 120 msg/detik dari node lapangan tanpa packet loss.',
     healthyDiagnostic: 'Broker MQTT aktif menerima 120 msg/detik dari node lapangan tanpa packet loss.',
     errorDiagnostic: 'Gateway LoRa kehilangan heartbeat keepalive; restart broker diperlukan.',
-    position: { x: 15.8, z: 12.6 },
-    rotationY: Math.PI,
+    position: { x: 15.3, z: -8.9 },
+    rotationY: 0,
   },
   {
     id: 'mcp-workspace-docs',
@@ -196,8 +195,8 @@ export const MCP_SERVERS: readonly McpServerNode[] = [
     diagnostic: 'Sinkronisasi Docs/Slides/Drive berjalan lancar dengan latency 31ms.',
     healthyDiagnostic: 'Sinkronisasi Docs/Slides/Drive berjalan lancar dengan latency 31ms.',
     errorDiagnostic: 'Token sinkronisasi Drive perlu refresh ulang; restart node untuk memulihkan.',
-    position: { x: 17.1, z: 12.6 },
-    rotationY: Math.PI,
+    position: { x: 12, z: -7.1 },
+    rotationY: 0,
   },
   {
     id: 'mcp-cloudflare-edge',
@@ -217,8 +216,8 @@ export const MCP_SERVERS: readonly McpServerNode[] = [
     diagnostic: 'Edge PoP Jakarta & Singapura merespons dalam 18ms dengan status 200 OK.',
     healthyDiagnostic: 'Edge PoP Jakarta & Singapura merespons dalam 18ms dengan status 200 OK.',
     errorDiagnostic: 'Upload bundle edge gagal saat verifikasi hash; restart node diperlukan.',
-    position: { x: 18.4, z: 12.6 },
-    rotationY: Math.PI,
+    position: { x: 13.1, z: -7.1 },
+    rotationY: 0,
   },
   {
     id: 'mcp-playwright-qa',
@@ -241,8 +240,8 @@ export const MCP_SERVERS: readonly McpServerNode[] = [
       'Grid Playwright bersih dan siap menjalankan verifikasi UI/E2E otomatis.',
     errorDiagnostic:
       'Worker browser headless berhenti karena sesi orphan menumpuk; perlu restart node QA.',
-    position: { x: 19.7, z: 12.6 },
-    rotationY: Math.PI,
+    position: { x: 14.2, z: -7.1 },
+    rotationY: 0,
   },
   {
     id: 'mcp-context7-docs',
@@ -262,8 +261,8 @@ export const MCP_SERVERS: readonly McpServerNode[] = [
     diagnostic: 'Indeks dokumentasi versi terbaru tercache lokal dan siap diakses.',
     healthyDiagnostic: 'Indeks dokumentasi versi terbaru tercache lokal dan siap diakses.',
     errorDiagnostic: 'Cache indeks dokumentasi usang; restart node untuk sinkronisasi ulang.',
-    position: { x: 21.0, z: 12.6 },
-    rotationY: Math.PI,
+    position: { x: 15.3, z: -7.1 },
+    rotationY: 0,
   },
 ] as const
 

@@ -4,6 +4,7 @@ import { getLocalizedStatusDisplay } from '../domain/statusPresentation'
 import type { Agent, AgentState, McpHealthStatus } from '../domain/types'
 import { useLanguage } from '../i18n/LanguageContext'
 import { localizeAgent, localizeAgentNote } from '../i18n/translations'
+import { Icon } from './Icon'
 import {
   sanitizeFolderName,
   type AgentTaskSession,
@@ -15,6 +16,8 @@ type PanelTab = 'monitor' | 'chat' | 'folder'
 interface CommandPanelProps {
   agents: Agent[]
   states: Record<string, AgentState>
+  /** Tasks finished in the scenario, including those of agents that are idle again */
+  finishedTasks: number
   mcpStatuses: Record<string, McpHealthStatus>
   folders: ProjectFolder[]
   sessions: AgentTaskSession[]
@@ -32,6 +35,7 @@ interface CommandPanelProps {
 export function CommandPanel({
   agents,
   states,
+  finishedTasks,
   mcpStatuses,
   folders,
   sessions,
@@ -58,7 +62,6 @@ export function CommandPanel({
   const metrics = useMemo(() => {
     let activeAgents = 0
     let runningTasks = 0
-    let doneTasks = 0
     let criticalCount = 0
     let waitingCount = 0
 
@@ -66,26 +69,25 @@ export function CommandPanel({
       const st = states[a.id]?.status ?? 'off'
       if (st !== 'off') activeAgents += 1
       if (st === 'working' || st === 'ready') runningTasks += 1
-      if (st === 'done') doneTasks += 1
       if (st === 'error') criticalCount += 1
       if (st === 'waiting_approval') waitingCount += 1
     }
 
     const mcpErrors = Object.values(mcpStatuses).filter((s) => s === 'error').length
-    const totalTracked = Math.max(1, runningTasks + doneTasks + waitingCount)
-    const progress = Math.round((doneTasks / totalTracked) * 100)
+    const totalTracked = Math.max(1, runningTasks + finishedTasks + waitingCount)
+    const progress = Math.round((finishedTasks / totalTracked) * 100)
 
     return {
       activeAgents,
       runningTasks: runningTasks + sessions.filter((s) => s.status === 'running').length,
-      doneTasks: doneTasks + sessions.filter((s) => s.status === 'done').length,
+      doneTasks: finishedTasks + sessions.filter((s) => s.status === 'done').length,
       progress,
       criticalCount,
       heavyCount: mcpErrors,
       mediumCount: waitingCount,
       lightCount: 0,
     }
-  }, [agents, states, mcpStatuses, sessions])
+  }, [agents, states, finishedTasks, mcpStatuses, sessions])
 
   const selectedFolder =
     folders.find((f) => f.id === targetFolderId) ?? folders[0] ?? {
@@ -161,7 +163,7 @@ export function CommandPanel({
           }}
           aria-label={isEn ? 'Close Command Panel' : 'Tutup Panel Komando'}
         >
-          ×
+          <Icon name="close" size={16} />
         </button>
       </header>
 
@@ -176,6 +178,7 @@ export function CommandPanel({
             setTab('monitor')
           }}
         >
+          <Icon name="users" size={15} />
           {isEn ? 'Agents' : 'Agent'}
         </button>
         <button
@@ -270,7 +273,8 @@ export function CommandPanel({
                 setActiveSessionId(null)
               }}
             >
-              + {isEn ? 'New' : 'Baru'}
+              <Icon name="plus" size={13} />
+              {isEn ? 'New' : 'Baru'}
             </button>
             {sessions.slice(0, 4).map((sess) => {
               const ag = agents.find((a) => a.id === sess.agentId)
@@ -354,6 +358,7 @@ export function CommandPanel({
               aria-label={isEn ? 'Prompt for agent' : 'Prompt untuk agent'}
             />
             <button type="submit" className="command-send-btn">
+              <Icon name="send" size={15} />
               {isEn ? 'Send' : 'Kirim'}
             </button>
           </form>
@@ -377,11 +382,12 @@ export function CommandPanel({
                 {bridgeConnected
                   ? bridgeRootDir ?? 'http://127.0.0.1:4179'
                   : isEn
-                    ? 'Run `npm run bridge` locally to link real project folders.'
-                    : 'Jalankan `npm run bridge` di lokal untuk menghubungkan folder project asli.'}
+                    ? 'Open it with buka_kantor.cmd in the My_Office folder to link real work.'
+                    : 'Buka lewat buka_kantor.cmd di folder My_Office untuk menghubungkan pekerjaan asli.'}
               </p>
             </div>
             <button type="button" className="command-refresh-btn" onClick={onRefreshBridge}>
+              <Icon name="refresh" size={15} />
               {isEn ? 'Check' : 'Cek'}
             </button>
           </div>
@@ -407,7 +413,8 @@ export function CommandPanel({
               aria-label={isEn ? 'New project folder name' : 'Nama folder project baru'}
             />
             <button type="submit" className="command-new-btn">
-              + {isEn ? 'Add' : 'Tambah'}
+              <Icon name="plus" size={13} />
+              {isEn ? 'Add' : 'Tambah'}
             </button>
           </form>
         </div>

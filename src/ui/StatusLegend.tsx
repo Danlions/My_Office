@@ -2,6 +2,7 @@ import { useState } from 'react'
 import { soundEngine } from '../audio/soundEngine'
 import { STATUS_ORDER, getLocalizedStatusDisplay } from '../domain/statusPresentation'
 import { useLanguage } from '../i18n/LanguageContext'
+import { Icon, STATUS_ICONS } from './Icon'
 
 export function StatusLegend() {
   const { locale, t } = useLanguage()
@@ -24,7 +25,7 @@ export function StatusLegend() {
         }}
       >
         <span className="triangle-marker" aria-hidden="true">
-          {collapsed ? '▸' : '▾'}
+          <Icon name={collapsed ? 'caretRight' : 'caretDown'} size={12} />
         </span>
         <span className="status-legend-panel__title">{t.statusLegendHeading}</span>
         <span className="status-legend-panel__count">{STATUS_ORDER.length}</span>
@@ -41,7 +42,7 @@ export function StatusLegend() {
                   style={{ background: display.color }}
                   aria-hidden="true"
                 >
-                  {display.symbol}
+                  <Icon name={STATUS_ICONS[status]} size={14} />
                 </span>
                 <span className="status-legend__label">{display.label}</span>
               </li>

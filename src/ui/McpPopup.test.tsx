@@ -26,9 +26,9 @@ describe('McpPopup', () => {
     expect(screen.getByText(errorMcp.errorCode!)).toBeTruthy()
 
     const detailBtn = screen.getByRole('button', { name: /Detail Info/i })
-    expect(detailBtn.textContent).toContain('▾')
+    expect(detailBtn.querySelector('[data-icon="caretDown"]')).toBeTruthy()
     fireEvent.click(detailBtn)
-    expect(detailBtn.textContent).toContain('▸')
+    expect(detailBtn.querySelector('[data-icon="caretRight"]')).toBeTruthy()
     expect(screen.queryByText(errorMcp.errorCode!)).toBeNull()
 
     fireEvent.click(screen.getByRole('button', { name: 'Restart & Pulihkan MCP' }))

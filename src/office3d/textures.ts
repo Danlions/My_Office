@@ -430,18 +430,149 @@ export function wallClockTexture(): THREE.CanvasTexture {
   })
 }
 
-export function framedArtTexture(): THREE.CanvasTexture {
-  return getOrCreateTexture('framed-art', 128, 96, (ctx) => {
-    ctx.fillStyle = '#f4efe6'
-    ctx.fillRect(0, 0, 128, 96)
-    ctx.fillStyle = '#2b3b4c'
+const ART_PALETTES = [
+  ['#f1ebdf', '#2e5b4b', '#d08a4e', '#e7c987', '#1f2f3d'],
+  ['#eef0ec', '#30527a', '#c9694a', '#a9c3d1', '#22303c'],
+  ['#f4eee4', '#7a3b46', '#d9a441', '#d9b8a2', '#2b2a33'],
+  ['#e9efe9', '#4c8f5f', '#e2b04a', '#a8c9ae', '#24433a'],
+] as const
+
+/** Abstract prints for the walls. `design` picks the motif and the palette. */
+export function wallArtTexture(design: number): THREE.CanvasTexture {
+  return getOrCreateTexture(`wall-art-${design}`, 384, 288, (ctx) => {
+    const [paper, main, warm, soft, ink] = ART_PALETTES[design % ART_PALETTES.length]!
+    ctx.fillStyle = paper
+    ctx.fillRect(0, 0, 384, 288)
+    switch (design % 3) {
+      case 0: {
+        // Sun over layered hills
+        ctx.fillStyle = warm
+        ctx.beginPath()
+        ctx.arc(262, 96, 44, 0, Math.PI * 2)
+        ctx.fill()
+        ;[soft, main, ink].forEach((color, i) => {
+          ctx.fillStyle = color
+          ctx.beginPath()
+          ctx.moveTo(0, 288)
+          for (let x = 0; x <= 384; x += 8) ctx.lineTo(x, 150 + i * 42 + Math.sin(x / (52 - i * 7) + design + i * 2) * (24 - i * 4))
+          ctx.lineTo(384, 288)
+          ctx.fill()
+        })
+        break
+      }
+      case 1: {
+        // Overlapping arches
+        ;[[96, main], [190, warm], [286, soft]].forEach(([x, color], i) => {
+          const cx = x as number
+          for (let ring = 0; ring < 4; ring += 1) {
+            ctx.fillStyle = ring % 2 ? paper : (color as string)
+            const r = 70 - ring * 17
+            const top = 130 - (i % 2) * 34
+            ctx.beginPath()
+            ctx.arc(cx, top, r, Math.PI, 0)
+            ctx.lineTo(cx + r, 262)
+            ctx.lineTo(cx - r, 262)
+            ctx.fill()
+          }
+        })
+        ctx.fillStyle = ink
+        ctx.fillRect(18, 260, 348, 5)
+        break
+      }
+      default: {
+        // Stem with paired leaves in front of a disc
+        ctx.fillStyle = soft
+        ctx.beginPath()
+        ctx.arc(192, 140, 104, 0, Math.PI * 2)
+        ctx.fill()
+        ctx.strokeStyle = ink
+        ctx.lineWidth = 4
+        ctx.beginPath()
+        ctx.moveTo(192, 276)
+        ctx.quadraticCurveTo(176, 150, 200, 34)
+        ctx.stroke()
+        for (let i = 0; i < 12; i += 1) {
+          const side = i % 2 ? 1 : -1
+          ctx.fillStyle = i % 5 === 2 ? warm : main
+          ctx.beginPath()
+          ctx.ellipse(190 + side * 38, 246 - i * 17, 38, 11, side * -0.5, 0, Math.PI * 2)
+          ctx.fill()
+        }
+      }
+    }
+  })
+}
+
+/** Letters cut from a dark sign plate, lit from within. */
+export function wallSignTexture(text: string): THREE.CanvasTexture {
+  return getOrCreateTexture(`wall-sign-${text}`, 1024, 160, (ctx) => {
+    drawSign(ctx.canvas, text, '#14211c', '#f6e3b4')
+  })
+}
+
+/** Floor plan list in the lift lobby. */
+export function roomDirectoryTexture(): THREE.CanvasTexture {
+  return getOrCreateTexture('room-directory', 384, 498, (ctx) => {
+    ctx.fillStyle = '#12241d'
+    ctx.fillRect(0, 0, 384, 498)
+    ctx.fillStyle = '#e7c987'
+    ctx.fillRect(32, 84, 320, 3)
+    ctx.font = '700 34px system-ui, sans-serif'
+    ctx.fillText('Denah Ruangan', 32, 62)
+    const rooms = ['Orchestrator', 'Ruang Meeting', 'Perpustakaan Skill', 'Ruang Server', 'Ruang Tunggu', 'Kafe & Dapur', 'Meja Agen', 'Area Santai']
+    ctx.font = '400 26px system-ui, sans-serif'
+    rooms.forEach((room, i) => {
+      const y = 134 + i * 47
+      ctx.fillStyle = ART_PALETTES[i % 4]![2]
+      ctx.beginPath()
+      ctx.arc(44, y - 9, 9, 0, Math.PI * 2)
+      ctx.fill()
+      ctx.fillStyle = '#f2f5f2'
+      ctx.fillText(room, 70, y)
+    })
+  })
+}
+
+/** Arrow and floor mark above the lift doors. */
+export function liftIndicatorTexture(): THREE.CanvasTexture {
+  return getOrCreateTexture('lift-indicator', 256, 82, (ctx) => {
+    ctx.fillStyle = '#0b0f12'
+    ctx.fillRect(0, 0, 256, 82)
+    ctx.fillStyle = '#ffb35c'
     ctx.beginPath()
-    ctx.arc(46, 52, 26, 0, Math.PI * 2)
+    ctx.moveTo(72, 18)
+    ctx.lineTo(98, 60)
+    ctx.lineTo(46, 60)
     ctx.fill()
-    ctx.fillStyle = '#b48a5a'
-    ctx.fillRect(64, 24, 40, 48)
-    ctx.fillStyle = '#1e293b'
-    ctx.fillRect(22, 74, 84, 5)
+    ctx.font = '700 58px system-ui, sans-serif'
+    ctx.fillText('1', 150, 62)
+  })
+}
+
+/** Network map: nodes joined by lines, for the walls around the server room. */
+export function networkMapTexture(): THREE.CanvasTexture {
+  return getOrCreateTexture('network-map', 512, 320, (ctx) => {
+    ctx.fillStyle = '#0c1822'
+    ctx.fillRect(0, 0, 512, 320)
+    const random = createRandom(77)
+    const nodes = Array.from({ length: 22 }, (_, i) => ({ x: 40 + (i % 6) * 86 + random() * 34, y: 44 + Math.floor(i / 6) * 74 + random() * 30 }))
+    ctx.strokeStyle = 'rgba(103, 232, 249, 0.45)'
+    ctx.lineWidth = 2
+    nodes.forEach((a, i) => {
+      for (const b of nodes.slice(i + 1)) {
+        if (Math.hypot(a.x - b.x, a.y - b.y) > 104) continue
+        ctx.beginPath()
+        ctx.moveTo(a.x, a.y)
+        ctx.lineTo(b.x, b.y)
+        ctx.stroke()
+      }
+    })
+    nodes.forEach(({ x, y }, i) => {
+      ctx.fillStyle = i % 5 === 0 ? '#34d399' : '#67e8f9'
+      ctx.beginPath()
+      ctx.arc(x, y, i % 5 === 0 ? 10 : 6, 0, Math.PI * 2)
+      ctx.fill()
+    })
   })
 }
 
@@ -512,6 +643,247 @@ export function mcpTelemetryTexture(): THREE.CanvasTexture {
       ctx.fillRect(140, y, 16, 16)
       ctx.fillStyle = '#fca5a5'
       ctx.fillRect(164, y + 5, 72, 6)
+    }
+  })
+}
+
+/** Polished slab with long diagonal veins, used on counters and bistro tables. */
+export function marbleSlabTexture(tone: 'white' | 'green'): THREE.CanvasTexture {
+  const palette =
+    tone === 'white'
+      ? { base: '#f1eee8', cloud: 'rgba(176, 172, 164, 0.10)', vein: '120, 116, 110', gold: 'rgba(190, 150, 88, 0.35)' }
+      : { base: '#1f4437', cloud: 'rgba(92, 142, 118, 0.12)', vein: '176, 208, 190', gold: 'rgba(214, 182, 118, 0.3)' }
+  return getOrCreateTexture(
+    `marble-slab-${tone}`,
+    512,
+    512,
+    (ctx) => {
+      const rand = createRandom(tone === 'white' ? 97 : 131)
+      ctx.fillStyle = palette.base
+      ctx.fillRect(0, 0, 512, 512)
+      ctx.fillStyle = palette.cloud
+      for (let i = 0; i < 40; i += 1) {
+        ctx.beginPath()
+        ctx.arc(rand() * 512, rand() * 512, 30 + rand() * 80, 0, Math.PI * 2)
+        ctx.fill()
+      }
+      for (let v = 0; v < 22; v += 1) {
+        const strong = v < 6
+        ctx.strokeStyle = v % 7 === 3 ? palette.gold : `rgba(${palette.vein}, ${(strong ? 0.34 : 0.14 + rand() * 0.1).toFixed(3)})`
+        ctx.lineWidth = strong ? 2 + rand() * 2.5 : 0.7 + rand()
+        let x = rand() * 640 - 120
+        let y = -10
+        ctx.beginPath()
+        ctx.moveTo(x, y)
+        while (y < 522) {
+          x += 8 + rand() * 34 - 8
+          y += 18 + rand() * 30
+          ctx.lineTo(x, y)
+        }
+        ctx.stroke()
+      }
+    },
+    [1, 1],
+  )
+}
+
+export function herringboneFloorTexture(repeat: [number, number]): THREE.CanvasTexture {
+  return getOrCreateTexture(
+    `herringbone-${repeat[0]}x${repeat[1]}`,
+    512,
+    512,
+    (ctx) => {
+      const rand = createRandom(29)
+      const tones = ['#6b4a34', '#745139', '#62432f', '#7b573e', '#6a4832']
+      ctx.fillStyle = '#4a3324'
+      ctx.fillRect(0, 0, 512, 512)
+      // Planks of 32x128 in a pattern that repeats every 256 px in both directions
+      const plank = (x: number, y: number, w: number, h: number) => {
+        for (const ox of [-512, 0, 512]) {
+          for (const oy of [-512, 0, 512]) {
+            ctx.fillRect(x + ox + 1, y + oy + 1, w - 2, h - 2)
+          }
+        }
+      }
+      for (let diagonal = 0; diagonal < 16; diagonal += 1) {
+        for (let k = 0; k < 2; k += 1) {
+          const x = diagonal * 32 + k * 256
+          const y = diagonal * 32
+          ctx.fillStyle = tones[Math.floor(rand() * tones.length)]!
+          plank(x % 512, y % 512, 128, 32)
+          ctx.fillStyle = tones[Math.floor(rand() * tones.length)]!
+          plank((x + 128) % 512, (y - 96 + 512) % 512, 32, 128)
+        }
+      }
+    },
+    repeat,
+  )
+}
+
+export function cafeMenuTexture(): THREE.CanvasTexture {
+  return getOrCreateTexture('cafe-menu', 512, 320, (ctx) => {
+    ctx.fillStyle = '#1b211f'
+    ctx.fillRect(0, 0, 512, 320)
+    ctx.fillStyle = '#d8b46a'
+    ctx.fillRect(16, 16, 480, 2)
+    ctx.fillRect(16, 302, 480, 2)
+    ctx.textAlign = 'center'
+    ctx.font = 'bold 44px Georgia, serif'
+    ctx.fillText('KAFE KANTOR', 256, 68)
+    ctx.font = '26px Georgia, serif'
+    ctx.fillStyle = '#f3efe4'
+    ctx.textAlign = 'left'
+    const columns = [
+      ['Espresso', 'Kopi Susu', 'Cappuccino', 'Kopi Tubruk'],
+      ['Teh Melati', 'Cokelat Panas', 'Croissant', 'Kue Lapis'],
+    ]
+    columns.forEach((items, c) => items.forEach((item, i) => ctx.fillText(item, 52 + c * 230, 126 + i * 44)))
+  })
+}
+
+/** Laptop screen with a simple document window. */
+export function laptopScreenTexture(): THREE.CanvasTexture {
+  return getOrCreateTexture('laptop-screen', 256, 160, (ctx) => {
+    ctx.fillStyle = '#24425c'
+    ctx.fillRect(0, 0, 256, 160)
+    ctx.fillStyle = '#f7f8f9'
+    ctx.fillRect(22, 14, 212, 128)
+    ctx.fillStyle = '#dfe4e9'
+    ctx.fillRect(22, 14, 212, 12)
+    ctx.fillStyle = '#2e6f58'
+    ctx.fillRect(34, 36, 88, 10)
+    ctx.fillStyle = '#aab3bd'
+    for (let i = 0; i < 6; i += 1) ctx.fillRect(34, 56 + i * 12, 86 - (i % 3) * 14, 4)
+    const bars = [30, 48, 38, 62, 54]
+    bars.forEach((h, i) => {
+      ctx.fillStyle = i === 3 ? '#e08a3c' : '#4c86b0'
+      ctx.fillRect(138 + i * 17, 128 - h, 11, h)
+    })
+  })
+}
+
+/** Round-cornered plate with one line of text, for room signs. */
+export function drawSign(canvas: HTMLCanvasElement, text: string, background: string, ink: string): void {
+  const ctx = canvas.getContext('2d')
+  if (!ctx) return
+  const { width: w, height: h } = canvas
+  ctx.fillStyle = background
+  ctx.fillRect(0, 0, w, h)
+  ctx.fillStyle = ink
+  ctx.textAlign = 'center'
+  ctx.textBaseline = 'middle'
+  let size = h * 0.52
+  do {
+    ctx.font = `600 ${size}px system-ui, sans-serif`
+    size -= 2
+  } while (size > 12 && ctx.measureText(text).width > w * 0.88)
+  ctx.fillText(text, w / 2, h * 0.53)
+}
+
+/** Welcome screen on the waiting room TV. */
+export function welcomeScreenTexture(): THREE.CanvasTexture {
+  return getOrCreateTexture('welcome-screen', 768, 432, (ctx) => {
+    const sky = ctx.createLinearGradient(0, 0, 0, 432)
+    sky.addColorStop(0, '#0f3d2e')
+    sky.addColorStop(1, '#1f7a56')
+    ctx.fillStyle = sky
+    ctx.fillRect(0, 0, 768, 432)
+    ctx.fillStyle = 'rgba(255, 255, 255, 0.07)'
+    for (let i = 0; i < 9; i += 1) ctx.fillRect(470 + i * 34, 432 - (90 + ((i * 67) % 190)), 26, 300)
+    ctx.fillStyle = '#e7c987'
+    ctx.fillRect(56, 118, 74, 7)
+    ctx.fillStyle = '#ffffff'
+    ctx.font = '700 66px system-ui, sans-serif'
+    ctx.fillText('Selamat datang', 54, 208)
+    ctx.font = '400 32px system-ui, sans-serif'
+    ctx.fillStyle = '#d6efe3'
+    ctx.fillText('Agent Office', 56, 262)
+    ctx.fillText('Silakan duduk, tim segera menemui Anda', 56, 338)
+  })
+}
+
+export interface ShelfArt {
+  title: string
+  accent: string
+  /** Names printed on the spines */
+  volumes: readonly string[]
+}
+
+/** Size of one shelf cell in the atlas: a title strip above a row of readable spines. */
+export const SHELF_ATLAS = { cols: 4, rows: 4, cellW: 512, cellH: 288, titleH: 64 } as const
+
+/** One texture for all library shelves: every cell holds a section title and its skill volumes. */
+export function skillShelfAtlasTexture(shelves: readonly ShelfArt[]): THREE.CanvasTexture {
+  const { cols, rows, cellW, cellH, titleH } = SHELF_ATLAS
+  return getOrCreateTexture('skill-shelf-atlas', cols * cellW, rows * cellH, (ctx) => {
+    shelves.forEach(({ title, accent, volumes }, i) => {
+      const x = (i % cols) * cellW
+      const y = Math.floor(i / cols) * cellH
+      ctx.fillStyle = '#16211c'
+      ctx.fillRect(x, y, cellW, titleH)
+      ctx.fillStyle = accent
+      ctx.fillRect(x, y, 14, titleH)
+      ctx.fillStyle = '#ffffff'
+      ctx.textAlign = 'left'
+      ctx.textBaseline = 'middle'
+      let size = 36
+      do {
+        ctx.font = `700 ${size}px system-ui, sans-serif`
+        size -= 2
+      } while (size > 14 && ctx.measureText(title).width > cellW - 48)
+      ctx.fillText(title, x + 30, y + titleH / 2 + 1)
+
+      const spine = cellW / volumes.length
+      const h = cellH - titleH
+      volumes.forEach((name, v) => {
+        const sx = x + v * spine
+        ctx.fillStyle = accent
+        ctx.fillRect(sx, y + titleH, spine, h)
+        ctx.fillStyle = v % 2 ? 'rgba(0, 0, 0, 0.2)' : 'rgba(255, 255, 255, 0.08)'
+        ctx.fillRect(sx, y + titleH, spine, h)
+        ctx.fillStyle = 'rgba(0, 0, 0, 0.4)'
+        ctx.fillRect(sx, y + titleH, 3, h)
+        ctx.fillStyle = '#f1dca7'
+        ctx.fillRect(sx + 3, y + titleH + 12, spine - 3, 4)
+        ctx.fillRect(sx + 3, y + cellH - 16, spine - 3, 4)
+        ctx.save()
+        ctx.translate(sx + spine / 2 + 1, y + titleH + h / 2)
+        ctx.rotate(-Math.PI / 2)
+        ctx.fillStyle = '#ffffff'
+        ctx.textAlign = 'center'
+        let font = Math.min(34, spine * 0.52)
+        do {
+          ctx.font = `600 ${font}px system-ui, sans-serif`
+          font -= 1
+        } while (font > 10 && ctx.measureText(name).width > h - 48)
+        ctx.fillText(name, 0, 0)
+        ctx.restore()
+      })
+    })
+  })
+}
+
+/** Catalogue screen on the library kiosk. */
+export function catalogScreenTexture(skillCount: number, shelfCount: number): THREE.CanvasTexture {
+  return getOrCreateTexture('catalog-screen', 320, 416, (ctx) => {
+    ctx.fillStyle = '#f7f4ec'
+    ctx.fillRect(0, 0, 320, 416)
+    ctx.fillStyle = '#175940'
+    ctx.fillRect(0, 0, 320, 92)
+    ctx.fillStyle = '#ffffff'
+    ctx.font = '700 34px system-ui, sans-serif'
+    ctx.fillText('Katalog Skill', 22, 58)
+    ctx.fillStyle = '#175940'
+    ctx.font = '800 92px system-ui, sans-serif'
+    ctx.fillText(String(skillCount), 22, 196)
+    ctx.font = '500 26px system-ui, sans-serif'
+    ctx.fillStyle = '#43505a'
+    ctx.fillText(`skill di ${shelfCount} rak`, 24, 236)
+    for (let i = 0; i < 4; i += 1) {
+      ctx.fillStyle = ['#0369a1', '#c2410c', '#4f46e5', '#0f766e'][i]!
+      ctx.fillRect(24, 270 + i * 32, 18, 18)
+      ctx.fillStyle = '#b9c1bd'
+      ctx.fillRect(54, 274 + i * 32, 210 - i * 26, 10)
     }
   })
 }

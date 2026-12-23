@@ -1,4 +1,5 @@
 import type { RoomId } from '../data/rooms'
+import type { TimeMode } from '../office3d/timeMode'
 import type { Agent, McpServerNode, NodeKind, SimulationPhase } from '../domain/types'
 
 export type Locale = 'id' | 'en'
@@ -20,15 +21,9 @@ export interface UiDictionary {
   settingsQuickNavGroup: string
   hideLightsLabel: string
   hideLightsDesc: string
-  hideLightsBtnOn: string
-  hideLightsBtnOff: string
   hideNamesLabel: string
   hideNamesDesc: string
-  hideNamesBtnOn: string
-  hideNamesBtnOff: string
   roomSelectAria: string
-  themeToNight: string
-  themeToDay: string
   resetCamera: string
   wallpaperEnter: string
   wallpaperExit: string
@@ -40,6 +35,21 @@ export interface UiDictionary {
   ambientOff: string
   ambientAria: string
   labels3dAria: string
+  timeModeAria: string
+  timeModes: Record<TimeMode, string>
+  languageLabel: string
+  wallpaperDesc: string
+  commandPanelBtn: string
+  // Skill library
+  libraryBtn: string
+  libraryTitle: string
+  libraryClose: string
+  libraryIntro: (skills: number, shelves: number) => string
+  librarySearch: string
+  libraryShelfSelect: string
+  libraryAllShelves: string
+  libraryCount: (count: number) => string
+  libraryOpenAgent: (name: string) => string
   selectAgentAria: (name: string, status: string) => string
   statusLegendAria: string
   statusLegendHeading: string
@@ -55,6 +65,13 @@ export interface UiDictionary {
   simApprove: string
   simReset: string
   simPhases: Record<SimulationPhase, string>
+  // LiveBar
+  liveBarAria: string
+  liveConnected: (finishedToday: number) => string
+  liveDisconnected: string
+  liveNoTasks: string
+  liveHowToConnect: string
+  liveMore: (count: number) => string
   // AgentPopup & Detail Info
   popupAria: (name: string) => string
   popupClose: string
@@ -86,7 +103,7 @@ export interface UiDictionary {
 
 const ID_DICT: UiDictionary = {
   appTitle: 'Agent Office',
-  appHint: 'Klik monitor, karakter, atau rak MCP untuk melihat detail',
+  appHint: 'Klik agen, monitor, rak buku, atau rak MCP untuk melihat detail',
   toolbarAria: 'Kontrol ruang kantor',
   orchestratorBtn: 'Orchestrator',
   serverRoomBtn: 'Server MCP',
@@ -99,15 +116,9 @@ const ID_DICT: UiDictionary = {
   settingsQuickNavGroup: 'Pintasan Cepat',
   hideLightsLabel: 'Mode Hide Lampu',
   hideLightsDesc: 'Sembunyikan fixture lampu plafon & studio agar ruang terlihat lebih lega dan ringan.',
-  hideLightsBtnOn: 'Lampu Disembunyikan',
-  hideLightsBtnOff: 'Lampu Tampil',
   hideNamesLabel: 'Fitur Hide Name',
   hideNamesDesc: 'Sembunyikan label nama agen melayang di ruang 3D agar tampilan lebih bersih.',
-  hideNamesBtnOn: 'Nama Disembunyikan',
-  hideNamesBtnOff: 'Nama Tampil',
   roomSelectAria: 'Pilih ruangan kamera',
-  themeToNight: 'Mode Malam',
-  themeToDay: 'Mode Siang',
   resetCamera: 'Reset Kamera',
   wallpaperEnter: 'Mode Wallpaper',
   wallpaperExit: 'Keluar Wallpaper',
@@ -119,6 +130,20 @@ const ID_DICT: UiDictionary = {
   ambientOff: 'Ambien',
   ambientAria: 'Aktifkan atau matikan suara ambient kantor',
   labels3dAria: 'Label agen di ruang 3D',
+  timeModeAria: 'Mode pencahayaan waktu',
+  timeModes: { day: 'Siang', sunset: 'Sunset', evening: 'Malam', auto: 'Otomatis' },
+  languageLabel: 'Bahasa',
+  wallpaperDesc: 'Kamera berputar pelan tanpa tombol, cocok untuk latar layar.',
+  commandPanelBtn: 'Panel',
+  libraryBtn: 'Perpustakaan Skill',
+  libraryTitle: 'Perpustakaan Skill',
+  libraryClose: 'Tutup Perpustakaan',
+  libraryIntro: (skills, shelves) => `${skills} skill di ${shelves} rak, satu rak untuk tiap agen.`,
+  librarySearch: 'Cari skill',
+  libraryShelfSelect: 'Pilih rak',
+  libraryAllShelves: 'Semua rak',
+  libraryCount: (count) => (count === 0 ? 'Tidak ada skill yang cocok' : `${count} skill ditampilkan`),
+  libraryOpenAgent: (name) => `Buka detail ${name}`,
   selectAgentAria: (name, status) => `Pilih agen ${name}, status ${status}`,
   statusLegendAria: 'Legenda status',
   statusLegendHeading: 'Status',
@@ -132,6 +157,12 @@ const ID_DICT: UiDictionary = {
   simResume: 'Lanjut',
   simApprove: 'Setujui',
   simReset: 'Reset',
+  liveBarAria: 'Pekerjaan nyata',
+  liveConnected: (finishedToday) => `Live · ${finishedToday} selesai hari ini`,
+  liveDisconnected: 'Live · belum tersambung',
+  liveNoTasks: 'Belum ada tugas yang berjalan',
+  liveHowToConnect: 'Buka lewat buka_kantor.cmd di folder My_Office',
+  liveMore: (count) => `+${count} tugas lain`,
   simPhases: {
     idle: 'Siap',
     running: 'Berjalan',
@@ -173,7 +204,7 @@ const ID_DICT: UiDictionary = {
 
 const EN_DICT: UiDictionary = {
   appTitle: 'Agent Office',
-  appHint: 'Click a monitor, character, or MCP rack to inspect details',
+  appHint: 'Click an agent, monitor, bookshelf, or MCP rack to inspect details',
   toolbarAria: 'Office workspace controls',
   orchestratorBtn: 'Orchestrator',
   serverRoomBtn: 'MCP Server',
@@ -186,15 +217,9 @@ const EN_DICT: UiDictionary = {
   settingsQuickNavGroup: 'Quick Shortcuts',
   hideLightsLabel: 'Hide Lights Mode',
   hideLightsDesc: 'Hide 3D ceiling LED bars and studio light fixtures for a cleaner, lighter view.',
-  hideLightsBtnOn: 'Lights Hidden',
-  hideLightsBtnOff: 'Lights Visible',
   hideNamesLabel: 'Hide Name Feature',
   hideNamesDesc: 'Hide floating 3D agent name labels for an uncluttered viewport.',
-  hideNamesBtnOn: 'Names Hidden',
-  hideNamesBtnOff: 'Names Visible',
   roomSelectAria: 'Select camera room',
-  themeToNight: 'Night Mode',
-  themeToDay: 'Day Mode',
   resetCamera: 'Reset Camera',
   wallpaperEnter: 'Wallpaper Mode',
   wallpaperExit: 'Exit Wallpaper',
@@ -206,11 +231,31 @@ const EN_DICT: UiDictionary = {
   ambientOff: 'Ambient',
   ambientAria: 'Toggle subtle office ambient sound',
   labels3dAria: 'Agent labels in 3D space',
+  timeModeAria: 'Time lighting mode',
+  timeModes: { day: 'Day', sunset: 'Sunset', evening: 'Night', auto: 'Auto' },
+  languageLabel: 'Language',
+  wallpaperDesc: 'The camera drifts slowly with no controls, good as a screen backdrop.',
+  commandPanelBtn: 'Panel',
+  libraryBtn: 'Skill Library',
+  libraryTitle: 'Skill Library',
+  libraryClose: 'Close Library',
+  libraryIntro: (skills, shelves) => `${skills} skills on ${shelves} shelves, one shelf per agent.`,
+  librarySearch: 'Search skills',
+  libraryShelfSelect: 'Choose a shelf',
+  libraryAllShelves: 'All shelves',
+  libraryCount: (count) => (count === 0 ? 'No matching skills' : `${count} ${count === 1 ? 'skill' : 'skills'} shown`),
+  libraryOpenAgent: (name) => `Open ${name} details`,
   selectAgentAria: (name, status) => `Select agent ${name}, status ${status}`,
   statusLegendAria: 'Status legend',
   statusLegendHeading: 'Status',
   statusLegendCollapseAria: 'Collapse status legend',
   statusLegendExpandAria: 'Expand status legend',
+  liveBarAria: 'Real work',
+  liveConnected: (finishedToday) => `Live · ${finishedToday} done today`,
+  liveDisconnected: 'Live · not connected',
+  liveNoTasks: 'No task is running',
+  liveHowToConnect: 'Open it with buka_kantor.cmd in the My_Office folder',
+  liveMore: (count) => `+${count} more tasks`,
   simControlAria: 'Simulation controls',
   simReadyDefault: 'Ready to run',
   simFinishedDefault: 'Finished',
@@ -261,67 +306,75 @@ const EN_DICT: UiDictionary = {
 const ROOM_LABELS_EN: Record<RoomId, { label: string; summary: string }> = {
   overview: {
     label: 'Full Office',
-    summary: 'Overview of the 44m x 28m Tim Agent Iky 3D corporate studio with 15 rooms, 13 agents, and MCP Server Room.',
+    summary: 'Overview of the 33m x 23m Tim Agent Iky 3D loft office with 13 agents, two desk blocks (3 in front, 3 behind), a waiting room, a skill library, a glass-walled cafe and kitchen, and the MCP Server Room.',
   },
   'orchestrator-suite': {
     label: 'Orchestrator Suite',
     summary: 'Executive Command Suite for 00-orchestrator: task decomposition, coordination, and approval gate for Iky.',
   },
   'room-video': {
-    label: 'Video & Content Room (2 Agents)',
+    label: 'Video & Content Desks (2 Agents)',
     summary: 'Studio for 06-video-motion (editing, motion, kinetic, subtitle) and 07-konten-edukasi-motivasi (hooks, scripts, calendar).',
   },
   'room-3d-uiux': {
-    label: '3D & UI/UX Room (2 Agents)',
+    label: '3D & UI/UX Desks (2 Agents)',
     summary: 'Design studio for 03-ui-ux (wireframes, design tokens, WCAG AA) and 05-3d-animasi (3D models, PBR, animation).',
   },
   'room-dokumen': {
-    label: 'Document Room (1 Agent)',
+    label: 'Document Desk (1 Agent)',
     summary: 'Office for 04-dokumen crafting presentations, reports, proposals, technical READMEs, and study notes.',
   },
   'room-software-iot': {
-    label: 'Software & IoT Lab (2 Agents)',
+    label: 'Software & IoT Desks (2 Agents)',
     summary: 'Engineering lab for 01-iot-mekatronika (ESP32, Arduino, LoRa, PCB) and 02-software-web (React, Vite, Supabase, API).',
   },
   'room-research': {
-    label: 'Research Room (1 Agent)',
+    label: 'Research Desk (1 Agent)',
     summary: 'Research studio for 08-researcher-rekomendasi hunting local/online references, benchmarks, and trade-offs.',
   },
   'room-supervisor': {
-    label: 'Supervisor Room (1 Agent)',
+    label: 'Supervisor Desk (1 Agent)',
     summary: 'Final quality gate for 12-supervisor reviewing completeness, rule compliance, and PASS / REVISE / BLOCK verdicts.',
   },
   'room-file-manager': {
-    label: 'Archive Warehouse & File Manager (1 Agent)',
-    summary: 'Archive warehouse with stacked document box racks for 09-file-manager governing snake_case folders and _archive/ hygiene.',
+    label: 'File Manager Desk (1 Agent)',
+    summary: 'Desk of 09-file-manager governing snake_case folders and _archive/ hygiene.',
   },
   'room-release': {
-    label: 'Release & Deploy Room (1 Agent)',
+    label: 'Release & Deploy Desk (1 Agent)',
     summary: 'Operations suite for 10-release managing Git workflows, CI/CD, Vercel/Cloudflare deploys, and rollback notes.',
   },
   'room-security': {
-    label: 'Security Room (1 Agent)',
+    label: 'Security Desk (1 Agent)',
     summary: 'Security audit room for 11-security checking secrets, RLS, CSP, CORS, dependencies, and MCP safety.',
   },
   'server-room': {
     label: 'Server Room (12 MCP Racks)',
-    summary: 'Enclosed MCP data center housing 12 server racks in 2 rows showing both healthy (green) and error (red) nodes.',
+    summary: 'Enclosed MCP data center housing 12 server racks in 3 rows showing both healthy (green) and error (red) nodes.',
   },
   meeting: {
     label: 'Main Meeting Room',
-    summary: 'Executive conference room where all 13 offline agents gather neatly and hold approval briefings for Iky.',
+    summary: '12-seat conference room behind closed walls and double wooden doors, for going over results with Iky.',
   },
-  auditorium: {
-    label: 'Auditorium / Town Hall',
-    summary: 'Large presentation hall with timber stage, widescreen display, podium, and audience seating.',
+  library: {
+    label: 'Skill Library',
+    summary: 'Home of the 77 team skills: one shelf per agent, a sofa, a reading table, and a catalogue screen. Click a shelf to open the skill list.',
   },
   pantry: {
-    label: 'Office Pantry',
-    summary: 'Modern coffee bar with espresso machine, refrigerator, water dispenser, sink, and bar island.',
+    label: 'Cafe & Kitchen',
+    summary: 'Glass-walled room with a full kitchen, a marble bar with an espresso machine and pastry case, and cafe seating, looked after by a barista.',
+  },
+  lounge: {
+    label: 'Waiting Room',
+    summary: 'Guest waiting room opposite the lift and next to the cafe, with two sofas, armchairs, a TV, an aquarium, and magazines.',
+  },
+  'break-area': {
+    label: 'Break Area',
+    summary: 'Where agents unwind: sofa and beanbags, a huddle table, table tennis, a vending machine, and window benches.',
   },
   lobby: {
-    label: 'Lobby & Reception',
-    summary: 'Marble main entrance with elegant reception counter and cozy beanbag waiting lounge.',
+    label: 'Elevator Lobby',
+    summary: 'Office entrance in front of the elevators.',
   },
 }
 
@@ -875,9 +928,34 @@ export function localizeStepTitle(title: string | null, locale: Locale): string 
   return SCENARIO_TITLE_EN[title] ?? title
 }
 
+/** Live notes carry file and project names, so only their fixed words are translated. */
+const LIVE_NOTE_EN: readonly [string, string][] = [
+  ['Berpikir', 'Thinking'],
+  ['Memimpin tugas', 'Leading the task'],
+  ['Membagi tugas', 'Delegating'],
+  ['Mengedit', 'Editing'],
+  ['Membaca', 'Reading'],
+  ['Mencari di web', 'Searching the web'],
+  ['Menjalankan perintah', 'Running a command'],
+  ['Menyimpan dan merilis', 'Committing and releasing'],
+  ['Memeriksa keamanan', 'Checking security'],
+  ['Menjalankan tes', 'Running tests'],
+  ['Merender', 'Rendering'],
+  ['Mengerjakan firmware', 'Working on firmware'],
+  ['Membangun aplikasi', 'Building the app'],
+  ['Merapikan file', 'Tidying files'],
+  ['Memakai skill', 'Using skill'],
+  ['Memakai alat MCP', 'Using an MCP tool'],
+  ['Berhenti karena error di', 'Stopped by an error in'],
+]
+
 export function localizeAgentNote(note: string | undefined, locale: Locale): string | undefined {
   if (!note || locale === 'id') return note
-  return NOTE_EN[note] ?? note
+  if (NOTE_EN[note]) return NOTE_EN[note]
+  const [, prefix = '', waiting = '', text = ''] = /^(\[[^\]]*\] )?(Menunggu jawabanmu di [^:]+: )?(.*)$/s.exec(note) ?? []
+  const phrase = LIVE_NOTE_EN.find(([id]) => text === id || text.startsWith(`${id} `))
+  if (!phrase) return note
+  return `${prefix}${waiting.replace('Menunggu jawabanmu di', 'Waiting for your answer in')}${phrase[1]}${text.slice(phrase[0].length)}`
 }
 
 export function readSavedLocale(): Locale {

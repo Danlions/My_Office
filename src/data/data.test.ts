@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { AGENTS, TEAM_DEFINITIONS } from './agents'
 import { MCP_SERVERS, validateMcpServers } from './mcpServers'
+import { ARCHITECTURAL_SEGMENTS, CAFE_ROOM, DESK_BLOCKS, FURNITURE_OBSTACLES, OBSTACLE_BOXES, OFFICE_BOUNDS, WALL_PILLARS, type Rect2D } from './officeLayout'
 import { OFFICE_ROOMS } from './rooms'
 import { SCENARIO } from './scenario'
 import { validateAgents, validateScenario } from '../domain/validate'
@@ -75,7 +76,7 @@ describe('data agen Tim Agent Iky (13 agen), ruangan & server MCP', () => {
   })
 
   it('OFFICE_ROOMS mencakup overview, seluruh ruang tim, fasilitas korporat, dan Ruangan Server MCP', () => {
-    expect(OFFICE_ROOMS).toHaveLength(16)
+    expect(OFFICE_ROOMS).toHaveLength(18)
     expect(OFFICE_ROOMS[0]?.id).toBe('overview')
     const roomIds = OFFICE_ROOMS.map((r) => r.id)
     expect(roomIds).toContain('orchestrator-suite')
@@ -90,9 +91,105 @@ describe('data agen Tim Agent Iky (13 agen), ruangan & server MCP', () => {
     expect(roomIds).toContain('room-security')
     expect(roomIds).toContain('server-room')
     expect(roomIds).toContain('meeting')
-    expect(roomIds).toContain('auditorium')
+    expect(roomIds).toContain('library')
+    expect(roomIds).toContain('lounge')
+    expect(roomIds).toContain('break-area')
     expect(roomIds).toContain('pantry')
     expect(roomIds).toContain('lobby')
+  })
+
+  it('kamera setiap ruangan mengarah ke dalam gedung dan rak MCP berada di Ruangan Server', () => {
+    for (const room of OFFICE_ROOMS) {
+      const [x, , z] = room.cameraTarget
+      expect(x, room.id).toBeGreaterThan(OFFICE_BOUNDS.minX)
+      expect(x, room.id).toBeLessThan(OFFICE_BOUNDS.maxX)
+      expect(z, room.id).toBeGreaterThan(OFFICE_BOUNDS.minZ)
+      expect(z, room.id).toBeLessThan(OFFICE_BOUNDS.maxZ)
+    }
+    for (const server of MCP_SERVERS) {
+      expect(server.position.x, server.id).toBeGreaterThan(10)
+      expect(server.position.x, server.id).toBeLessThan(16)
+      expect(server.position.z, server.id).toBeLessThan(-5)
+    }
+  })
+
+  it('meja kerja terbagi dua blok, masing-masing 3 depan dan 3 belakang, tanpa agen ganda', () => {
+    expect(DESK_BLOCKS).toHaveLength(2)
+    for (const block of DESK_BLOCKS) {
+      expect(block.rows.map((row) => row.side).sort()).toEqual(['north', 'south'])
+      for (const row of block.rows) expect(row.agentIds).toHaveLength(3)
+    }
+    const seated = DESK_BLOCKS.flatMap((block) => block.rows.flatMap((row) => [...row.agentIds]))
+    const specialists = AGENTS.map((a) => a.id).filter((id) => id !== '00-orchestrator')
+    expect([...seated].sort()).toEqual([...specialists].sort())
+  })
+
+  it('dapur dan kafe berada di dalam ruangan kaca yang tertutup di keempat sisi', () => {
+    const segment = (id: string) => ARCHITECTURAL_SEGMENTS.find((seg) => seg.id === id)
+    // The right and front sides are the outer glass walls themselves
+    for (const id of ['cafe_glass_n', 'cafe_glass_w1', 'cafe_glass_w2', 'outer_east', 'outer_south']) {
+      expect(segment(id)?.kind, id).toBe('glass')
+    }
+    const inside = FURNITURE_OBSTACLES.filter((box) => /^(kitchen|cafe)_/.test(box.id))
+    expect(inside.length).toBeGreaterThanOrEqual(5)
+    for (const box of inside) {
+      expect(box.minX, box.id).toBeGreaterThan(CAFE_ROOM.minX)
+      expect(box.maxX, box.id).toBeLessThan(CAFE_ROOM.maxX)
+      expect(box.minZ, box.id).toBeGreaterThan(CAFE_ROOM.minZ)
+      expect(box.maxZ, box.id).toBeLessThan(CAFE_ROOM.maxZ)
+    }
+  })
+
+  it('ruang boss, meeting, dan server berdinding tertutup tanpa kaca', () => {
+    const closed = ARCHITECTURAL_SEGMENTS.filter((seg) => /^(ceo_front|mtg_front|srv)_/.test(seg.id))
+    expect(closed.length).toBeGreaterThanOrEqual(7)
+    for (const seg of closed) expect(seg.kind, seg.id).not.toBe('glass')
+  })
+
+  it('lift berdinding tembok di semua sisi dan punya pilar di setiap sudutnya', () => {
+    for (const id of ['elev_e', 'elev_s', 'elev_w', 'outer_north_lift', 'outer_north_server']) {
+      expect(ARCHITECTURAL_SEGMENTS.find((seg) => seg.id === id)?.kind, id).toBe('wall')
+    }
+    for (const [x, z] of [[5.2, -11.5], [10, -11.5], [5.2, -8.4], [10, -8.4]]) {
+      expect(WALL_PILLARS.some((p) => p.x === x && p.z === z), `${x},${z}`).toBe(true)
+    }
+  })
+
+  it('setiap sudut dan percabangan tembok tertutup pilar, dan tidak ada tembok yang keluar dari gedung', () => {
+    const { minX, maxX, minZ, maxZ } = OFFICE_BOUNDS
+    const pillarAt = (x: number, z: number) => WALL_PILLARS.find((p) => Math.hypot(p.x - x, p.z - z) < 0.01)
+    for (const { id, from, to, thickness = 0.1 } of ARCHITECTURAL_SEGMENTS) {
+      for (const [x, z] of [from, to]) {
+        expect(x >= minX && x <= maxX && z >= minZ && z <= maxZ, id).toBe(true)
+        const alongX = from[1] === to[1]
+        const meets = ARCHITECTURAL_SEGMENTS.some((o) => {
+          if ((o.from[1] === o.to[1]) === alongX) return false
+          const [lo, hi] = alongX ? [Math.min(o.from[1], o.to[1]), Math.max(o.from[1], o.to[1])] : [Math.min(o.from[0], o.to[0]), Math.max(o.from[0], o.to[0])]
+          return alongX ? o.from[0] === x && z >= lo && z <= hi : o.from[1] === z && x >= lo && x <= hi
+        })
+        const outside = x === minX || x === maxX || z === minZ || z === maxZ
+        if (meets || outside) {
+          const pillar = pillarAt(x, z)
+          expect(pillar, `${id} di ${x},${z}`).toBeDefined()
+          expect(pillar!.size, id).toBeGreaterThan(thickness)
+        }
+      }
+    }
+  })
+
+  it('tidak ada furnitur yang menembus dinding, kaca, atau furnitur lain', () => {
+    const inner = FURNITURE_OBSTACLES.filter((box) => !/^barista_aisle$|_leaf_\d$/.test(box.id))
+    const overlap = (a: Rect2D, b: Rect2D) =>
+      Math.min(a.maxX, b.maxX) - Math.max(a.minX, b.minX) > 0.03 && Math.min(a.maxZ, b.maxZ) - Math.max(a.minZ, b.minZ) > 0.03
+    const walls = OBSTACLE_BOXES.filter((box) => /^pillar_/.test(box.id) || ARCHITECTURAL_SEGMENTS.some((seg) => seg.id === box.id))
+    expect(walls.length).toBeGreaterThan(20)
+    // Chairs are pushed in under their table
+    const tucked = (a: string, b: string) => /chair/.test(a + b) && /table(_\d)?$/.test(/chair/.test(a) ? b : a)
+    const clashes: string[] = []
+    inner.forEach((a, i) => {
+      for (const b of [...inner.slice(i + 1), ...walls]) if (overlap(a, b) && !tucked(a.id, b.id)) clashes.push(`${a.id} x ${b.id}`)
+    })
+    expect(clashes).toEqual([])
   })
 
   it('MCP_SERVERS valid dan memuat 12 rak server MCP yang bagus (healthy) maupun error', () => {

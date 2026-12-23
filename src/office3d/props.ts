@@ -1,6 +1,7 @@
 import * as THREE from 'three'
 import { RoundedBoxGeometry } from 'three/examples/jsm/geometries/RoundedBoxGeometry.js'
 import type { McpHealthStatus } from '../domain/types'
+import { MEETING_TABLE, stationOffsetX, WORKBENCH } from '../data/officeLayout'
 import {
   acousticWoodTexture,
   framedArtTexture,
@@ -673,37 +674,20 @@ export function buildLargeMeetingTable(mats: PaletteMaterials): THREE.Group {
   const group = new THREE.Group()
   group.name = 'meeting_furniture'
 
-  // Table centered at (-15.8, -9.6), width 10.4m, depth 1.5m
-  const tableTop = makeRoundedMesh(10.4, 0.09, 1.5, mats.walnut, 0.35, true, true)
-  tableTop.position.set(-15.8, 0.74, -9.6)
+  const { width, depth } = MEETING_TABLE
+  const tableTop = makeRoundedMesh(width, 0.09, depth, mats.walnut, 0.3, true, true)
+  tableTop.position.set(0, 0.74, 0)
   group.add(tableTop)
 
-  const brassInlay = makeRoundedMesh(8.0, 0.015, 0.24, mats.brassAccent, 0.005, false, false)
-  brassInlay.position.set(-15.8, 0.79, -9.6)
+  const brassInlay = makeRoundedMesh(width - 1.2, 0.015, 0.24, mats.brassAccent, 0.005, false, false)
+  brassInlay.position.set(0, 0.79, 0)
   group.add(brassInlay)
 
-  for (const bx of [-19.4, -17.0, -14.6, -12.2]) {
+  for (const bx of [-width / 2 + 0.8, 0, width / 2 - 0.8]) {
     const base = new THREE.Mesh(getCachedCylinder(0.16, 0.24, 0.7, 12), mats.charcoal)
-    base.position.set(bx, 0.35, -9.6)
+    base.position.set(bx, 0.35, 0)
     group.add(base)
   }
-
-  // Meeting room chairs: 6 north-facing, 6 south-facing around table at (-5.5, -8)
-  const mtgChairs: { x: number; z: number; rotationY: number }[] = []
-  for (let i = 0; i < 6; i += 1) {
-    const z = -10.8 + i * 1.0 // -10.8 to -5.8
-    mtgChairs.push({ x: -6.5, z, rotationY: Math.PI })   // north side facing south
-    mtgChairs.push({ x: -4.5, z, rotationY: 0 })         // south side facing north
-  }
-
-  group.add(
-    buildInstancedChairs(
-      mats,
-      mats.creamFabric,
-      mtgChairs,
-      'meeting_chairs_instanced',
-    ),
-  )
 
   return group
 }
@@ -893,36 +877,38 @@ export function buildWallProps(mats: PaletteMaterials): THREE.Group {
   const group = new THREE.Group()
   group.name = 'office_wall_props'
 
-  // Large executive whiteboard on Main Meeting Room north wall
+  // Large executive whiteboard at the north side of the Meeting Room
   const wbFrame = makeRoundedMesh(4.4, 1.85, 0.07, mats.charcoal, 0.02, false, false, 'meeting_whiteboard')
-  wbFrame.position.set(-15.0, 1.92, -13.82)
+  wbFrame.position.set(-5.2, 1.92, -11.1)
   group.add(wbFrame)
 
   const wbPlane = new THREE.Mesh(
     new THREE.PlaneGeometry(4.22, 1.66),
     new THREE.MeshStandardMaterial({ map: whiteboardTexture(), roughness: 0.24 }),
   )
-  wbPlane.position.set(-15.0, 1.92, -13.78)
+  wbPlane.position.set(-5.2, 1.92, -11.06)
   group.add(wbPlane)
 
-  // Wall clock above Pantry coffee bar
+  // Wall clock on the Server Room front wall, facing the cafe
   const clockDisc = new THREE.Mesh(
     new THREE.CircleGeometry(0.34, 20),
     new THREE.MeshStandardMaterial({ map: wallClockTexture(), roughness: 0.3 }),
   )
-  clockDisc.position.set(2.8, 2.48, -13.82)
+  clockDisc.position.set(13.7, 2.48, -4.88)
   group.add(clockDisc)
 
-  // Framed architectural art in Orchestrator Executive Suite
+  // Framed architectural art on the CEO Room east wall, facing west
   const artFrame = makeRoundedMesh(1.4, 0.95, 0.05, mats.walnut, 0.01, false, false)
-  artFrame.position.set(-4.6, 2.0, -13.82)
+  artFrame.rotation.y = -Math.PI / 2
+  artFrame.position.set(-9.11, 2.2, -10.0)
   group.add(artFrame)
 
   const artPlane = new THREE.Mesh(
     new THREE.PlaneGeometry(1.26, 0.82),
     new THREE.MeshStandardMaterial({ map: framedArtTexture(), roughness: 0.38 }),
   )
-  artPlane.position.set(-4.6, 2.0, -13.79)
+  artPlane.rotation.y = -Math.PI / 2
+  artPlane.position.set(-9.145, 2.2, -10.0)
   group.add(artPlane)
 
   return group
@@ -1196,26 +1182,26 @@ export function buildServerRoomExtras(mats: PaletteMaterials): THREE.Group {
   group.name = 'server_room_extras'
 
   // Overhead cable tray spanning above the 12 racks
-  const tray = makeRoundedMesh(6.8, 0.08, 0.42, mats.charcoal, 0.01, false, false)
-  tray.position.set(17.8, 2.38, 10.6)
+  const tray = makeRoundedMesh(4.4, 0.08, 0.42, mats.charcoal, 0.01, false, false)
+  tray.position.set(13.65, 2.38, -8.9)
   group.add(tray)
 
   // Wall-mounted precision AC unit on East wall
   const ac = makeRoundedMesh(0.42, 0.85, 1.6, mats.ceramicWhite, 0.04, true, false)
-  ac.position.set(21.65, 2.35, 10.6)
+  ac.position.set(15.68, 2.7, -8.9)
   group.add(ac)
 
   // Door badge reader
   const reader = makeRoundedMesh(0.12, 0.2, 0.05, mats.charcoal, 0.01, false, false)
-  reader.position.set(15.65, 1.32, 7.08)
+  reader.position.set(11.65, 1.32, -4.87)
   const readerLed = new THREE.Mesh(new THREE.BoxGeometry(0.04, 0.04, 0.02), mats.ledGreen)
-  readerLed.position.set(15.65, 1.38, 7.11)
+  readerLed.position.set(11.65, 1.38, -4.84)
   group.add(reader, readerLed)
 
   // Red fire extinguisher near entrance
   const tankMat = new THREE.MeshStandardMaterial({ color: '#b91c1c', roughness: 0.42 })
   const tank = new THREE.Mesh(getCachedCylinder(0.09, 0.09, 0.46, 12), tankMat)
-  tank.position.set(14.1, 0.23, 7.45)
+  tank.position.set(12.1, 0.23, -4.78)
   group.add(tank)
 
   return group
@@ -1352,17 +1338,29 @@ export function buildLoftGlassRailing(
  * Long Work Bench with 6 dual-monitor workstations (open-plan loft style).
  * Each station: desk surface, dual monitors, keyboard, ergonomic chair, divider.
  */
+/** Per-station screens; `statusScreen` shows the live status of the agent sitting there. */
+export interface WorkBenchStation {
+  statusScreen: THREE.Mesh
+  sideScreen: THREE.Mesh
+}
+
+export interface WorkBenchHandle {
+  group: THREE.Group
+  stations: WorkBenchStation[]
+}
+
 export function buildWorkBench(
   mats: PaletteMaterials,
   stations = 6,
-  spacing = 1.6,
   facingNorth = true,
-): THREE.Group {
+): WorkBenchHandle {
   const group = new THREE.Group()
   group.name = `workbench_${stations}stations`
+  const stationScreens: WorkBenchStation[] = []
 
-  const benchW = spacing * stations + 0.4
-  const benchD = 1.5
+  const spacing = WORKBENCH.stationSpacing
+  const benchW = WORKBENCH.width
+  const benchD = WORKBENCH.depth
   const deskH = 0.74
   const deskThick = 0.04
 
@@ -1391,11 +1389,10 @@ export function buildWorkBench(
 
   // Per-station equipment
   for (let i = 0; i < stations; i += 1) {
-    const sx = -benchW / 2 + 0.3 + i * spacing + (spacing - 1.2) / 2
+    const sx = stationOffsetX(i, stations, spacing)
     const isNorth = facingNorth
     const monitorZ = isNorth ? -0.35 : 0.35
     const monitorRotY = isNorth ? 0 : Math.PI
-    const chairZ = isNorth ? 1.05 : -1.05
 
     // Monitor arms (dual)
     const armBase = makeRoundedMesh(0.12, 0.06, 0.12, mats.charcoal, 0.01, false, false)
@@ -1405,23 +1402,40 @@ export function buildWorkBench(
     armBase2.position.set(sx + 0.35, deskH + 0.03, monitorZ)
     group.add(armBase2)
 
-    // Dual monitor screens
-    const screenGeo = new THREE.PlaneGeometry(0.52, 0.32)
-    const screenMat = new THREE.MeshStandardMaterial({
-      map: slidePreviewTexture(),
-      emissiveMap: slidePreviewTexture(),
-      emissive: new THREE.Color('#ffffff'),
-      emissiveIntensity: 0.35,
-      roughness: 0.25,
-    })
-    const screen1 = new THREE.Mesh(screenGeo, screenMat)
-    screen1.position.set(sx - 0.35, deskH + 0.52, monitorZ - (isNorth ? 0.02 : -0.02))
-    screen1.rotation.set(-0.15, monitorRotY, 0)
-    group.add(screen1)
-    const screen2 = new THREE.Mesh(screenGeo, screenMat)
-    screen2.position.set(sx + 0.35, deskH + 0.52, monitorZ - (isNorth ? 0.02 : -0.02))
-    screen2.rotation.set(-0.15, monitorRotY, 0)
-    group.add(screen2)
+    // Dual monitors: a housing (visible from behind) plus a front-facing screen
+    const addMonitor = (dx: number, material: THREE.Material): THREE.Mesh => {
+      const monitor = new THREE.Group()
+      monitor.position.set(sx + dx, deskH + 0.44, monitorZ)
+      monitor.rotation.order = 'YXZ'
+      monitor.rotation.set(-0.15, monitorRotY, 0)
+      const housing = makeRoundedMesh(0.62, 0.42, 0.04, mats.charcoal, 0.01, false, false)
+      const neck = makeRoundedMesh(0.05, 0.24, 0.04, mats.charcoal, 0.01, false, false)
+      neck.position.set(0, -0.3, -0.02)
+      const screen = new THREE.Mesh(new THREE.PlaneGeometry(0.56, 0.36), material)
+      screen.position.z = 0.024
+      monitor.add(housing, neck, screen)
+      group.add(monitor)
+      return screen
+    }
+    const statusScreen = addMonitor(
+      -0.35,
+      new THREE.MeshStandardMaterial({
+        emissive: new THREE.Color('#ffffff'),
+        emissiveIntensity: 0.16,
+        roughness: 0.25,
+      }),
+    )
+    const sideScreen = addMonitor(
+      0.35,
+      new THREE.MeshStandardMaterial({
+        map: slidePreviewTexture(),
+        emissiveMap: slidePreviewTexture(),
+        emissive: new THREE.Color('#ffffff'),
+        emissiveIntensity: 0.35,
+        roughness: 0.25,
+      }),
+    )
+    stationScreens.push({ statusScreen, sideScreen })
 
     // Keyboard
     const kb = makeRoundedMesh(0.48, 0.02, 0.16, mats.charcoal, 0.005, false, false)
@@ -1436,7 +1450,7 @@ export function buildWorkBench(
     }
   }
 
-  return group
+  return { group, stations: stationScreens }
 }
 
 /**
@@ -1821,7 +1835,7 @@ export function buildLEDStrip(mats: PaletteMaterials, rackHeight = 2.1, ledCount
   group.name = 'led_strip'
 
   const strip = makeRoundedMesh(0.55, 0.04, 0.02, mats.charcoal, 0.01, false, false)
-  strip.position.set(0, 0.3, -0.51)
+  strip.position.set(0, 0.2, 0.395)
   group.add(strip)
 
   const ledGeo = new THREE.BoxGeometry(0.045, 0.025, 0.015)
@@ -1831,7 +1845,7 @@ export function buildLEDStrip(mats: PaletteMaterials, rackHeight = 2.1, ledCount
 
   for (let i = 0; i < ledCount; i += 1) {
     const led = new THREE.Mesh(ledGeo, i % 2 === 0 ? ledMatGreen : ledMatAmber)
-    led.position.set(0, 0.3 + i * (rackHeight - 0.4) / (ledCount - 1), -0.52)
+    led.position.set(0.3, 0.3 + (i * (rackHeight - 0.4)) / (ledCount - 1), 0.4)
     group.add(led)
     ledMeshes.push(led)
   }

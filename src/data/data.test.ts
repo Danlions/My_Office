@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { AGENTS, TEAM_DEFINITIONS } from './agents'
 import { MCP_SERVERS, validateMcpServers } from './mcpServers'
+import { OFFICE_BOUNDS } from './officeLayout'
 import { OFFICE_ROOMS } from './rooms'
 import { SCENARIO } from './scenario'
 import { validateAgents, validateScenario } from '../domain/validate'
@@ -75,7 +76,7 @@ describe('data agen Tim Agent Iky (13 agen), ruangan & server MCP', () => {
   })
 
   it('OFFICE_ROOMS mencakup overview, seluruh ruang tim, fasilitas korporat, dan Ruangan Server MCP', () => {
-    expect(OFFICE_ROOMS).toHaveLength(16)
+    expect(OFFICE_ROOMS).toHaveLength(17)
     expect(OFFICE_ROOMS[0]?.id).toBe('overview')
     const roomIds = OFFICE_ROOMS.map((r) => r.id)
     expect(roomIds).toContain('orchestrator-suite')
@@ -90,9 +91,25 @@ describe('data agen Tim Agent Iky (13 agen), ruangan & server MCP', () => {
     expect(roomIds).toContain('room-security')
     expect(roomIds).toContain('server-room')
     expect(roomIds).toContain('meeting')
-    expect(roomIds).toContain('auditorium')
+    expect(roomIds).toContain('library')
+    expect(roomIds).toContain('lounge')
     expect(roomIds).toContain('pantry')
     expect(roomIds).toContain('lobby')
+  })
+
+  it('kamera setiap ruangan mengarah ke dalam gedung dan rak MCP berada di Ruangan Server', () => {
+    for (const room of OFFICE_ROOMS) {
+      const [x, , z] = room.cameraTarget
+      expect(x, room.id).toBeGreaterThan(OFFICE_BOUNDS.minX)
+      expect(x, room.id).toBeLessThan(OFFICE_BOUNDS.maxX)
+      expect(z, room.id).toBeGreaterThan(OFFICE_BOUNDS.minZ)
+      expect(z, room.id).toBeLessThan(OFFICE_BOUNDS.maxZ)
+    }
+    for (const server of MCP_SERVERS) {
+      expect(server.position.x, server.id).toBeGreaterThan(10)
+      expect(server.position.x, server.id).toBeLessThan(16)
+      expect(server.position.z, server.id).toBeLessThan(-5)
+    }
   })
 
   it('MCP_SERVERS valid dan memuat 12 rak server MCP yang bagus (healthy) maupun error', () => {

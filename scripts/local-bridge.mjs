@@ -4,7 +4,7 @@
  *
  * Security invariants:
  * - Binds strictly to 127.0.0.1 (never 0.0.0.0)
- * - Strict CORS allowlist (localhost / 127.0.0.1 / my-office.danlion.workers.dev)
+ * - Requests from origins or hosts outside the allowlist are refused with 403 (localhost / 127.0.0.1 / my-office.danlion.workers.dev)
  * - Strict path traversal guard confined inside PROJECTS_ROOT
  * - Writes auditable task brief markdown files (never executes arbitrary shell commands)
  */
@@ -23,6 +23,9 @@ const ALLOWED_ORIGINS = new Set([
   'http://127.0.0.1:4173',
   'https://my-office.danlion.workers.dev',
 ])
+
+// Reject other Host values so a DNS-rebinding page cannot pose as the bridge's own origin
+const ALLOWED_HOSTS = new Set([`127.0.0.1:${PORT}`, `localhost:${PORT}`])
 
 const tasks = []
 
@@ -62,6 +65,12 @@ function isSafeSubPath(root, target) {
 
 const server = http.createServer((req, res) => {
   const origin = req.headers.origin
+  // CORS headers alone only hide the response; the request itself must be refused too
+  if (!ALLOWED_HOSTS.has(req.headers.host) || (origin && !ALLOWED_ORIGINS.has(origin))) {
+    req.resume()
+    sendJson(res, 403, { ok: false, error: 'Origin not allowed' }, origin)
+    return
+  }
   if (req.method === 'OPTIONS') {
     sendJson(res, 204, {}, origin)
     return
@@ -78,6 +87,11 @@ const server = http.createServer((req, res) => {
   }
 
   if (req.method === 'POST' && req.url === '/api/tasks') {
+    if (!/^application\/json\b/i.test(req.headers['content-type'] ?? '')) {
+      req.resume()
+      sendJson(res, 415, { ok: false, error: 'Content-Type must be application/json' }, origin)
+      return
+    }
     let raw = ''
     req.on('data', (chunk) => {
       raw += chunk

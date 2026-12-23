@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import { cleanup, fireEvent, render, screen } from '@testing-library/react'
+import { act, cleanup, fireEvent, render, screen } from '@testing-library/react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import App, { HIDE_LIGHTS_STORAGE_KEY, HIDE_NAMES_STORAGE_KEY } from './App'
 import { AGENTS } from './data/agents'
@@ -126,12 +126,12 @@ describe('App', () => {
     expect(screen.getByRole('heading', { level: 1 })).toBeTruthy()
   })
 
-  it('pemilih kamera ruangan memuat 18 pilihan dan dapat diganti serta direset', () => {
+  it('pemilih kamera ruangan memuat semua ruangan dan dapat diganti serta direset', () => {
     render(<App source={source} controls={source} />)
     const select = screen.getByLabelText('Pilih ruangan kamera') as HTMLSelectElement
     expect(select.options).toHaveLength(OFFICE_ROOMS.length)
-    fireEvent.change(select, { target: { value: 'auditorium' } })
-    expect(select.value).toBe('auditorium')
+    fireEvent.change(select, { target: { value: 'library' } })
+    expect(select.value).toBe('library')
     fireEvent.click(screen.getByRole('button', { name: 'Reset Kamera' }))
     expect(select.value).toBe('overview')
   })
@@ -257,5 +257,30 @@ describe('App', () => {
     fireEvent.change(promptInput, { target: { value: 'Tambahin halaman checkout transfer bank' } })
     fireEvent.click(screen.getByRole('button', { name: 'Kirim' }))
     expect(screen.getAllByText(/Tambahin halaman checkout transfer bank/i).length).toBeGreaterThanOrEqual(2)
+  })
+
+  it('status agent dari Panel Komando kembali sendiri dan ikut dibersihkan oleh Reset', () => {
+    render(<App source={source} controls={source} />)
+    fireEvent.click(screen.getByRole('button', { name: 'Mulai' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Panel' }))
+
+    const sendPrompt = (text: string) => {
+      fireEvent.click(screen.getByRole('tab', { name: 'Chat' }))
+      fireEvent.change(screen.getByLabelText('Prompt untuk agent'), { target: { value: text } })
+      fireEvent.click(screen.getByRole('button', { name: 'Kirim' }))
+      fireEvent.click(screen.getByRole('tab', { name: 'Agent' }))
+    }
+
+    sendPrompt('tugas pertama')
+    expect(screen.getByText('[My_Office] tugas pertama')).toBeTruthy()
+    act(() => {
+      vi.advanceTimersByTime(8000)
+    })
+    expect(screen.queryByText('[My_Office] tugas pertama')).toBeNull()
+
+    sendPrompt('tugas kedua')
+    expect(screen.getByText('[My_Office] tugas kedua')).toBeTruthy()
+    fireEvent.click(screen.getByRole('button', { name: 'Reset' }))
+    expect(screen.queryByText('[My_Office] tugas kedua')).toBeNull()
   })
 })

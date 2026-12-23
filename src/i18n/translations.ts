@@ -261,67 +261,71 @@ const EN_DICT: UiDictionary = {
 const ROOM_LABELS_EN: Record<RoomId, { label: string; summary: string }> = {
   overview: {
     label: 'Full Office',
-    summary: 'Overview of the 44m x 28m Tim Agent Iky 3D corporate studio with 15 rooms, 13 agents, and MCP Server Room.',
+    summary: 'Overview of the 33m x 23m Tim Agent Iky 3D loft office with 13 agents, shared workbenches, and the MCP Server Room.',
   },
   'orchestrator-suite': {
     label: 'Orchestrator Suite',
     summary: 'Executive Command Suite for 00-orchestrator: task decomposition, coordination, and approval gate for Iky.',
   },
   'room-video': {
-    label: 'Video & Content Room (2 Agents)',
+    label: 'Video & Content Desks (2 Agents)',
     summary: 'Studio for 06-video-motion (editing, motion, kinetic, subtitle) and 07-konten-edukasi-motivasi (hooks, scripts, calendar).',
   },
   'room-3d-uiux': {
-    label: '3D & UI/UX Room (2 Agents)',
+    label: '3D & UI/UX Desks (2 Agents)',
     summary: 'Design studio for 03-ui-ux (wireframes, design tokens, WCAG AA) and 05-3d-animasi (3D models, PBR, animation).',
   },
   'room-dokumen': {
-    label: 'Document Room (1 Agent)',
+    label: 'Document Desk (1 Agent)',
     summary: 'Office for 04-dokumen crafting presentations, reports, proposals, technical READMEs, and study notes.',
   },
   'room-software-iot': {
-    label: 'Software & IoT Lab (2 Agents)',
+    label: 'Software & IoT Desks (2 Agents)',
     summary: 'Engineering lab for 01-iot-mekatronika (ESP32, Arduino, LoRa, PCB) and 02-software-web (React, Vite, Supabase, API).',
   },
   'room-research': {
-    label: 'Research Room (1 Agent)',
+    label: 'Research Desk (1 Agent)',
     summary: 'Research studio for 08-researcher-rekomendasi hunting local/online references, benchmarks, and trade-offs.',
   },
   'room-supervisor': {
-    label: 'Supervisor Room (1 Agent)',
+    label: 'Supervisor Desk (1 Agent)',
     summary: 'Final quality gate for 12-supervisor reviewing completeness, rule compliance, and PASS / REVISE / BLOCK verdicts.',
   },
   'room-file-manager': {
-    label: 'Archive Warehouse & File Manager (1 Agent)',
-    summary: 'Archive warehouse with stacked document box racks for 09-file-manager governing snake_case folders and _archive/ hygiene.',
+    label: 'File Manager Desk (1 Agent)',
+    summary: 'Desk of 09-file-manager governing snake_case folders and _archive/ hygiene.',
   },
   'room-release': {
-    label: 'Release & Deploy Room (1 Agent)',
+    label: 'Release & Deploy Desk (1 Agent)',
     summary: 'Operations suite for 10-release managing Git workflows, CI/CD, Vercel/Cloudflare deploys, and rollback notes.',
   },
   'room-security': {
-    label: 'Security Room (1 Agent)',
+    label: 'Security Desk (1 Agent)',
     summary: 'Security audit room for 11-security checking secrets, RLS, CSP, CORS, dependencies, and MCP safety.',
   },
   'server-room': {
     label: 'Server Room (12 MCP Racks)',
-    summary: 'Enclosed MCP data center housing 12 server racks in 2 rows showing both healthy (green) and error (red) nodes.',
+    summary: 'Enclosed MCP data center housing 12 server racks in 3 rows showing both healthy (green) and error (red) nodes.',
   },
   meeting: {
     label: 'Main Meeting Room',
-    summary: 'Executive conference room where all 13 offline agents gather neatly and hold approval briefings for Iky.',
+    summary: '12-seat conference room where the Orchestrator presents results and waits for approval from Iky.',
   },
-  auditorium: {
-    label: 'Auditorium / Town Hall',
-    summary: 'Large presentation hall with timber stage, widescreen display, podium, and audience seating.',
+  library: {
+    label: 'Library',
+    summary: 'Reading room with two tables, bookshelves, and plants.',
   },
   pantry: {
-    label: 'Office Pantry',
-    summary: 'Modern coffee bar with espresso machine, refrigerator, water dispenser, sink, and bar island.',
+    label: 'Office Cafe',
+    summary: 'L-shaped coffee bar with espresso machines, an island with a sink, and a refrigerator.',
+  },
+  lounge: {
+    label: 'Lounge',
+    summary: 'Relaxed corner with colorful beanbags on a woven rug.',
   },
   lobby: {
-    label: 'Lobby & Reception',
-    summary: 'Marble main entrance with elegant reception counter and cozy beanbag waiting lounge.',
+    label: 'Elevator Lobby',
+    summary: 'Office entrance in front of the elevators.',
   },
 }
 

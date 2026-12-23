@@ -33,6 +33,8 @@ interface AppProps {
 }
 
 const THEME_STORAGE_KEY = 'my_office_theme_v1'
+/** How long an agent shows as working after a Command Panel prompt before returning to its scenario status. */
+const PANEL_TASK_DISPLAY_MS = 8000
 export const HIDE_LIGHTS_STORAGE_KEY = 'my_office_hide_lights_v1'
 export const HIDE_NAMES_STORAGE_KEY = 'my_office_hide_names_v1'
 
@@ -88,6 +90,7 @@ function OfficeAppContent({ source, controls }: AppProps) {
   const [settingsOpen, setSettingsOpen] = useState<boolean>(false)
   const [wallpaperMode, setWallpaperMode] = useState<boolean>(readInitialWallpaperMode)
   const sceneApiRef = useRef<OfficeSceneApi | null>(null)
+  const overrideTimersRef = useRef(new Map<string, ReturnType<typeof setTimeout>>())
   const prevStatusesRef = useRef<Record<string, AgentStatus> | null>(null)
 
   useEffect(() => {
@@ -109,12 +112,50 @@ function OfficeAppContent({ source, controls }: AppProps) {
     }
   }, [])
 
+  /** Return an agent to its scenario status and close its running Command Panel sessions. */
+  const releaseAgent = useCallback((agentId: string) => {
+    clearTimeout(overrideTimersRef.current.get(agentId))
+    overrideTimersRef.current.delete(agentId)
+    setAgentOverrides(({ [agentId]: _released, ...rest }) => rest)
+    setSessions((prev) =>
+      prev.map((s) => (s.agentId === agentId && s.status === 'running' ? { ...s, status: 'done' } : s)),
+    )
+  }, [])
+
+  useEffect(() => {
+    const timers = overrideTimersRef.current
+    return () => {
+      for (const timer of timers.values()) clearTimeout(timer)
+      timers.clear()
+    }
+  }, [])
+
+  const simulationControls = useMemo<SimulationControls | undefined>(
+    () =>
+      controls && {
+        play: () => controls.play(),
+        pause: () => controls.pause(),
+        approve: () => controls.approve(),
+        reset: () => {
+          for (const agentId of [...overrideTimersRef.current.keys()]) releaseAgent(agentId)
+          controls.reset()
+        },
+      },
+    [controls, releaseAgent],
+  )
+
   const handleDispatchPrompt = useCallback(
     async (agentId: string, folder: ProjectFolder, prompt: string) => {
       const nowTime = new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })
       const sessionId = `${Date.now()}-${agentId}`
       const targetAgent = AGENTS.find((a) => a.id === agentId)
       const activeNode = targetAgent?.graph.nodes[1]?.id ?? targetAgent?.graph.nodes[0]?.id
+
+      clearTimeout(overrideTimersRef.current.get(agentId))
+      overrideTimersRef.current.set(
+        agentId,
+        setTimeout(() => releaseAgent(agentId), PANEL_TASK_DISPLAY_MS),
+      )
 
       // Immediately update 3D agent status & speech bubble above head
       setAgentOverrides((prev) => ({
@@ -128,10 +169,11 @@ function OfficeAppContent({ source, controls }: AppProps) {
 
       let dispatchedVia: 'simulation' | 'local-bridge' = 'simulation'
       let briefFile: string | undefined
+      let failed = false
       let replyText =
         locale === 'en'
-          ? `Task queued in folder "${folder.name}". Agent is now working on: "${prompt}".`
-          : `Tugas diterima di folder "${folder.name}". Agent mulai mengerjakan: "${prompt}".`
+          ? `Simulation: the agent acts out "${prompt}" in folder "${folder.name}". No files are changed.`
+          : `Simulasi: agent memperagakan "${prompt}" di folder "${folder.name}". Tidak ada file yang diubah.`
 
       if (bridgeConnected && commandMode === 'live') {
         const res = await dispatchTaskToLocalBridge({
@@ -146,6 +188,12 @@ function OfficeAppContent({ source, controls }: AppProps) {
             locale === 'en'
               ? `Dispatched via Local Bridge. Brief saved to ${res.briefFile}.`
               : `Terkirim lewat Local Bridge. Brief tersimpan di ${res.briefFile}.`
+        } else {
+          failed = true
+          replyText =
+            locale === 'en'
+              ? `Local Bridge did not save the brief: ${res.error}.`
+              : `Local Bridge gagal menyimpan brief: ${res.error}.`
         }
       }
 
@@ -155,7 +203,7 @@ function OfficeAppContent({ source, controls }: AppProps) {
         folderId: folder.id,
         folderName: folder.name,
         prompt,
-        status: 'running',
+        status: failed ? 'done' : 'running',
         dispatchedVia,
         briefFile,
         createdAt: nowTime,
@@ -165,8 +213,9 @@ function OfficeAppContent({ source, controls }: AppProps) {
         ],
       }
       setSessions((prev) => [newSession, ...prev].slice(0, 12))
+      if (failed) releaseAgent(agentId)
     },
-    [bridgeConnected, commandMode, locale],
+    [bridgeConnected, commandMode, locale, releaseAgent],
   )
 
   const handleAddCustomFolder = useCallback((name: string) => {
@@ -483,7 +532,7 @@ function OfficeAppContent({ source, controls }: AppProps) {
             )}
           </div>
 
-          {controls && <SimulationBar snapshot={snapshot} controls={controls} />}
+          {simulationControls && <SimulationBar snapshot={snapshot} controls={simulationControls} />}
         </>
       )}
     </main>

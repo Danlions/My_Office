@@ -32,17 +32,20 @@ export interface MeetingSeatSpec {
 
 export interface AgentRoomRouteSpec {
   roomId: string
-  roomBounds: Rect2D
   desk: Point2D
   chair: Point2D
+  /** Heading (radians around Y, 0 = south) that makes the seated agent face its monitor. */
+  seatFacing: number
   readySpot: Point2D
   doneSpot: Point2D
-  roomAisleX: number
-  frontAisleZ: number
-  backAisleZ: number
-  doorInside: Point2D
-  doorOutside: Point2D
-  band: 'north' | 'middle' | 'south'
+}
+
+export interface WorkbenchSpec {
+  id: 'workbench-north' | 'workbench-south'
+  x: number
+  z: number
+  facingNorth: boolean
+  agentIds: readonly string[]
 }
 
 /** Global building footprint (1 unit = 1 meter): 33m x 23m loft interior */
@@ -60,220 +63,104 @@ export const AGENT_RADIUS = 0.32
 export const MIN_AGENT_SEPARATION = 0.78
 export const PREFERRED_AGENT_SEPARATION = 0.98
 
-/** Directional corridor lanes for open-plan navigation */
-export const CORRIDOR_LANES = {
-  /** Main E-W corridor between north rooms and work benches (Z = -4.5) */
-  mainEastWestZ: -4.5,
-  /** N-S spine between work benches and lounge/cafe (X = -1) */
-  centralNorthSouthX: -1,
-  /** South E-W corridor past lounge/cafe (Z = 8.5) */
-  southEastWestZ: 8.5,
+/** Dimensions shared by the 3D workbench model, chairs, status monitors, and collision boxes */
+export const WORKBENCH = {
+  stationSpacing: 1.6,
+  width: 10,
+  depth: 1.5,
+  chairOffset: 1.1,
 } as const
 
-/** Workbench stations (2 benches × 6 stations) — agent spawn/desk positions */
-const BENCH1_CX = -1 // bench 1 center X
-const BENCH1_Z = -1 // bench 1 Z (facing north)
-const BENCH2_CX = -1 // bench 2 center X
-const BENCH2_Z = 3.4 // bench 2 Z (facing south)
-const STATION_SPACING = 1.6
-const STATION_START_X = BENCH1_CX - (STATION_SPACING * 5) / 2 // -4.4
+export const WORKBENCHES: readonly WorkbenchSpec[] = [
+  {
+    id: 'workbench-north',
+    x: -1,
+    z: -1,
+    facingNorth: true,
+    agentIds: [
+      '01-iot-mekatronika',
+      '02-software-web',
+      '03-ui-ux',
+      '04-dokumen',
+      '05-3d-animasi',
+      '06-video-motion',
+    ],
+  },
+  {
+    id: 'workbench-south',
+    x: -1,
+    z: 3.4,
+    facingNorth: false,
+    agentIds: [
+      '07-konten-edukasi-motivasi',
+      '08-researcher-rekomendasi',
+      '09-file-manager',
+      '10-release',
+      '11-security',
+      '12-supervisor',
+    ],
+  },
+]
 
-function benchStation(side: 'north' | 'south', index: number): { desk: Point2D; chair: Point2D; readySpot: Point2D; doneSpot: Point2D } {
-  const x = STATION_START_X + index * STATION_SPACING
-  if (side === 'north') {
-    // Bench 1: facing north (monitors south), chair behind at z + 1.05
-    return {
-      desk: { x, z: BENCH1_Z },
-      chair: { x, z: BENCH1_Z + 1.05 },
-      readySpot: { x, z: BENCH1_Z - 1.5 },
-      doneSpot: { x, z: BENCH1_Z - 0.5 },
-    }
-  } else {
-    // Bench 2: facing south (monitors north), chair behind at z - 1.05
-    return {
-      desk: { x, z: BENCH2_Z },
-      chair: { x, z: BENCH2_Z - 1.05 },
-      readySpot: { x, z: BENCH2_Z + 1.5 },
-      doneSpot: { x, z: BENCH2_Z + 0.5 },
-    }
-  }
+/** Station X offset relative to the workbench center. */
+export function stationOffsetX(index: number, stations: number, spacing: number = WORKBENCH.stationSpacing): number {
+  return (index - (stations - 1) / 2) * spacing
 }
 
-/** Meeting Room navigation landmarks (table at -5.5, -8; room -9..-2, -11.5..-5) */
+export const CEO_DESK: Point2D = { x: -13, z: -9.2 }
+
+/** Meeting room landmarks (room -9..-2, -11.5..-5) */
+export const MEETING_TABLE = { x: -5.2, z: -8.2, width: 4.8, depth: 1.4 } as const
+
 export const MEETING_NAV = {
-  doorOutside: { x: -5.5, z: -4.5 } as Point2D,
-  doorInside: { x: -5.5, z: -5.1 } as Point2D,
-  northAisleZ: -10.2,
-  southAisleZ: -6.3,
-  eastAisleX: -5.5,
+  /** Standing spots on either side of the wall TV, facing the table */
   presenterSpots: [
-    { x: -7.0, z: -9.5, facing: Math.PI },
-    { x: -4.0, z: -9.5, facing: 0 },
+    { x: -8.15, z: -9.2, facing: Math.PI / 2 },
+    { x: -8.15, z: -7.2, facing: Math.PI / 2 },
   ] as readonly { x: number; z: number; facing: number }[],
 } as const
 
-/** 12 conference chairs around Meeting Table (-5.5, -8, size 7m x 1.5m) */
-const MEETING_COL_XS = [-8.5, -7.5, -6.5, -5.5, -4.5, -3.5] as const
+/** 12 conference chairs: 6 along each long side of the meeting table */
+export const MEETING_SEATS: readonly MeetingSeatSpec[] = (['north', 'south'] as const).flatMap((row) =>
+  Array.from({ length: 6 }, (_, i) => ({
+    x: MEETING_TABLE.x + stationOffsetX(i, 6, 0.84),
+    z: MEETING_TABLE.z + (row === 'north' ? -1.15 : 1.15),
+    facing: row === 'north' ? 0 : Math.PI,
+    row,
+  })),
+)
 
-export const MEETING_SEATS: readonly MeetingSeatSpec[] = [
-  ...MEETING_COL_XS.map((x) => ({ x, z: -10.2, facing: 0, row: 'north' as const })),
-  ...MEETING_COL_XS.map((x) => ({ x, z: -5.8, facing: Math.PI, row: 'south' as const })),
-]
-
-/** Exact routing & workstation layout for all 13 agents of Tim Agent Iky */
-export const AGENT_ROOM_ROUTES: Record<string, AgentRoomRouteSpec> = {
-  // 00. Orchestrator — CEO Room (NW: -16..-9, -11..-5)
-  '00-orchestrator': {
-    roomId: 'ceo-room',
-    roomBounds: { id: 'ceo-room', minX: -16, maxX: -9, minZ: -11, maxZ: -5 },
-    desk: { x: -13, z: -9.2 },
-    chair: { x: -13, z: -8.15 },
-    readySpot: { x: -13, z: -10.5 },
-    doneSpot: { x: -13, z: -7.5 },
-    roomAisleX: -12.5,
-    frontAisleZ: -5.5,
-    backAisleZ: -7.5,
-    doorInside: { x: -12.5, z: -5.5 },
-    doorOutside: { x: -12.5, z: -4.5 },
-    band: 'north',
-  },
-
-  // Workbench 1 (facing north) — stations 0-5
-  '01-iot-mekatronika': {
-    roomId: 'workbench-north',
-    roomBounds: { id: 'workbench-north', minX: -9, maxX: 7, minZ: -4.5, maxZ: 1.5 },
-    ...benchStation('north', 0),
-    roomAisleX: -1,
-    frontAisleZ: -4.5,
-    backAisleZ: 1.5,
-    doorInside: { x: -1, z: -4.5 },
-    doorOutside: { x: -1, z: -4.5 },
-    band: 'middle',
-  },
-  '02-software-web': {
-    roomId: 'workbench-north',
-    roomBounds: { id: 'workbench-north', minX: -9, maxX: 7, minZ: -4.5, maxZ: 1.5 },
-    ...benchStation('north', 1),
-    roomAisleX: -1,
-    frontAisleZ: -4.5,
-    backAisleZ: 1.5,
-    doorInside: { x: -1, z: -4.5 },
-    doorOutside: { x: -1, z: -4.5 },
-    band: 'middle',
-  },
-  '03-ui-ux': {
-    roomId: 'workbench-north',
-    roomBounds: { id: 'workbench-north', minX: -9, maxX: 7, minZ: -4.5, maxZ: 1.5 },
-    ...benchStation('north', 2),
-    roomAisleX: -1,
-    frontAisleZ: -4.5,
-    backAisleZ: 1.5,
-    doorInside: { x: -1, z: -4.5 },
-    doorOutside: { x: -1, z: -4.5 },
-    band: 'middle',
-  },
-  '04-dokumen': {
-    roomId: 'workbench-north',
-    roomBounds: { id: 'workbench-north', minX: -9, maxX: 7, minZ: -4.5, maxZ: 1.5 },
-    ...benchStation('north', 3),
-    roomAisleX: -1,
-    frontAisleZ: -4.5,
-    backAisleZ: 1.5,
-    doorInside: { x: -1, z: -4.5 },
-    doorOutside: { x: -1, z: -4.5 },
-    band: 'middle',
-  },
-  '05-3d-animasi': {
-    roomId: 'workbench-north',
-    roomBounds: { id: 'workbench-north', minX: -9, maxX: 7, minZ: -4.5, maxZ: 1.5 },
-    ...benchStation('north', 4),
-    roomAisleX: -1,
-    frontAisleZ: -4.5,
-    backAisleZ: 1.5,
-    doorInside: { x: -1, z: -4.5 },
-    doorOutside: { x: -1, z: -4.5 },
-    band: 'middle',
-  },
-  '06-video-motion': {
-    roomId: 'workbench-north',
-    roomBounds: { id: 'workbench-north', minX: -9, maxX: 7, minZ: -4.5, maxZ: 1.5 },
-    ...benchStation('north', 5),
-    roomAisleX: -1,
-    frontAisleZ: -4.5,
-    backAisleZ: 1.5,
-    doorInside: { x: -1, z: -4.5 },
-    doorOutside: { x: -1, z: -4.5 },
-    band: 'middle',
-  },
-
-  // Workbench 2 (facing south) — stations 0-5
-  '07-konten-edukasi-motivasi': {
-    roomId: 'workbench-south',
-    roomBounds: { id: 'workbench-south', minX: -9, maxX: 7, minZ: 1.5, maxZ: 6.5 },
-    ...benchStation('south', 0),
-    roomAisleX: -1,
-    frontAisleZ: 1.5,
-    backAisleZ: 6.5,
-    doorInside: { x: -1, z: 1.5 },
-    doorOutside: { x: -1, z: 1.5 },
-    band: 'middle',
-  },
-  '08-researcher-rekomendasi': {
-    roomId: 'workbench-south',
-    roomBounds: { id: 'workbench-south', minX: -9, maxX: 7, minZ: 1.5, maxZ: 6.5 },
-    ...benchStation('south', 1),
-    roomAisleX: -1,
-    frontAisleZ: 1.5,
-    backAisleZ: 6.5,
-    doorInside: { x: -1, z: 1.5 },
-    doorOutside: { x: -1, z: 1.5 },
-    band: 'middle',
-  },
-  '09-file-manager': {
-    roomId: 'workbench-south',
-    roomBounds: { id: 'workbench-south', minX: -9, maxX: 7, minZ: 1.5, maxZ: 6.5 },
-    ...benchStation('south', 2),
-    roomAisleX: -1,
-    frontAisleZ: 1.5,
-    backAisleZ: 6.5,
-    doorInside: { x: -1, z: 1.5 },
-    doorOutside: { x: -1, z: 1.5 },
-    band: 'middle',
-  },
-  '10-release': {
-    roomId: 'workbench-south',
-    roomBounds: { id: 'workbench-south', minX: -9, maxX: 7, minZ: 1.5, maxZ: 6.5 },
-    ...benchStation('south', 3),
-    roomAisleX: -1,
-    frontAisleZ: 1.5,
-    backAisleZ: 6.5,
-    doorInside: { x: -1, z: 1.5 },
-    doorOutside: { x: -1, z: 1.5 },
-    band: 'middle',
-  },
-  '11-security': {
-    roomId: 'workbench-south',
-    roomBounds: { id: 'workbench-south', minX: -9, maxX: 7, minZ: 1.5, maxZ: 6.5 },
-    ...benchStation('south', 4),
-    roomAisleX: -1,
-    frontAisleZ: 1.5,
-    backAisleZ: 6.5,
-    doorInside: { x: -1, z: 1.5 },
-    doorOutside: { x: -1, z: 1.5 },
-    band: 'middle',
-  },
-  '12-supervisor': {
-    roomId: 'workbench-south',
-    roomBounds: { id: 'workbench-south', minX: -9, maxX: 7, minZ: 1.5, maxZ: 6.5 },
-    ...benchStation('south', 5),
-    roomAisleX: -1,
-    frontAisleZ: 1.5,
-    backAisleZ: 6.5,
-    doorInside: { x: -1, z: 1.5 },
-    doorOutside: { x: -1, z: 1.5 },
-    band: 'middle',
-  },
+function buildAgentRoutes(): Record<string, AgentRoomRouteSpec> {
+  const routes: Record<string, AgentRoomRouteSpec> = {
+    '00-orchestrator': {
+      roomId: 'ceo-room',
+      desk: CEO_DESK,
+      chair: { x: CEO_DESK.x, z: CEO_DESK.z + 1.05 },
+      seatFacing: Math.PI,
+      readySpot: { x: CEO_DESK.x, z: -10.5 },
+      doneSpot: { x: CEO_DESK.x, z: -6.4 },
+    },
+  }
+  for (const bench of WORKBENCHES) {
+    // +1 = the side where chairs are, -1 = the open side behind the monitors
+    const seatSide = bench.facingNorth ? 1 : -1
+    bench.agentIds.forEach((agentId, index) => {
+      const x = bench.x + stationOffsetX(index, bench.agentIds.length)
+      routes[agentId] = {
+        roomId: bench.id,
+        desk: { x, z: bench.z },
+        chair: { x, z: bench.z + seatSide * WORKBENCH.chairOffset },
+        seatFacing: bench.facingNorth ? Math.PI : 0,
+        readySpot: { x, z: bench.z - seatSide * 1.5 },
+        doneSpot: { x, z: bench.z - seatSide * 2.4 },
+      }
+    })
+  }
+  return routes
 }
+
+/** Routing & workstation layout for all 13 agents of Tim Agent Iky */
+export const AGENT_ROOM_ROUTES: Record<string, AgentRoomRouteSpec> = buildAgentRoutes()
 
 /** Architectural walls & glass partitions (single source of truth for 3D scene & collision boxes) */
 export const ARCHITECTURAL_SEGMENTS: readonly WallSegmentSpec[] = [
@@ -286,36 +173,30 @@ export const ARCHITECTURAL_SEGMENTS: readonly WallSegmentSpec[] = [
   // Perimeter: East (glass railing)
   { id: 'outer_east', from: [16.5, -11.5], to: [16.5, 11.5], height: 1.25, thickness: 0.2, kind: 'wall' },
 
-  // CEO Room partitions
-  { id: 'ceo_wall_s', from: [-9, -11.5], to: [-9, -5], height: 3.4, thickness: 0.15, kind: 'wall' },
-  { id: 'ceo_wall_e', from: [-9, -5], to: [-2, -5], height: 3.4, thickness: 0.15, kind: 'wall' },
+  // CEO Room: glass front with a 1.2m door gap, solid wall shared with the meeting room
   { id: 'ceo_glass_w1', from: [-16.5, -5], to: [-13.1, -5], height: 3.4, kind: 'glass', panels: 3 },
   { id: 'ceo_glass_w2', from: [-11.9, -5], to: [-9, -5], height: 3.4, kind: 'glass', panels: 2 },
+  { id: 'ceo_mtg_wall', from: [-9, -11.5], to: [-9, -5], height: 3.4, thickness: 0.15, kind: 'wall' },
 
-  // Meeting Room (fully glazed)
-  { id: 'mtg_glass_n', from: [-9, -11.5], to: [-2, -11.5], height: 3.4, kind: 'glass', panels: 4 },
+  // Meeting Room: glass front with a 1.2m door gap
+  { id: 'mtg_glass_s1', from: [-9, -5], to: [-6.6, -5], height: 3.4, kind: 'glass', panels: 2 },
+  { id: 'mtg_glass_s2', from: [-5.4, -5], to: [-2, -5], height: 3.4, kind: 'glass', panels: 3 },
   { id: 'mtg_glass_e', from: [-2, -11.5], to: [-2, -5], height: 3.4, kind: 'glass', panels: 3 },
-  { id: 'mtg_glass_s', from: [-2, -5], to: [-9, -5], height: 3.4, kind: 'glass', panels: 3 },
-  { id: 'mtg_glass_w', from: [-9, -5], to: [-9, -11.5], height: 3.4, kind: 'glass', panels: 4 },
 
-  // Library
-  { id: 'lib_glass_n', from: [-2, -11.5], to: [5, -11.5], height: 3.4, kind: 'glass', panels: 4 },
+  // Library: solid front with a 1.2m door gap
+  { id: 'lib_wall_s1', from: [-2, -5], to: [1, -5], height: 3.4, thickness: 0.15, kind: 'wall' },
+  { id: 'lib_wall_s2', from: [2.2, -5], to: [5, -5], height: 3.4, thickness: 0.15, kind: 'wall' },
   { id: 'lib_glass_e', from: [5, -11.5], to: [5, -5], height: 3.4, kind: 'glass', panels: 3 },
-  { id: 'lib_wall_s', from: [5, -5], to: [-2, -5], height: 3.4, thickness: 0.15, kind: 'wall' },
-  { id: 'lib_wall_w', from: [-2, -5], to: [-2, -11.5], height: 3.4, thickness: 0.15, kind: 'wall' },
 
   // Elevator shaft
-  { id: 'elev_n', from: [5.2, -11.5], to: [9.8, -11.5], height: 4.2, thickness: 0.2, kind: 'wall' },
   { id: 'elev_e', from: [9.8, -11.5], to: [9.8, -8.4], height: 4.2, thickness: 0.2, kind: 'wall' },
   { id: 'elev_s', from: [9.8, -8.4], to: [5.2, -8.4], height: 4.2, thickness: 0.2, kind: 'wall' },
   { id: 'elev_w', from: [5.2, -8.4], to: [5.2, -11.5], height: 4.2, thickness: 0.2, kind: 'wall' },
 
-  // Server Room (fully enclosed)
-  { id: 'srv_n', from: [10, -11.5], to: [16, -11.5], height: 3.4, thickness: 0.2, kind: 'wall' },
+  // Server Room: solid walls with a 1.2m door gap at the west end of the front
+  { id: 'srv_w', from: [10, -11.5], to: [10, -5], height: 3.4, thickness: 0.2, kind: 'wall' },
+  { id: 'srv_s', from: [11.4, -5], to: [16, -5], height: 3.4, thickness: 0.2, kind: 'wall' },
   { id: 'srv_e', from: [16, -11.5], to: [16, -5], height: 3.4, thickness: 0.2, kind: 'wall' },
-  { id: 'srv_s_e', from: [12, -5], to: [16, -5], height: 3.4, thickness: 0.2, kind: 'wall' },
-  { id: 'srv_s_w1', from: [10, -5], to: [11.5, -5], height: 3.4, thickness: 0.2, kind: 'wall' },
-  { id: 'srv_w', from: [10, -5], to: [10, -11.5], height: 3.4, thickness: 0.2, kind: 'wall' },
 
   // Lounge screen
   { id: 'lounge_screen', from: [-16.5, 5], to: [-7, 5], height: 1.45, kind: 'glass', panels: 4 },
@@ -332,21 +213,8 @@ function segmentToRect(seg: WallSegmentSpec): Rect2D {
   }
 }
 
-function buildAgentDeskObstacles(): Rect2D[] {
-  const out: Rect2D[] = []
-  for (const [id, route] of Object.entries(AGENT_ROOM_ROUTES)) {
-    const isLead = id === '00-orchestrator'
-    const halfW = isLead ? 1.2 : 0.76
-    const halfD = isLead ? 0.56 : 0.43
-    out.push({
-      id: `desk_${id}`,
-      minX: route.desk.x - halfW,
-      maxX: route.desk.x + halfW,
-      minZ: route.desk.z - halfD,
-      maxZ: route.desk.z + halfD,
-    })
-  }
-  return out
+function centeredRect(id: string, x: number, z: number, width: number, depth: number): Rect2D {
+  return { id, minX: x - width / 2, maxX: x + width / 2, minZ: z - depth / 2, maxZ: z + depth / 2 }
 }
 
 function buildMcpRackObstacles(): Rect2D[] {
@@ -361,32 +229,21 @@ function buildMcpRackObstacles(): Rect2D[] {
 
 /** Solid furniture collision footprints (tables, desks, counters, sofas, racks, stage) */
 export const FURNITURE_OBSTACLES: readonly Rect2D[] = [
-  // Meeting table
-  { id: 'meeting_table', minX: -8.5, maxX: -2.5, minZ: -10.35, maxZ: -5.65 },
-  // CEO desk + credenza
-  { id: 'ceo_desk', minX: -14.2, maxX: -11.8, minZ: -9.7, maxZ: -8.7 },
-  { id: 'ceo_credenza', minX: -14, maxX: -12, minZ: -7.8, maxZ: -7.2 },
-  // Workbench 1 (6 stations)
-  { id: 'bench1', minX: -5.6, maxX: 3.2, minZ: -1.75, maxZ: -0.25 },
-  // Workbench 2 (6 stations)
-  { id: 'bench2', minX: -5.6, maxX: 3.2, minZ: 2.65, maxZ: 4.15 },
-  // Library reading tables
-  { id: 'reading_table1', minX: 0.1, maxX: 1.9, minZ: -9.35, maxZ: -8.45 },
-  { id: 'reading_table2', minX: -0.3, maxX: 1.5, minZ: -9.35, maxZ: -8.45 },
-  // Cafe bar (horizontal)
-  { id: 'cafe_bar_h', minX: 9.5, maxX: 14.5, minZ: -0.35, maxZ: 0.35 },
-  // Cafe bar (vertical)
-  { id: 'cafe_bar_v', minX: 14.45, maxX: 15.15, minZ: 0.3, maxZ: 4.3 },
-  // Cafe island
-  { id: 'cafe_island', minX: 9.8, maxX: 12.2, minZ: 7.0, maxZ: 8.2 },
-  // Server racks (6)
-  { id: 'srv_rack_1', minX: 11.15, maxX: 11.85, minZ: -10.1, maxZ: -9.1 },
-  { id: 'srv_rack_2', minX: 12.65, maxX: 13.35, minZ: -10.1, maxZ: -9.1 },
-  { id: 'srv_rack_3', minX: 14.15, maxX: 14.85, minZ: -10.1, maxZ: -9.1 },
-  { id: 'srv_rack_4', minX: 11.15, maxX: 11.85, minZ: -6.9, maxZ: -5.9 },
-  { id: 'srv_rack_5', minX: 12.65, maxX: 13.35, minZ: -6.9, maxZ: -5.9 },
-  { id: 'srv_rack_6', minX: 14.15, maxX: 14.85, minZ: -6.9, maxZ: -5.9 },
-  ...buildAgentDeskObstacles(),
+  centeredRect('meeting_table', MEETING_TABLE.x, MEETING_TABLE.z, MEETING_TABLE.width, MEETING_TABLE.depth),
+  centeredRect('meeting_tv_wall', -8.85, -8.2, 0.24, 5.1),
+  centeredRect('ceo_desk', CEO_DESK.x, CEO_DESK.z, 2.4, 1.1),
+  centeredRect('ceo_credenza', -13, -7.5, 2.0, 0.6),
+  ...WORKBENCHES.map((bench) =>
+    centeredRect(bench.id, bench.x, bench.z, WORKBENCH.width, WORKBENCH.depth),
+  ),
+  centeredRect('reading_table1', -0.7, -8.7, 0.9, 1.8),
+  centeredRect('reading_table2', 1.5, -8.7, 0.9, 1.8),
+  // Cafe bars include their back shelves
+  { id: 'cafe_bar_h', minX: 9.5, maxX: 14.5, minZ: -0.4, maxZ: 0.65 },
+  { id: 'cafe_bar_v', minX: 14.15, maxX: 15.2, minZ: -0.2, maxZ: 4.8 },
+  centeredRect('cafe_island', 11, 7.6, 2.4, 1.2),
+  centeredRect('cafe_fridge', 13.4, 7.6, 0.86, 0.86),
+  centeredRect('lounge_beanbags', -11.5, 7.2, 3.2, 2.6),
   ...buildMcpRackObstacles(),
 ]
 

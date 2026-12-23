@@ -2,7 +2,7 @@ import { getLocalizedStatusDisplay, type SupportedLocale } from '../domain/statu
 import type { AgentState } from '../domain/types'
 
 export const MONITOR_WIDTH = 256
-export const MONITOR_HEIGHT = 192
+export const MONITOR_HEIGHT = 144
 
 export function createMonitorCanvas(): HTMLCanvasElement {
   const canvas = document.createElement('canvas')
@@ -35,9 +35,9 @@ export function drawMonitor(
   ctx.textAlign = 'center'
   ctx.textBaseline = 'middle'
 
-  ctx.font = 'bold 72px sans-serif'
+  ctx.font = 'bold 64px sans-serif'
   ctx.fillText(display.symbol, w / 2, h / 2 - 18)
 
-  ctx.font = 'bold 20px sans-serif'
+  ctx.font = 'bold 22px sans-serif'
   ctx.fillText(display.label, w / 2, h - 28)
 }

@@ -516,6 +516,121 @@ export function mcpTelemetryTexture(): THREE.CanvasTexture {
   })
 }
 
+/** Polished slab with long diagonal veins, used on counters and bistro tables. */
+export function marbleSlabTexture(tone: 'white' | 'green'): THREE.CanvasTexture {
+  const palette =
+    tone === 'white'
+      ? { base: '#f1eee8', cloud: 'rgba(176, 172, 164, 0.10)', vein: '120, 116, 110', gold: 'rgba(190, 150, 88, 0.35)' }
+      : { base: '#1f4437', cloud: 'rgba(92, 142, 118, 0.12)', vein: '176, 208, 190', gold: 'rgba(214, 182, 118, 0.3)' }
+  return getOrCreateTexture(
+    `marble-slab-${tone}`,
+    512,
+    512,
+    (ctx) => {
+      const rand = createRandom(tone === 'white' ? 97 : 131)
+      ctx.fillStyle = palette.base
+      ctx.fillRect(0, 0, 512, 512)
+      ctx.fillStyle = palette.cloud
+      for (let i = 0; i < 40; i += 1) {
+        ctx.beginPath()
+        ctx.arc(rand() * 512, rand() * 512, 30 + rand() * 80, 0, Math.PI * 2)
+        ctx.fill()
+      }
+      for (let v = 0; v < 22; v += 1) {
+        const strong = v < 6
+        ctx.strokeStyle = v % 7 === 3 ? palette.gold : `rgba(${palette.vein}, ${(strong ? 0.34 : 0.14 + rand() * 0.1).toFixed(3)})`
+        ctx.lineWidth = strong ? 2 + rand() * 2.5 : 0.7 + rand()
+        let x = rand() * 640 - 120
+        let y = -10
+        ctx.beginPath()
+        ctx.moveTo(x, y)
+        while (y < 522) {
+          x += 8 + rand() * 34 - 8
+          y += 18 + rand() * 30
+          ctx.lineTo(x, y)
+        }
+        ctx.stroke()
+      }
+    },
+    [1, 1],
+  )
+}
+
+export function herringboneFloorTexture(repeat: [number, number]): THREE.CanvasTexture {
+  return getOrCreateTexture(
+    `herringbone-${repeat[0]}x${repeat[1]}`,
+    512,
+    512,
+    (ctx) => {
+      const rand = createRandom(29)
+      const tones = ['#6b4a34', '#745139', '#62432f', '#7b573e', '#6a4832']
+      ctx.fillStyle = '#4a3324'
+      ctx.fillRect(0, 0, 512, 512)
+      // Planks of 32x128 in a pattern that repeats every 256 px in both directions
+      const plank = (x: number, y: number, w: number, h: number) => {
+        for (const ox of [-512, 0, 512]) {
+          for (const oy of [-512, 0, 512]) {
+            ctx.fillRect(x + ox + 1, y + oy + 1, w - 2, h - 2)
+          }
+        }
+      }
+      for (let diagonal = 0; diagonal < 16; diagonal += 1) {
+        for (let k = 0; k < 2; k += 1) {
+          const x = diagonal * 32 + k * 256
+          const y = diagonal * 32
+          ctx.fillStyle = tones[Math.floor(rand() * tones.length)]!
+          plank(x % 512, y % 512, 128, 32)
+          ctx.fillStyle = tones[Math.floor(rand() * tones.length)]!
+          plank((x + 128) % 512, (y - 96 + 512) % 512, 32, 128)
+        }
+      }
+    },
+    repeat,
+  )
+}
+
+export function cafeMenuTexture(): THREE.CanvasTexture {
+  return getOrCreateTexture('cafe-menu', 512, 320, (ctx) => {
+    ctx.fillStyle = '#1b211f'
+    ctx.fillRect(0, 0, 512, 320)
+    ctx.fillStyle = '#d8b46a'
+    ctx.fillRect(16, 16, 480, 2)
+    ctx.fillRect(16, 302, 480, 2)
+    ctx.textAlign = 'center'
+    ctx.font = 'bold 44px Georgia, serif'
+    ctx.fillText('KAFE KANTOR', 256, 68)
+    ctx.font = '26px Georgia, serif'
+    ctx.fillStyle = '#f3efe4'
+    ctx.textAlign = 'left'
+    const columns = [
+      ['Espresso', 'Kopi Susu', 'Cappuccino', 'Kopi Tubruk'],
+      ['Teh Melati', 'Cokelat Panas', 'Croissant', 'Kue Lapis'],
+    ]
+    columns.forEach((items, c) => items.forEach((item, i) => ctx.fillText(item, 52 + c * 230, 126 + i * 44)))
+  })
+}
+
+/** Laptop screen with a simple document window. */
+export function laptopScreenTexture(): THREE.CanvasTexture {
+  return getOrCreateTexture('laptop-screen', 256, 160, (ctx) => {
+    ctx.fillStyle = '#24425c'
+    ctx.fillRect(0, 0, 256, 160)
+    ctx.fillStyle = '#f7f8f9'
+    ctx.fillRect(22, 14, 212, 128)
+    ctx.fillStyle = '#dfe4e9'
+    ctx.fillRect(22, 14, 212, 12)
+    ctx.fillStyle = '#2e6f58'
+    ctx.fillRect(34, 36, 88, 10)
+    ctx.fillStyle = '#aab3bd'
+    for (let i = 0; i < 6; i += 1) ctx.fillRect(34, 56 + i * 12, 86 - (i % 3) * 14, 4)
+    const bars = [30, 48, 38, 62, 54]
+    bars.forEach((h, i) => {
+      ctx.fillStyle = i === 3 ? '#e08a3c' : '#4c86b0'
+      ctx.fillRect(138 + i * 17, 128 - h, 11, h)
+    })
+  })
+}
+
 export function disposeCachedTextures(): void {
   for (const texture of textureCache.values()) {
     texture.dispose()

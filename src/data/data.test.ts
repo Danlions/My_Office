@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { AGENTS, TEAM_DEFINITIONS } from './agents'
 import { MCP_SERVERS, validateMcpServers } from './mcpServers'
-import { OFFICE_BOUNDS } from './officeLayout'
+import { ARCHITECTURAL_SEGMENTS, CAFE_ROOM, DESK_BLOCKS, FURNITURE_OBSTACLES, OFFICE_BOUNDS } from './officeLayout'
 import { OFFICE_ROOMS } from './rooms'
 import { SCENARIO } from './scenario'
 import { validateAgents, validateScenario } from '../domain/validate'
@@ -109,6 +109,33 @@ describe('data agen Tim Agent Iky (13 agen), ruangan & server MCP', () => {
       expect(server.position.x, server.id).toBeGreaterThan(10)
       expect(server.position.x, server.id).toBeLessThan(16)
       expect(server.position.z, server.id).toBeLessThan(-5)
+    }
+  })
+
+  it('meja kerja terbagi dua blok, masing-masing 3 depan dan 3 belakang, tanpa agen ganda', () => {
+    expect(DESK_BLOCKS).toHaveLength(2)
+    for (const block of DESK_BLOCKS) {
+      expect(block.rows.map((row) => row.side).sort()).toEqual(['north', 'south'])
+      for (const row of block.rows) expect(row.agentIds).toHaveLength(3)
+    }
+    const seated = DESK_BLOCKS.flatMap((block) => block.rows.flatMap((row) => [...row.agentIds]))
+    const specialists = AGENTS.map((a) => a.id).filter((id) => id !== '00-orchestrator')
+    expect([...seated].sort()).toEqual([...specialists].sort())
+  })
+
+  it('dapur dan kafe berada di dalam ruangan kaca yang tertutup di keempat sisi', () => {
+    const glass = ARCHITECTURAL_SEGMENTS.filter((seg) => seg.id.startsWith('cafe_glass'))
+    expect(glass.every((seg) => seg.kind === 'glass')).toBe(true)
+    for (const side of ['n', 'e', 's', 'w1', 'w2']) {
+      expect(glass.map((seg) => seg.id)).toContain(`cafe_glass_${side}`)
+    }
+    const inside = FURNITURE_OBSTACLES.filter((box) => /^(kitchen|cafe)_/.test(box.id))
+    expect(inside.length).toBeGreaterThanOrEqual(5)
+    for (const box of inside) {
+      expect(box.minX, box.id).toBeGreaterThan(CAFE_ROOM.minX)
+      expect(box.maxX, box.id).toBeLessThan(CAFE_ROOM.maxX)
+      expect(box.minZ, box.id).toBeGreaterThan(CAFE_ROOM.minZ)
+      expect(box.maxZ, box.id).toBeLessThan(CAFE_ROOM.maxZ)
     }
   })
 

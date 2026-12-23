@@ -1,4 +1,4 @@
-import { AGENT_ROOM_ROUTES, CEO_DESK, MEETING_TABLE, type Point2D } from './officeLayout'
+import { AGENT_ROOM_ROUTES, CAFE_ROOM, CEO_DESK, MEETING_TABLE, type Point2D } from './officeLayout'
 import { MCP_SERVERS } from './mcpServers'
 
 export type RoomId =
@@ -55,7 +55,7 @@ export const OFFICE_ROOMS: readonly RoomPreset[] = [
     id: 'overview',
     label: 'Seluruh Kantor',
     summary:
-      'Tampilan menyeluruh kantor loft 33m x 23m dengan ruang Orchestrator, ruang meeting, perpustakaan, dua meja kerja panjang, kafe, lounge, 13 agen Tim Agent Iky (77 skill terverifikasi), dan Ruangan Server MCP.',
+      'Tampilan menyeluruh kantor loft 33m x 23m dengan ruang Orchestrator, ruang meeting, perpustakaan, dua blok meja kerja (masing-masing 3 depan dan 3 belakang), kafe dan dapur di ruangan kaca, lounge, 13 agen Tim Agent Iky (77 skill terverifikasi), dan Ruangan Server MCP.',
     cameraPos: [26.5, 25.5, 30.0],
     cameraTarget: [0, 0.7, 0.2],
   },
@@ -141,20 +141,20 @@ export const OFFICE_ROOMS: readonly RoomPreset[] = [
   {
     id: 'library',
     label: 'Perpustakaan',
-    summary: 'Ruang baca dengan dua meja, rak buku, dan sudut tanaman.',
+    summary: 'Ruang baca dengan dua meja, empat rak buku, dan kursi baca.',
     ...frame([{ x: 1.2, z: -8.4 }], true),
   },
   {
     id: 'pantry',
-    label: 'Kafe Kantor',
-    summary: 'Bar kopi berbentuk L dengan mesin espresso, meja island, wastafel, dan kulkas.',
-    ...frame([{ x: 10, z: 0 }, { x: 14.5, z: 7.6 }]),
+    label: 'Kafe & Dapur',
+    summary: 'Ruangan kaca berisi dapur lengkap, meja bar marmer dengan mesin espresso dan etalase kue, serta area duduk kafe.',
+    ...frame([{ x: CAFE_ROOM.minX + 2, z: 1 }, { x: CAFE_ROOM.maxX - 2, z: 8 }], true),
   },
   {
     id: 'lounge',
     label: 'Lounge',
-    summary: 'Area santai dengan beanbag warna-warni di atas karpet anyaman.',
-    ...frame([{ x: -11.5, z: 7.2 }]),
+    summary: 'Area santai dengan sofa, kursi santai, dan beanbag di atas karpet anyaman.',
+    ...frame([{ x: -11.7, z: 7.2 }]),
   },
   {
     id: 'lobby',

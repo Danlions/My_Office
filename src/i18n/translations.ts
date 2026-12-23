@@ -261,7 +261,7 @@ const EN_DICT: UiDictionary = {
 const ROOM_LABELS_EN: Record<RoomId, { label: string; summary: string }> = {
   overview: {
     label: 'Full Office',
-    summary: 'Overview of the 33m x 23m Tim Agent Iky 3D loft office with 13 agents, shared workbenches, and the MCP Server Room.',
+    summary: 'Overview of the 33m x 23m Tim Agent Iky 3D loft office with 13 agents, two desk blocks (3 in front, 3 behind), a glass-walled cafe and kitchen, and the MCP Server Room.',
   },
   'orchestrator-suite': {
     label: 'Orchestrator Suite',
@@ -313,15 +313,15 @@ const ROOM_LABELS_EN: Record<RoomId, { label: string; summary: string }> = {
   },
   library: {
     label: 'Library',
-    summary: 'Reading room with two tables, bookshelves, and plants.',
+    summary: 'Reading room with two tables, four bookcases, and a reading chair.',
   },
   pantry: {
-    label: 'Office Cafe',
-    summary: 'L-shaped coffee bar with espresso machines, an island with a sink, and a refrigerator.',
+    label: 'Cafe & Kitchen',
+    summary: 'Glass-walled room with a full kitchen, a marble bar with an espresso machine and pastry case, and cafe seating.',
   },
   lounge: {
     label: 'Lounge',
-    summary: 'Relaxed corner with colorful beanbags on a woven rug.',
+    summary: 'Relaxed corner with a sofa, armchairs, and beanbags on a woven rug.',
   },
   lobby: {
     label: 'Elevator Lobby',

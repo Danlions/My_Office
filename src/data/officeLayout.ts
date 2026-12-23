@@ -40,12 +40,19 @@ export interface AgentRoomRouteSpec {
   doneSpot: Point2D
 }
 
-export interface WorkbenchSpec {
-  id: 'workbench-north' | 'workbench-south'
+/** One row of desks inside a block; both rows of a block share the same centre line. */
+export interface DeskRowSpec {
+  id: string
+  /** Side of the block the row sits on. South-row agents look north and vice versa. */
+  side: 'north' | 'south'
+  agentIds: readonly string[]
+}
+
+export interface DeskBlockSpec {
+  id: 'desk-block-a' | 'desk-block-b'
   x: number
   z: number
-  facingNorth: boolean
-  agentIds: readonly string[]
+  rows: readonly DeskRowSpec[]
 }
 
 /** Global building footprint (1 unit = 1 meter): 33m x 23m loft interior */
@@ -63,48 +70,48 @@ export const AGENT_RADIUS = 0.32
 export const MIN_AGENT_SEPARATION = 0.78
 export const PREFERRED_AGENT_SEPARATION = 0.98
 
-/** Dimensions shared by the 3D workbench model, chairs, status monitors, and collision boxes */
-export const WORKBENCH = {
-  stationSpacing: 1.6,
-  width: 10,
-  depth: 1.5,
-  chairOffset: 1.1,
+/** Dimensions shared by the 3D desks, chairs, status monitors, and collision boxes */
+export const DESK = {
+  width: 1.6,
+  depth: 0.8,
+  height: 0.74,
+  /** Seat centre measured from the centre line of the block */
+  chairOffset: 1.08,
 } as const
 
-export const WORKBENCHES: readonly WorkbenchSpec[] = [
+/** Two blocks of six desks: three in front and three behind, facing each other. */
+export const DESK_BLOCKS: readonly DeskBlockSpec[] = [
   {
-    id: 'workbench-north',
-    x: -1,
-    z: -1,
-    facingNorth: true,
-    agentIds: [
-      '01-iot-mekatronika',
-      '02-software-web',
-      '03-ui-ux',
-      '04-dokumen',
-      '05-3d-animasi',
-      '06-video-motion',
+    id: 'desk-block-a',
+    x: -5.2,
+    z: 1.4,
+    rows: [
+      { id: 'desk-block-a-north', side: 'north', agentIds: ['03-ui-ux', '05-3d-animasi', '10-release'] },
+      { id: 'desk-block-a-south', side: 'south', agentIds: ['01-iot-mekatronika', '02-software-web', '11-security'] },
     ],
   },
   {
-    id: 'workbench-south',
-    x: -1,
-    z: 3.4,
-    facingNorth: false,
-    agentIds: [
-      '07-konten-edukasi-motivasi',
-      '08-researcher-rekomendasi',
-      '09-file-manager',
-      '10-release',
-      '11-security',
-      '12-supervisor',
+    id: 'desk-block-b',
+    x: 2.4,
+    z: 1.4,
+    rows: [
+      {
+        id: 'desk-block-b-north',
+        side: 'north',
+        agentIds: ['08-researcher-rekomendasi', '09-file-manager', '12-supervisor'],
+      },
+      {
+        id: 'desk-block-b-south',
+        side: 'south',
+        agentIds: ['06-video-motion', '07-konten-edukasi-motivasi', '04-dokumen'],
+      },
     ],
   },
 ]
 
-/** Station X offset relative to the workbench center. */
-export function stationOffsetX(index: number, stations: number, spacing: number = WORKBENCH.stationSpacing): number {
-  return (index - (stations - 1) / 2) * spacing
+/** X offset of item `index` in a centred row of `count` items. */
+export function rowOffsetX(index: number, count: number, spacing: number = DESK.width): number {
+  return (index - (count - 1) / 2) * spacing
 }
 
 export const CEO_DESK: Point2D = { x: -13, z: -9.2 }
@@ -123,7 +130,7 @@ export const MEETING_NAV = {
 /** 12 conference chairs: 6 along each long side of the meeting table */
 export const MEETING_SEATS: readonly MeetingSeatSpec[] = (['north', 'south'] as const).flatMap((row) =>
   Array.from({ length: 6 }, (_, i) => ({
-    x: MEETING_TABLE.x + stationOffsetX(i, 6, 0.84),
+    x: MEETING_TABLE.x + rowOffsetX(i, 6, 0.84),
     z: MEETING_TABLE.z + (row === 'north' ? -1.15 : 1.15),
     facing: row === 'north' ? 0 : Math.PI,
     row,
@@ -141,26 +148,44 @@ function buildAgentRoutes(): Record<string, AgentRoomRouteSpec> {
       doneSpot: { x: CEO_DESK.x, z: -6.4 },
     },
   }
-  for (const bench of WORKBENCHES) {
-    // +1 = the side where chairs are, -1 = the open side behind the monitors
-    const seatSide = bench.facingNorth ? 1 : -1
-    bench.agentIds.forEach((agentId, index) => {
-      const x = bench.x + stationOffsetX(index, bench.agentIds.length)
-      routes[agentId] = {
-        roomId: bench.id,
-        desk: { x, z: bench.z },
-        chair: { x, z: bench.z + seatSide * WORKBENCH.chairOffset },
-        seatFacing: bench.facingNorth ? Math.PI : 0,
-        readySpot: { x, z: bench.z - seatSide * 1.5 },
-        doneSpot: { x, z: bench.z - seatSide * 2.4 },
-      }
-    })
+  for (const block of DESK_BLOCKS) {
+    for (const row of block.rows) {
+      const outward = row.side === 'south' ? 1 : -1
+      row.agentIds.forEach((agentId, index) => {
+        const x = block.x + rowOffsetX(index, row.agentIds.length)
+        const zAt = (distance: number) => block.z + outward * distance
+        routes[agentId] = {
+          roomId: row.id,
+          desk: { x, z: zAt(DESK.depth / 2) },
+          chair: { x, z: zAt(DESK.chairOffset) },
+          seatFacing: row.side === 'south' ? Math.PI : 0,
+          readySpot: { x, z: zAt(2.15) },
+          doneSpot: { x, z: zAt(3.05) },
+        }
+      })
+    }
   }
   return routes
 }
 
 /** Routing & workstation layout for all 13 agents of Tim Agent Iky */
 export const AGENT_ROOM_ROUTES: Record<string, AgentRoomRouteSpec> = buildAgentRoutes()
+
+/** Glass-walled cafe and kitchen in the south-east corner */
+export const CAFE_ROOM = { minX: 8, maxX: 16.2, minZ: -1, maxZ: 11.2, doorFrom: 5.4, doorTo: 6.7 } as const
+
+/** Round bistro tables, kitchen run, and serving island inside the glass room */
+export const KITCHEN_COUNTER = { x: 12.2, z: -0.56, width: 7.6, depth: 0.66 } as const
+export const CAFE_ISLAND = { x: 12.4, z: 2.3, width: 4.8, depth: 0.9 } as const
+export const CAFE_TABLES: readonly Point2D[] = [
+  { x: 11.1, z: 6.1 },
+  { x: 14.2, z: 6.1 },
+]
+export const CAFE_BANQUETTE = { x: 12.4, z: 10.55, width: 6.4, depth: 0.7 } as const
+export const CAFE_BANQUETTE_TABLES: readonly Point2D[] = [10.2, 12.4, 14.6].map((x) => ({ x, z: 9.75 }))
+
+/** Informal table with four chairs in the west of the open plan */
+export const HUDDLE_TABLE: Point2D = { x: -12.6, z: 0.4 }
 
 /** Architectural walls & glass partitions (single source of truth for 3D scene & collision boxes) */
 export const ARCHITECTURAL_SEGMENTS: readonly WallSegmentSpec[] = [
@@ -198,6 +223,13 @@ export const ARCHITECTURAL_SEGMENTS: readonly WallSegmentSpec[] = [
   { id: 'srv_s', from: [11.4, -5], to: [16, -5], height: 3.4, thickness: 0.2, kind: 'wall' },
   { id: 'srv_e', from: [16, -11.5], to: [16, -5], height: 3.4, thickness: 0.2, kind: 'wall' },
 
+  // Glass room for the cafe and kitchen, with a 1.3m door gap on the west side
+  { id: 'cafe_glass_n', from: [CAFE_ROOM.minX, CAFE_ROOM.minZ], to: [CAFE_ROOM.maxX, CAFE_ROOM.minZ], height: 3.2, kind: 'glass', panels: 6 },
+  { id: 'cafe_glass_w1', from: [CAFE_ROOM.minX, CAFE_ROOM.minZ], to: [CAFE_ROOM.minX, CAFE_ROOM.doorFrom], height: 3.2, kind: 'glass', panels: 5 },
+  { id: 'cafe_glass_w2', from: [CAFE_ROOM.minX, CAFE_ROOM.doorTo], to: [CAFE_ROOM.minX, CAFE_ROOM.maxZ], height: 3.2, kind: 'glass', panels: 3 },
+  { id: 'cafe_glass_e', from: [CAFE_ROOM.maxX, CAFE_ROOM.minZ], to: [CAFE_ROOM.maxX, CAFE_ROOM.maxZ], height: 3.2, kind: 'glass', panels: 8 },
+  { id: 'cafe_glass_s', from: [CAFE_ROOM.minX, CAFE_ROOM.maxZ], to: [CAFE_ROOM.maxX, CAFE_ROOM.maxZ], height: 3.2, kind: 'glass', panels: 6 },
+
   // Lounge screen
   { id: 'lounge_screen', from: [-16.5, 5], to: [-7, 5], height: 1.45, kind: 'glass', panels: 4 },
 ]
@@ -233,17 +265,18 @@ export const FURNITURE_OBSTACLES: readonly Rect2D[] = [
   centeredRect('meeting_tv_wall', -8.85, -8.2, 0.24, 5.1),
   centeredRect('ceo_desk', CEO_DESK.x, CEO_DESK.z, 2.4, 1.1),
   centeredRect('ceo_credenza', -13, -7.5, 2.0, 0.6),
-  ...WORKBENCHES.map((bench) =>
-    centeredRect(bench.id, bench.x, bench.z, WORKBENCH.width, WORKBENCH.depth),
-  ),
+  // Slightly shallower than the desks: hands and forearms reach over the edge
+  ...DESK_BLOCKS.map((block) => centeredRect(block.id, block.x, block.z, DESK.width * 3, DESK.depth * 2 - 0.16)),
+  centeredRect('huddle_table', HUDDLE_TABLE.x, HUDDLE_TABLE.z, 1.9, 1.9),
+  centeredRect('storage_wall', -15.95, 0, 0.6, 6.4),
   centeredRect('reading_table1', -0.7, -8.7, 0.9, 1.8),
   centeredRect('reading_table2', 1.5, -8.7, 0.9, 1.8),
-  // Cafe bars include their back shelves
-  { id: 'cafe_bar_h', minX: 9.5, maxX: 14.5, minZ: -0.4, maxZ: 0.65 },
-  { id: 'cafe_bar_v', minX: 14.15, maxX: 15.2, minZ: -0.2, maxZ: 4.8 },
-  centeredRect('cafe_island', 11, 7.6, 2.4, 1.2),
-  centeredRect('cafe_fridge', 13.4, 7.6, 0.86, 0.86),
-  centeredRect('lounge_beanbags', -11.5, 7.2, 3.2, 2.6),
+  centeredRect('kitchen_counter', KITCHEN_COUNTER.x, KITCHEN_COUNTER.z, KITCHEN_COUNTER.width, KITCHEN_COUNTER.depth),
+  centeredRect('cafe_island', CAFE_ISLAND.x, CAFE_ISLAND.z, CAFE_ISLAND.width, CAFE_ISLAND.depth),
+  ...CAFE_TABLES.map(({ x, z }, i) => centeredRect(`cafe_table_${i + 1}`, x, z, 1.7, 1.7)),
+  centeredRect('cafe_banquette', CAFE_BANQUETTE.x, 10, CAFE_BANQUETTE.width, 2.1),
+  centeredRect('lounge_sofa', -11.7, 6.1, 2.6, 1),
+  centeredRect('lounge_seating', -11.7, 8.2, 4.6, 2.4),
   ...buildMcpRackObstacles(),
 ]
 

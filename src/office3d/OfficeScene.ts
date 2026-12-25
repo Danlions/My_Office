@@ -8,18 +8,22 @@ import {
   CAFE_ROOM,
   CEO_DESK,
   DESK_BLOCKS,
+  FLOOR_HEIGHT,
   HUDDLE_TABLE,
   LIFT_LOBBY,
   LOUNGE_X,
   OFFICE_PLANTS,
   TABLE_TENNIS,
+  UPPER_OFFSET,
   WAITING_ROOM,
   WAITING_TABLE,
   WALL_HEIGHT,
   WINDOW_BENCHES,
+  floorOf,
+  type FloorIndex,
 } from '../data/officeLayout'
 import type { IdleActivity } from '../data/idleSpots'
-import { OFFICE_ROOMS, type RoomId } from '../data/rooms'
+import { FLOOR_OVERVIEWS, OFFICE_ROOMS, type RoomId } from '../data/rooms'
 import type { SupportedLocale } from '../domain/statusPresentation'
 import type { Agent, AgentState, AgentStatus, McpHealthStatus } from '../domain/types'
 import { placeLabels, type LabelItem } from './labelPlacement'
@@ -45,7 +49,7 @@ import { buildFixtures } from './fixtures'
 import { disposeHandProps } from './handProps'
 import { disposeKitResources, type Placement } from './kit'
 import { buildLibrary } from './library'
-import { buildLift } from './lift'
+import { LiftView } from './lift'
 import {
   buildLEDStrip,
   buildMcpServerRack,
@@ -60,6 +64,7 @@ import {
   type PaletteMaterials,
 } from './props'
 import type { SeatSet } from './seats'
+import { Shopkeeper } from './shopkeeper'
 import { TennisBall } from './tableTennis'
 import {
   concreteFloorTexture,
@@ -70,6 +75,7 @@ import {
   serverFloorTexture,
   woodFloorTexture,
 } from './textures'
+import { LIFT_WALLS, UpperStorey } from './upperStorey'
 import { buildWaitingRoom } from './waitingRoom'
 import { buildWallDecor } from './wallDecor'
 import { buildDeskBlock, buildLeadWorkstation, buildTaskChairs } from './workstation'
@@ -94,6 +100,8 @@ export interface OfficeSceneOptions {
   onSelectShelf?: (id: string) => void
   /** An agent without a task started or stopped something */
   onActivityChange?: (agentId: string, activity: IdleActivity | null) => void
+  /** The viewed floor changed, or somebody took the lift */
+  onFloorChange?: (floor: FloorIndex, people: readonly [number, number]) => void
   theme?: OfficeTheme
   locale?: SupportedLocale
   wallpaperMode?: boolean
@@ -126,6 +134,11 @@ const NOTHING: PickResult = { agentId: null, mcpId: null, shelfId: null }
 const OVERVIEW_PRESET = OFFICE_ROOMS[0]!
 const INITIAL_CAMERA_POS = new THREE.Vector3(...OVERVIEW_PRESET.cameraPos)
 const INITIAL_CAMERA_TARGET = new THREE.Vector3(...OVERVIEW_PRESET.cameraTarget)
+/** On the office floor, lift cabs that leave upwards vanish at this height, just above the walls */
+const OFFICE_CUT = 3.62
+const NO_CUT = 1000
+/** Lamps that make it bright after dark: x, height, z */
+const FILL_LIGHTS = [[-6, 4.4, 0], [8, 4.4, 0], [12.2, 2.7, 6.5]] as const
 
 /** The north and west sides have framed windows; every other glass wall is slim floor-to-beam glazing. */
 function isWindowWall(segmentId: string): boolean {
@@ -165,10 +178,17 @@ export class OfficeScene {
   private readonly tennisBall = new TennisBall()
   private readonly barista: CafeBarista
   private readonly tableware = new CafeTableware()
+  private readonly shopkeeper: Shopkeeper
+  private lift!: LiftView
+  private upperStorey!: UpperStorey
+  private readonly cut = new THREE.Plane(new THREE.Vector3(0, -1, 0), OFFICE_CUT)
+  private floor: FloorIndex = 0
+  private people: [number, number] = [0, 0]
   /** Chairs that turn along with the people using them */
   private readonly seatSets: SeatSet[] = []
   /** Walls that hide the library shelves from the pointer */
   private readonly shelfScreens: THREE.Object3D[] = []
+  private readonly onFloorChange?: OfficeSceneOptions['onFloorChange']
   private readonly onProjectLabel?: (agentId: string, pos: ProjectedAgentLabel) => void
 
   private readonly mats: PaletteMaterials
@@ -177,6 +197,7 @@ export class OfficeScene {
   private readonly ceilingLedMat: THREE.MeshStandardMaterial
   private readonly hemiLight: THREE.HemisphereLight
   private readonly sunLight: THREE.DirectionalLight
+  private readonly sunOffset = new THREE.Vector3()
   private readonly eveningFillLights: THREE.PointLight[] = []
 
   private readonly clock = new THREE.Clock()
@@ -206,6 +227,7 @@ export class OfficeScene {
     this.onProjectLabel = options.onProjectLabel
     this.onSelectShelf = options.onSelectShelf
     this.onActivityChange = options.onActivityChange
+    this.onFloorChange = options.onFloorChange
     this.theme = options.theme ?? 'day'
     this.locale = options.locale ?? 'id'
     this.wallpaperMode = options.wallpaperMode ?? false
@@ -215,6 +237,7 @@ export class OfficeScene {
 
     this.navigation = new AgentNavigationSystem(options.agents.map((a) => a.id), { idleLife: true })
     this.barista = new CafeBarista(this.navigation)
+    this.shopkeeper = new Shopkeeper(this.navigation)
 
     this.renderer = new THREE.WebGLRenderer({
       antialias: true,
@@ -226,6 +249,8 @@ export class OfficeScene {
     this.renderer.shadowMap.type = THREE.PCFSoftShadowMap
     this.renderer.toneMapping = THREE.ACESFilmicToneMapping
     this.renderer.toneMappingExposure = 1.06
+    // One plane at all times: only its height changes, so switching floors needs no new shaders
+    this.renderer.clippingPlanes = [this.cut]
     this.container.appendChild(this.renderer.domElement)
 
     this.scene = new THREE.Scene()
@@ -280,7 +305,7 @@ export class OfficeScene {
     this.sunLight.shadow.camera.far = 90
     this.sunLight.shadow.normalBias = 0.035
     this.sunLight.shadow.bias = -0.0002
-    this.scene.add(this.sunLight)
+    this.scene.add(this.sunLight, this.sunLight.target)
 
     this.highlight = new THREE.Mesh(
       new THREE.RingGeometry(0.62, 0.78, 28),
@@ -313,11 +338,13 @@ export class OfficeScene {
     this.doors = new OfficeDoors(this.mats, this.wallMat, this.wallCapMat, this.locale)
     this.scene.add(this.doors.group, this.tennisBall.mesh, this.barista.character.group, this.tableware.group)
     this.buildCorporateOffice()
+    this.scene.add(this.shopkeeper.character.group)
     options.agents.forEach((agent, index) => {
       this.buildAgentDeskAndCharacter(agent, index)
     })
     this.applyTheme(this.theme)
     this.applyHideLightsState()
+    this.applyFloor()
     this.handleResize()
 
     window.addEventListener('resize', this.handleResize)
@@ -339,8 +366,9 @@ export class OfficeScene {
         const radius = 38.5
         this.camera.position.x = Math.sin(angle + 0.72) * radius
         this.camera.position.z = Math.cos(angle + 0.72) * radius
-        this.camera.position.y = 22.8 + Math.sin(elapsed * 0.22) * 0.5
+        this.camera.position.y = this.floorY + 22.8 + Math.sin(elapsed * 0.22) * 0.5
         this.controls.target.copy(INITIAL_CAMERA_TARGET)
+        this.controls.target.y += this.floorY
       } else if (this.cameraFlight) {
         const factor = reducedMotion ? 1 : Math.min(1, delta * 5.2)
         this.camera.position.lerp(this.cameraFlight.pos, factor)
@@ -355,22 +383,33 @@ export class OfficeScene {
         }
       }
       this.controls.update()
-      this.clampControlsTarget()
+      if (!this.cameraFlight) this.clampControlsTarget()
 
       // Step strict multi-agent anti-collision navigation and sync 3D characters
       this.navigation.step(delta, reducedMotion)
+      const people: [number, number] = [0, 0]
       for (const [agentId, handle] of this.characters.entries()) {
         const navState = this.navigation.getAgent(agentId)
         if (navState) {
           handle.character.syncFromNav(navState, elapsed, reducedMotion)
-          const activity = navState.arrived ? navState.activity : null
+          people[floorOf(navState.x)] += 1
+          // Whoever is above the cut would still cast a shadow
+          handle.character.group.visible = this.floor === 1 || navState.y < OFFICE_CUT - 0.2
+          const activity = navState.lift ? 'lift' : navState.arrived ? navState.activity : null
           if (this.lastActivities.get(agentId) !== activity) {
             this.lastActivities.set(agentId, activity)
             this.onActivityChange?.(agentId, activity)
           }
         }
       }
+      if (people[0] !== this.people[0] || people[1] !== this.people[1]) {
+        this.people = people
+        this.onFloorChange?.(this.floor, people)
+      }
       const agents = this.navigation.getAllAgents()
+      this.lift.update(this.navigation.lifts.cars)
+      this.shopkeeper.update(elapsed, delta, reducedMotion)
+      this.upperStorey.update(agents, delta, reducedMotion)
       this.barista.update(elapsed, delta, reducedMotion)
       this.tableware.update(this.navigation.cafe)
       for (const seats of this.seatSets) seats.update(agents)
@@ -419,6 +458,7 @@ export class OfficeScene {
     this.theme = theme
     this.applyTheme(theme)
     this.applyHideLightsState()
+    this.applyFloor()
   }
 
   setLocale(locale: SupportedLocale): void {
@@ -426,6 +466,7 @@ export class OfficeScene {
     this.locale = locale
     this.redrawMonitors()
     this.doors.setLocale(locale)
+    this.upperStorey.setLocale(locale)
   }
 
   setWallpaperMode(enabled: boolean): void {
@@ -460,23 +501,60 @@ export class OfficeScene {
     this.selectedMcpId = id && this.mcpRacks.has(id) ? id : null
     if (this.selectedMcpId) {
       this.selectedAgentId = null
+      this.setFloor(0)
     }
   }
 
   flyToRoom(roomId: RoomId): void {
     const preset = OFFICE_ROOMS.find((room) => room.id === roomId) ?? OVERVIEW_PRESET
+    this.showFloor(preset.floor ?? 0)
     this.cameraFlight = {
-      pos: new THREE.Vector3(...preset.cameraPos),
-      target: new THREE.Vector3(...preset.cameraTarget),
+      pos: new THREE.Vector3(...preset.cameraPos).setY(preset.cameraPos[1] + this.floorY),
+      target: new THREE.Vector3(...preset.cameraTarget).setY(preset.cameraTarget[1] + this.floorY),
     }
+  }
+
+  /** Shows the other floor from the same angle. */
+  setFloor(floor: FloorIndex): void {
+    if (floor === this.floor) return
+    const pos = (this.cameraFlight?.pos ?? this.camera.position).clone()
+    const target = (this.cameraFlight?.target ?? this.controls.target).clone()
+    const rise = (floor - this.floor) * FLOOR_HEIGHT
+    this.showFloor(floor)
+    pos.y += rise
+    target.y += rise
+    this.cameraFlight = { pos, target }
+  }
+
+  private get floorY(): number {
+    return this.floor * FLOOR_HEIGHT
+  }
+
+  private showFloor(floor: FloorIndex): void {
+    if (floor === this.floor) return
+    this.floor = floor
+    this.applyFloor()
+    this.onFloorChange?.(floor, this.people)
+  }
+
+  private applyFloor(): void {
+    this.upperStorey.group.visible = this.floor === 1
+    this.shopkeeper.character.group.visible = this.floor === 1
+    this.cut.constant = this.floor ? NO_CUT : OFFICE_CUT
+    this.sunLight.target.position.y = this.floorY
+    this.sunLight.position.copy(this.sunOffset)
+    this.sunLight.position.y += this.floorY
+    this.eveningFillLights.forEach((light, i) => { light.position.y = FILL_LIGHTS[i]![1] + this.floorY })
+    this.lastProjectedLabels.clear()
   }
 
   resetView(): void {
     this.cameraFlight = null
     this.controls.enableDamping = false
     this.controls.reset()
-    this.camera.position.copy(INITIAL_CAMERA_POS)
-    this.controls.target.copy(INITIAL_CAMERA_TARGET)
+    const { cameraPos, cameraTarget } = OFFICE_ROOMS.find((room) => room.id === FLOOR_OVERVIEWS[this.floor])!
+    this.camera.position.set(cameraPos[0], cameraPos[1] + this.floorY, cameraPos[2])
+    this.controls.target.set(cameraTarget[0], cameraTarget[1] + this.floorY, cameraTarget[2])
     this.controls.update()
     this.controls.enableDamping = true
   }
@@ -504,6 +582,7 @@ export class OfficeScene {
     this.selectedAgentId = id && this.agentsById.has(id) ? id : null
     if (this.selectedAgentId) {
       this.selectedMcpId = null
+      if (!this.isOnView(this.selectedAgentId)) this.setFloor(this.floor === 0 ? 1 : 0)
     }
     if (!this.selectedAgentId && !this.selectedMcpId) {
       this.highlight.visible = false
@@ -532,7 +611,9 @@ export class OfficeScene {
     })
     for (const { character } of this.characters.values()) character.dispose()
     this.barista.character.dispose()
+    this.shopkeeper.character.dispose()
     this.doors.dispose()
+    this.upperStorey.dispose()
     disposeHandProps()
     this.scene.environment?.dispose()
     disposeCharacterSharedResources()
@@ -573,6 +654,7 @@ export class OfficeScene {
 
   private applyHideLightsState(): void {
     this.lampsGroup.visible = !this.hideLights
+    this.upperStorey.setLamps(!this.hideLights)
     for (const light of this.eveningFillLights) {
       if (this.hideLights) {
         light.intensity = 0
@@ -582,44 +664,26 @@ export class OfficeScene {
     }
   }
 
+  /** Whether an agent is on the floor that is being looked at; in the lift it changes halfway. */
+  private isOnView(agentId: string): boolean {
+    const nav = this.navigation.getAgent(agentId)
+    return !!nav && Math.round(nav.y / FLOOR_HEIGHT) === this.floor
+  }
+
+  private placeRing(ring: THREE.Mesh, height: number, scale: number, agentId: string | null, mcpId: string | null): void {
+    const nav = agentId && this.isOnView(agentId) ? this.navigation.getAgent(agentId) : undefined
+    const rack = !agentId && mcpId && this.floor === 0 ? this.mcpRacks.get(mcpId)?.group.position : undefined
+    ring.visible = !!(nav ?? rack)
+    if (nav) ring.position.set(nav.x - floorOf(nav.x) * UPPER_OFFSET, nav.y + height, nav.z)
+    else if (rack) ring.position.set(rack.x, height, rack.z)
+    ring.scale.setScalar(rack ? scale * 1.12 : scale)
+  }
+
   private syncSelectionRings(elapsed: number, reducedMotion: boolean): void {
     const pulse = reducedMotion ? 1 : 1 + Math.sin(elapsed * 4.5) * 0.05
-
-    if (this.selectedAgentId) {
-      const nav = this.navigation.getAgent(this.selectedAgentId)
-      if (nav) {
-        this.highlight.position.set(nav.x, 0.032, nav.z)
-        this.highlight.scale.setScalar(pulse)
-        this.highlight.visible = true
-      }
-    } else if (this.selectedMcpId) {
-      const rack = this.mcpRacks.get(this.selectedMcpId)
-      if (rack) {
-        this.highlight.position.set(rack.group.position.x, 0.032, rack.group.position.z)
-        this.highlight.scale.setScalar(pulse * 1.12)
-        this.highlight.visible = true
-      }
-    } else {
-      this.highlight.visible = false
-    }
-
-    if (this.hoveredAgentId && this.hoveredAgentId !== this.selectedAgentId) {
-      const nav = this.navigation.getAgent(this.hoveredAgentId)
-      if (nav) {
-        this.hoverRing.position.set(nav.x, 0.028, nav.z)
-        this.hoverRing.scale.setScalar(1)
-        this.hoverRing.visible = true
-      }
-    } else if (this.hoveredMcpId && this.hoveredMcpId !== this.selectedMcpId) {
-      const rack = this.mcpRacks.get(this.hoveredMcpId)
-      if (rack) {
-        this.hoverRing.position.set(rack.group.position.x, 0.028, rack.group.position.z)
-        this.hoverRing.scale.setScalar(1.12)
-        this.hoverRing.visible = true
-      }
-    } else {
-      this.hoverRing.visible = false
-    }
+    const other = <T>(hovered: T, selected: T) => (hovered === selected ? null : hovered)
+    this.placeRing(this.highlight, 0.032, pulse, this.selectedAgentId, this.selectedMcpId)
+    this.placeRing(this.hoverRing, 0.028, 1, other(this.hoveredAgentId, this.selectedAgentId), other(this.hoveredMcpId, this.selectedMcpId))
   }
 
   private handleControlsStart = (): void => {
@@ -637,7 +701,7 @@ export class OfficeScene {
       this.hemiLight.groundColor.set('#2c241d')
       this.hemiLight.intensity = 0.74
       this.scene.environmentIntensity = 0.16
-      this.sunLight.position.set(18, 28, -14)
+      this.sunOffset.set(18, 28, -14)
       this.sunLight.color.set('#9ab8df')
       this.sunLight.intensity = 0.85
     } else if (theme === 'sunset') {
@@ -650,7 +714,7 @@ export class OfficeScene {
       this.hemiLight.groundColor.set('#4a3126')
       this.hemiLight.intensity = 0.86
       this.scene.environmentIntensity = 0.24
-      this.sunLight.position.set(-28, 11, 16)
+      this.sunOffset.set(-28, 11, 16)
       this.sunLight.color.set('#ff9d5c')
       this.sunLight.intensity = 2.05
     } else {
@@ -663,7 +727,7 @@ export class OfficeScene {
       this.hemiLight.groundColor.set('#745e49')
       this.hemiLight.intensity = 0.96
       this.scene.environmentIntensity = 0.38
-      this.sunLight.position.set(22, 28, 18)
+      this.sunOffset.set(22, 28, 18)
       this.sunLight.color.set('#fff8ed')
       this.sunLight.intensity = 2.1
     }
@@ -672,7 +736,7 @@ export class OfficeScene {
   private clampControlsTarget(): void {
     this.controls.target.x = Math.min(20.5, Math.max(-20.5, this.controls.target.x))
     this.controls.target.z = Math.min(13.0, Math.max(-13.0, this.controls.target.z))
-    this.controls.target.y = Math.min(3.2, Math.max(0.2, this.controls.target.y))
+    this.controls.target.y = this.floorY + Math.min(3.2, Math.max(0.2, this.controls.target.y - this.floorY))
   }
 
   private projectLabels(): void {
@@ -686,6 +750,7 @@ export class OfficeScene {
       handle.character.getAnchorWorldPosition(this.projectedVec)
       this.projectedVec.project(this.camera)
       const visible =
+        this.isOnView(agentId) &&
         this.projectedVec.z < 1 &&
         Math.abs(this.projectedVec.x) <= 0.96 &&
         Math.abs(this.projectedVec.y) <= 0.96
@@ -782,8 +847,11 @@ export class OfficeScene {
       -((event.clientY - rect.top) / rect.height) * 2 + 1,
     )
     this.raycaster.setFromCamera(this.pointerNdc, this.camera)
-    const hits = this.raycaster.intersectObjects(this.clickableMeshes, false)
-    const hit = hits[0]
+    const [hit] = this.raycaster.intersectObjects(this.clickableMeshes, false).filter(({ object }) => {
+      const { agentId } = object.userData as { agentId?: string }
+      // Screens, racks, and shelves belong to the office floor
+      return agentId && !this.monitors.some(({ mesh }) => mesh === object) ? this.isOnView(agentId) : this.floor === 0
+    })
     if (!hit) return NOTHING
     const shelfId = (hit.object.userData.shelfAgentId as string) ?? null
     if (shelfId) {
@@ -894,7 +962,7 @@ export class OfficeScene {
     // --- WALLS, GLASS, AND PILLARS ---
     // Built from the same segments that drive agent collision, so walls and doors always agree
     for (const seg of ARCHITECTURAL_SEGMENTS) {
-      if (seg.kind === 'glass') continue
+      if (seg.kind === 'glass' || LIFT_WALLS.includes(seg.id)) continue
       const wall = buildWall(seg.from, seg.to, WALL_HEIGHT, this.wallMat, this.wallCapMat, seg.thickness ?? 0.15, seg.id)
       this.scene.add(wall)
       this.shelfScreens.push(wall)
@@ -927,8 +995,11 @@ export class OfficeScene {
     this.addFurnished(library)
     this.clickableMeshes.push(...library.hitboxes)
 
-    // 4. LIFT (North center-east): two cabs, the shaft behind them, and the lobby
-    this.scene.add(buildLift(this.mats, cafe, this.ceilingLedMat))
+    // 4. LIFT (North center-east): two cabs that run between the floors, the shaft, and the lobby
+    this.lift = new LiftView(this.mats, cafe, this.ceilingLedMat, this.wallMat, this.wallCapMat)
+    this.upperStorey = new UpperStorey(this.mats, cafe, this.ceilingLedMat, this.wallMat, this.wallCapMat, this.locale)
+    this.upperStorey.group.add(this.lift.upper)
+    this.scene.add(this.lift.group, this.upperStorey.group)
 
     // 5. SERVER ROOM (NE corner: 10..16, -11..-5)
     // One rack per MCP server, at the same position used for agent collision
@@ -1021,14 +1092,13 @@ export class OfficeScene {
     this.lampsGroup.add(ledInst)
 
     // Evening fill lights
-    for (const [px, pz] of [[-6, 0], [8, 0], [12.2, 6.5]] as const) {
+    for (const [px, py, pz] of FILL_LIGHTS) {
       const point = new THREE.PointLight('#fff0d6', 1.0, 36, 1.35)
-      point.position.set(px, 4.4, pz)
+      point.position.set(px, py, pz)
       if (px > 10) {
         // Warm light that stays inside the glass room
         point.color.set('#ffc98a')
         point.distance = 13
-        point.position.y = 2.7
       }
       this.scene.add(point)
       this.eveningFillLights.push(point)

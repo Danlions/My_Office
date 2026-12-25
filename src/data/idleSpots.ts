@@ -20,6 +20,7 @@ import {
   chairPull,
   type ChairSpec,
   type Point2D,
+  type Rect2D,
 } from './officeLayout'
 
 /** What an agent does while there is no task. Drives the pose, the hand prop, and the name tag. */
@@ -40,6 +41,14 @@ export type IdleActivity =
   | 'window'
   | 'water'
   | 'tennis'
+  | 'lift'
+  | 'sleep'
+  | 'shop'
+  | 'pay'
+  | 'eat'
+  | 'tv'
+  | 'toilet'
+  | 'wash'
 
 export const IDLE_ACTIVITY_LABELS: Record<IdleActivity, { id: string; en: string }> = {
   rest: { id: 'Istirahat di meja', en: 'Resting at desk' },
@@ -58,6 +67,14 @@ export const IDLE_ACTIVITY_LABELS: Record<IdleActivity, { id: string; en: string
   window: { id: 'Melihat ke luar', en: 'Enjoying the view' },
   water: { id: 'Minum air', en: 'Drinking water' },
   tennis: { id: 'Main tenis meja', en: 'Playing table tennis' },
+  lift: { id: 'Naik lift', en: 'Taking the lift' },
+  sleep: { id: 'Tidur', en: 'Sleeping' },
+  shop: { id: 'Belanja', en: 'Shopping' },
+  pay: { id: 'Bayar di kasir', en: 'Paying' },
+  eat: { id: 'Makan camilan', en: 'Having a bite' },
+  tv: { id: 'Nonton TV', en: 'Watching TV' },
+  toilet: { id: 'Di toilet', en: 'In the toilet' },
+  wash: { id: 'Cuci tangan', en: 'Washing hands' },
 }
 
 export interface IdleSpot extends Point2D {
@@ -72,21 +89,25 @@ export interface IdleSpot extends Point2D {
   pull?: number
   /** Spots sharing a pair id are only used by two agents together. */
   pair?: string
+  /** Only these agents use the spot, such as the owner of a bed */
+  only?: readonly string[]
+  /** Walks up to the seat facing it and turns round there, as in a toilet cubicle */
+  forwards?: boolean
 }
 
-function isOpenFloor({ x, z }: Point2D): boolean {
-  return OBSTACLE_BOXES.every((r) => x < r.minX - 0.34 || x > r.maxX + 0.34 || z < r.minZ - 0.34 || z > r.maxZ + 0.34)
+function isOpenFloor({ x, z }: Point2D, obstacles: readonly Rect2D[]): boolean {
+  return obstacles.every((r) => x < r.minX - 0.34 || x > r.maxX + 0.34 || z < r.minZ - 0.34 || z > r.maxZ + 0.34)
 }
 
 /**
  * Open floor next to a chair at a table: beside it when there is room, otherwise diagonally behind it,
  * clear of the chair when it slides back.
  */
-function besideChair({ x, z, facing }: ChairSpec): Point2D {
+function besideChair({ x, z, facing }: ChairSpec, obstacles: readonly Rect2D[]): Point2D {
   for (const turn of [Math.PI / 2, -Math.PI / 2, 2, -2, 2.3, -2.3, 2.5, -2.5]) {
     for (const distance of [0.76, 0.84, 0.92, 1, 1.1]) {
       const point = { x: x + Math.sin(facing + turn) * distance, z: z + Math.cos(facing + turn) * distance }
-      if (isOpenFloor(point)) return point
+      if (isOpenFloor(point, obstacles)) return point
     }
   }
   return { x: x - Math.sin(facing) * 0.8, z: z - Math.cos(facing) * 0.8 }
@@ -95,12 +116,12 @@ function besideChair({ x, z, facing }: ChairSpec): Point2D {
 const CHAIR_HIP = 0.555
 const SOFA_HIP = 0.53
 
-function chairSpot(id: string, chair: ChairSpec, activity: IdleActivity, hipY = CHAIR_HIP, pair?: string): IdleSpot {
-  return { id, activity, ...chair, hipY, approach: besideChair(chair), pull: chairPull(chair), ...(pair ? { pair } : {}) }
+export function chairSpot(id: string, chair: ChairSpec, activity: IdleActivity, hipY = CHAIR_HIP, pair?: string, obstacles: readonly Rect2D[] = OBSTACLE_BOXES): IdleSpot {
+  return { id, activity, ...chair, hipY, approach: besideChair(chair, obstacles), pull: chairPull(chair, obstacles), ...(pair ? { pair } : {}) }
 }
 
 /** Three seats on a sofa whose front points along `rotationY`. */
-function sofaSpots(id: string, sofa: Point2D, rotationY: number, activity: IdleActivity): IdleSpot[] {
+export function sofaSpots(id: string, sofa: Point2D, rotationY: number, activity: IdleActivity): IdleSpot[] {
   const forward = { x: Math.sin(rotationY), z: Math.cos(rotationY) }
   return [-0.71, 0, 0.71].map((offset, i) => {
     const base = { x: sofa.x + forward.z * offset, z: sofa.z - forward.x * offset }
@@ -180,6 +201,6 @@ export const IDLE_SPOTS: readonly IdleSpot[] = [
   { id: 'chat-corridor-e', activity: 'chat', pair: 'chat-corridor', x: -3.1, z: -3.4, facing: -Math.PI / 2 },
   { id: 'chat-aisle-w', activity: 'chat', pair: 'chat-aisle', x: 1, z: 3.3, facing: Math.PI / 2 },
   { id: 'chat-aisle-e', activity: 'chat', pair: 'chat-aisle', x: 2, z: 3.3, facing: -Math.PI / 2 },
-  { id: 'chat-lobby-w', activity: 'chat', pair: 'chat-lobby', x: 7.1, z: -6.4, facing: Math.PI / 2 },
-  { id: 'chat-lobby-e', activity: 'chat', pair: 'chat-lobby', x: 8.1, z: -6.4, facing: -Math.PI / 2 },
+  { id: 'chat-server-w', activity: 'chat', pair: 'chat-server', x: 12.9, z: -2.9, facing: Math.PI / 2 },
+  { id: 'chat-server-e', activity: 'chat', pair: 'chat-server', x: 13.9, z: -2.9, facing: -Math.PI / 2 },
 ]

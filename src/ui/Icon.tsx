@@ -33,6 +33,14 @@ export const ACTIVITY_ICONS: Record<IdleActivity, IconName> = {
   window: 'eye',
   water: 'water',
   tennis: 'tennis',
+  lift: 'lift',
+  sleep: 'bed',
+  shop: 'cart',
+  pay: 'receipt',
+  eat: 'snack',
+  tv: 'tv',
+  toilet: 'toilet',
+  wash: 'soap',
 }
 
 export function Icon({ name, size = 18 }: { name: IconName; size?: number }) {
@@ -44,7 +52,7 @@ interface IconButtonProps extends ButtonHTMLAttributes<HTMLButtonElement> {
   /** Accessible name; also shown as a tooltip on hover and keyboard focus */
   label: string
   iconSize?: number
-  tooltip?: 'below' | 'above' | 'left'
+  tooltip?: 'below' | 'above' | 'left' | 'right'
 }
 
 /** Icon-only button with a tooltip. */

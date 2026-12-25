@@ -1,7 +1,7 @@
 import * as THREE from 'three'
 import { Kit } from './kit'
 
-export type HandPropKind = 'mug' | 'cup' | 'can' | 'phone' | 'book' | 'pen' | 'paddle'
+export type HandPropKind = 'mug' | 'cup' | 'can' | 'phone' | 'book' | 'pen' | 'paddle' | 'bag' | 'bread'
 
 interface PropSpec {
   /** Offset from the palm (or from the middle of both palms), in the agent's own space */
@@ -67,6 +67,28 @@ const SPECS: Record<HandPropKind, PropSpec> = {
     draw: (kit) => {
       kit.cyl('#f4f4f2', 0.009, 0.009, 0.1, [0, 0, 0], { seg: 8 })
       kit.cyl('#2563eb', 0.0095, 0.007, 0.035, [0, 0.06, 0], { seg: 8 })
+    },
+  },
+  bag: {
+    // Paper carrier bag hanging from the hand
+    offset: [0, -0.2, 0],
+    pitch: 0,
+    draw: (kit) => {
+      kit.box('#c99a63', [0.1, 0.22, 0.19], [0, 0, 0], { r: 0.006 })
+      kit.box('#a87a47', [0.09, 0.004, 0.18], [0, 0.108, 0])
+      kit.box('#175940', [0.102, 0.075, 0.12], [0, 0.01, 0], { r: 0.004 })
+      for (const x of [-0.035, 0.035]) kit.tube('#8a6238', [[x, 0.105, -0.045], [x * 0.3, 0.19, -0.02], [x * 0.3, 0.19, 0.02], [x, 0.105, 0.045]], 0.004)
+      kit.cyl('#d9432f', 0.02, 0.02, 0.07, [0.015, 0.125, -0.05], { seg: 10 })
+      kit.box('#e8b13c', [0.02, 0.08, 0.07], [-0.02, 0.12, 0.03], { rot: [0.2, 0, 0] })
+    },
+  },
+  bread: {
+    offset: [0, 0.03, 0.03],
+    pitch: 0.2,
+    draw: (kit) => {
+      kit.ball('#c98a45', 0.03, [0, 0.012, 0], { scale: [1.2, 1, 2] })
+      kit.ball('#e6b06b', 0.02, [0, 0.026, 0.004], { scale: [1.4, 1, 2.5] })
+      kit.box('#f4f1ea', [0.07, 0.03, 0.06], [0, -0.012, -0.02], { r: 0.008 })
     },
   },
   paddle: {

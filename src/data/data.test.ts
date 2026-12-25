@@ -76,7 +76,10 @@ describe('data agen Tim Agent Iky (13 agen), ruangan & server MCP', () => {
   })
 
   it('OFFICE_ROOMS mencakup overview, seluruh ruang tim, fasilitas korporat, dan Ruangan Server MCP', () => {
-    expect(OFFICE_ROOMS).toHaveLength(18)
+    expect(OFFICE_ROOMS).toHaveLength(27)
+    expect(OFFICE_ROOMS.filter((r) => r.floor === 1).map((r) => r.id)).toEqual([
+      'dorm-overview', 'dorm-men', 'dorm-women', 'dorm-common', 'minimarket', 'toilet-men', 'toilet-women', 'cleaning-room', 'store-room',
+    ])
     expect(OFFICE_ROOMS[0]?.id).toBe('overview')
     const roomIds = OFFICE_ROOMS.map((r) => r.id)
     expect(roomIds).toContain('orchestrator-suite')

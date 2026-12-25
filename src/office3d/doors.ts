@@ -26,9 +26,9 @@ export class OfficeDoors {
   private readonly doors: DoorHandle[] = []
   private readonly signs: { spec: DoorSpec; canvas: HTMLCanvasElement; texture: THREE.CanvasTexture }[] = []
 
-  constructor(mats: PaletteMaterials, wallMat: THREE.Material, capMat: THREE.Material, locale: SupportedLocale) {
+  constructor(mats: PaletteMaterials, wallMat: THREE.Material, capMat: THREE.Material, locale: SupportedLocale, specs: readonly DoorSpec[] = DOORS) {
     this.group.name = 'office_doors'
-    for (const spec of DOORS) {
+    for (const spec of specs) {
       const width = spec.to - spec.from
       const middle = (spec.from + spec.to) / 2
       const frame = new THREE.Group()

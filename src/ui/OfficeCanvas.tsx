@@ -1,6 +1,7 @@
 import { useEffect, useRef } from 'react'
 import { soundEngine } from '../audio/soundEngine'
 import { IDLE_ACTIVITY_LABELS, type IdleActivity } from '../data/idleSpots'
+import type { FloorIndex } from '../data/officeLayout'
 import type { RoomId } from '../data/rooms'
 import { getLocalizedStatusDisplay } from '../domain/statusPresentation'
 import type { Agent, AgentState, McpHealthStatus } from '../domain/types'
@@ -12,6 +13,7 @@ import { ACTIVITY_ICONS, Icon } from './Icon'
 export interface OfficeSceneApi {
   resetView: () => void
   flyToRoom: (roomId: RoomId) => void
+  setFloor: (floor: FloorIndex) => void
   getRenderStats: () => { drawCalls: number; triangles: number }
 }
 
@@ -32,6 +34,8 @@ interface OfficeCanvasProps {
   activities?: Record<string, IdleActivity | null>
   onActivityChange?: (agentId: string, activity: IdleActivity | null) => void
   onSelectShelf?: (shelfId: string) => void
+  /** The viewed floor, and how many agents are on each */
+  onFloorChange?: (floor: FloorIndex, people: readonly [number, number]) => void
 }
 
 export function OfficeCanvas({
@@ -50,6 +54,7 @@ export function OfficeCanvas({
   activities,
   onActivityChange,
   onSelectShelf,
+  onFloorChange,
 }: OfficeCanvasProps) {
   const { locale, t } = useLanguage()
   const containerRef = useRef<HTMLDivElement | null>(null)
@@ -65,6 +70,8 @@ export function OfficeCanvas({
   const onShelfRef = useRef(onSelectShelf)
   onActivityRef.current = onActivityChange
   onShelfRef.current = onSelectShelf
+  const onFloorRef = useRef(onFloorChange)
+  onFloorRef.current = onFloorChange
 
   useEffect(() => {
     const container = containerRef.current
@@ -97,6 +104,7 @@ export function OfficeCanvas({
         onShelfRef.current?.(id)
       },
       onActivityChange: (agentId, activity) => onActivityRef.current?.(agentId, activity),
+      onFloorChange: (floor, people) => onFloorRef.current?.(floor, people),
       onProjectLabel: (agentId, pos) => {
         const el = labelRefs.current.get(agentId)
         if (!el) return
@@ -117,6 +125,7 @@ export function OfficeCanvas({
     onReadyRef.current?.({
       resetView: () => scene.resetView(),
       flyToRoom: (roomId) => scene.flyToRoom(roomId),
+      setFloor: (floor) => scene.setFloor(floor),
       getRenderStats: () => scene.getRenderStats(),
     })
 

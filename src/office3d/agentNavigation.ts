@@ -1,19 +1,25 @@
 import {
   AGENT_RADIUS,
   AGENT_ROOM_ROUTES,
+  FLOOR_HEIGHT,
   MEETING_SEATS,
   MIN_AGENT_SEPARATION,
-  OBSTACLE_BOXES,
   OFFICE_BOUNDS,
   PREFERRED_AGENT_SEPARATION,
+  UPPER_OFFSET,
   chairPull,
+  floorOf,
+  type FloorIndex,
   type Point2D,
   type Rect2D,
 } from '../data/officeLayout'
 import type { IdleActivity } from '../data/idleSpots'
+import { FLOOR_OBSTACLES, NAV_OBSTACLES } from '../data/upperFloor'
 import type { AgentStatus } from '../domain/types'
 import { CafeService } from './cafeService'
 import { IdleLife } from './idleLife'
+import { LiftService, type LiftTrip } from './liftService'
+import { MarketService } from './marketService'
 
 export interface CharacterPoseTarget {
   x: number
@@ -28,8 +34,8 @@ export interface CharacterPoseTarget {
   pull?: number
   /** Walks the last step forwards instead of backing in */
   forwards?: boolean
-  /** Brings a cup from the counter */
-  carry?: 'mug'
+  /** Brings a cup from the counter or a bag from the shop */
+  carry?: 'mug' | 'bag'
 }
 
 /** How an agent relates to a seat inside furniture: walking freely, sitting down, seated, or getting up. */
@@ -80,6 +86,10 @@ export interface ManagedAgentNavState {
   /** Failed progress checks in a row, and whether the agent is stepping aside because of them */
   stuckCount: number
   yielding: boolean
+  /** On the way to the other floor */
+  lift: LiftTrip | null
+  /** Height of the floor underfoot; it changes only in the lift */
+  y: number
 }
 
 /** Brisk pace towards a task, and an unhurried stroll in free time */
@@ -123,7 +133,7 @@ export function findIntersectingObstacle(
   x: number,
   z: number,
   radius = AGENT_RADIUS,
-  obstacles: readonly Rect2D[] = OBSTACLE_BOXES,
+  obstacles: readonly Rect2D[] = NAV_OBSTACLES,
 ): Rect2D | null {
   for (const rect of obstacles) {
     if (circleIntersectsRect(x, z, radius, rect)) return rect
@@ -136,7 +146,7 @@ export function segmentIntersectsObstacle(
   a: Point2D,
   b: Point2D,
   radius = AGENT_RADIUS,
-  obstacles: readonly Rect2D[] = OBSTACLE_BOXES,
+  obstacles: readonly Rect2D[] = NAV_OBSTACLES,
 ): Rect2D | null {
   const dist = Math.hypot(b.x - a.x, b.z - a.z)
   const steps = Math.max(2, Math.ceil(dist / 0.12))
@@ -207,7 +217,7 @@ export function seatHeading(seat: Point2D, exit: Point2D): number {
   return Math.atan2(exit.x - seat.x, exit.z - seat.z)
 }
 
-/** Walkability grid derived from OBSTACLE_BOXES, so layout edits never need new hand-written routes. */
+/** Walkability grids, one for each floor, derived from the obstacles, so layout edits never need new hand-written routes. */
 const GRID_CELL = 0.2
 const PATH_CLEARANCE = AGENT_RADIUS + 0.02
 const COMFORT_CLEARANCE = AGENT_RADIUS + 0.28
@@ -215,42 +225,48 @@ const GRID_COLS = Math.round(OFFICE_BOUNDS.width / GRID_CELL) + 1
 const GRID_ROWS = Math.round(OFFICE_BOUNDS.depth / GRID_CELL) + 1
 
 /** Cost to enter each cell: 0 = blocked, 1 = open floor, higher = hugging an obstacle. */
-let cachedGrid: Uint8Array | null = null
+interface FloorGrid {
+  floor: FloorIndex
+  cost: Uint8Array
+}
+const cachedGrids: (FloorGrid | undefined)[] = []
 
-function cellPoint(index: number): Point2D {
+function cellPoint(index: number, floor: FloorIndex): Point2D {
   return {
-    x: OFFICE_BOUNDS.minX + (index % GRID_COLS) * GRID_CELL,
+    x: floor * UPPER_OFFSET + OFFICE_BOUNDS.minX + (index % GRID_COLS) * GRID_CELL,
     z: OFFICE_BOUNDS.minZ + Math.floor(index / GRID_COLS) * GRID_CELL,
   }
 }
 
-function getGrid(): Uint8Array {
-  if (cachedGrid) return cachedGrid
-  const grid = new Uint8Array(GRID_COLS * GRID_ROWS)
-  for (let i = 0; i < grid.length; i += 1) {
-    const { x, z } = cellPoint(i)
-    if (findIntersectingObstacle(x, z, PATH_CLEARANCE)) continue
-    grid[i] = findIntersectingObstacle(x, z, COMFORT_CLEARANCE) ? 3 : 1
+function getGrid(floor: FloorIndex): FloorGrid {
+  const cached = cachedGrids[floor]
+  if (cached) return cached
+  const cost = new Uint8Array(GRID_COLS * GRID_ROWS)
+  for (let i = 0; i < cost.length; i += 1) {
+    const { x, z } = cellPoint(i, floor)
+    if (findIntersectingObstacle(x, z, PATH_CLEARANCE, FLOOR_OBSTACLES[floor])) continue
+    cost[i] = findIntersectingObstacle(x, z, COMFORT_CLEARANCE, FLOOR_OBSTACLES[floor]) ? 3 : 1
   }
-  cachedGrid = grid
+  const grid = { floor, cost }
+  cachedGrids[floor] = grid
   return grid
 }
 
 /** Closest walkable cell, preferring one that can be reached in a straight line. */
-function nearestOpenCell(p: Point2D, grid: Uint8Array): number {
+function nearestOpenCell(p: Point2D, grid: FloorGrid): number {
   const near = nearestOpenCellWithin(p, grid, 1.2)
   return near === -1 ? nearestOpenCellWithin(p, grid, Infinity) : near
 }
 
-function nearestOpenCellWithin(p: Point2D, grid: Uint8Array, reach: number): number {
+function nearestOpenCellWithin(p: Point2D, { floor, cost }: FloorGrid, reach: number): number {
   let best = -1
   let bestScore = Infinity
-  for (let i = 0; i < grid.length; i += 1) {
-    if (grid[i] === 0) continue
-    const c = cellPoint(i)
+  for (let i = 0; i < cost.length; i += 1) {
+    if (cost[i] === 0) continue
+    const c = cellPoint(i, floor)
     const dist = Math.hypot(c.x - p.x, c.z - p.z)
     if (dist > reach || dist >= bestScore) continue
-    const score = segmentIntersectsObstacle(p, c, AGENT_RADIUS - 0.01) ? dist + 100 : dist
+    const score = segmentIntersectsObstacle(p, c, AGENT_RADIUS - 0.01, FLOOR_OBSTACLES[floor]) ? dist + 100 : dist
     if (score < bestScore) {
       best = i
       bestScore = score
@@ -292,7 +308,7 @@ const NEIGHBOURS = [
 function findCellPath(
   start: number,
   goal: number,
-  grid: Uint8Array,
+  { floor, cost: grid }: FloorGrid,
   peers: readonly Point2D[],
 ): number[] | null {
   const cost = new Float64Array(grid.length).fill(Infinity)
@@ -354,7 +370,7 @@ function findCellPath(
       if (grid[next] === 0) continue
       // Never cut a blocked corner diagonally
       if (dc !== 0 && dr !== 0 && (grid[row * GRID_COLS + nc] === 0 || grid[nr * GRID_COLS + col] === 0)) continue
-      const nextCost = cost[cell]! + Math.hypot(dc, dr) * (grid[next]! + (isNearPeer(cellPoint(next), peers) ? PEER_COST : 0))
+      const nextCost = cost[cell]! + Math.hypot(dc, dr) * (grid[next]! + (isNearPeer(cellPoint(next, floor), peers) ? PEER_COST : 0))
       if (nextCost < cost[next]!) {
         cost[next] = nextCost
         parent[next] = cell
@@ -368,17 +384,18 @@ function findCellPath(
 /**
  * Obstacle-free waypoints from `from` to `to`, routed through real door gaps.
  * `peers` are spots occupied by other agents; they are walked around whenever there is room.
- * Returns [] when already there or when no route exists.
+ * Returns [] when already there, when no route exists, or when `to` is on another floor.
  */
 export function buildAgentPath(from: Point2D, to: Point2D, peers: readonly Point2D[] = []): Point2D[] {
-  if (Math.hypot(to.x - from.x, to.z - from.z) < 0.12) return []
+  const floor = floorOf(from.x)
+  if (Math.hypot(to.x - from.x, to.z - from.z) < 0.12 || floorOf(to.x) !== floor) return []
 
-  const grid = getGrid()
+  const grid = getGrid(floor)
   const cells = findCellPath(nearestOpenCell(from, grid), nearestOpenCell(to, grid), grid, peers)
   if (!cells) return []
 
   // Keep only the cells where the straight line ahead stops being clear
-  const points = [...cells.map(cellPoint), { x: to.x, z: to.z }]
+  const points = [...cells.map((cell) => cellPoint(cell, floor)), { x: to.x, z: to.z }]
   const out: Point2D[] = []
   let anchor = from
   let i = 0
@@ -386,7 +403,7 @@ export function buildAgentPath(from: Point2D, to: Point2D, peers: readonly Point
     let far = i
     while (
       far + 1 < points.length &&
-      !segmentIntersectsObstacle(anchor, points[far + 1]!, PATH_CLEARANCE - 0.005) &&
+      !segmentIntersectsObstacle(anchor, points[far + 1]!, PATH_CLEARANCE - 0.005, FLOOR_OBSTACLES[floor]) &&
       !segmentPassesPeer(anchor, points[far + 1]!, peers)
     ) {
       far += 1
@@ -437,6 +454,8 @@ function createState(id: string, slotIndex: number, target: CharacterPoseTarget)
     progressTimer: PROGRESS_CHECK_SECONDS,
     stuckCount: 0,
     yielding: false,
+    lift: null,
+    y: floorOf(target.x) * FLOOR_HEIGHT,
   }
 }
 
@@ -450,6 +469,12 @@ export class AgentNavigationSystem {
   /** The barista: walks among the agents, but has no tasks and no free time */
   private readonly staff: ManagedAgentNavState[] = []
   readonly cafe = new CafeService()
+  readonly market = new MarketService()
+  readonly lifts = new LiftService({
+    agent: (id) => this.agents.get(id)!,
+    walk: (agent) => this.planRoute(agent),
+    arrive: (agent) => this.setTarget(agent, agent.target),
+  })
   private readonly idleLife: IdleLife | null
 
   /** With `idleLife`, agents without a task wander off for coffee, a book, or a chat. */
@@ -460,8 +485,9 @@ export class AgentNavigationSystem {
       this.orderedIds.push(id)
     })
     // Built up front, so the first walk does not cause a hiccup
-    getGrid()
-    this.idleLife = options.idleLife ? new IdleLife(this, this.cafe, options.seed) : null
+    getGrid(0)
+    getGrid(1)
+    this.idleLife = options.idleLife ? new IdleLife(this, this.cafe, this.market, options.seed) : null
   }
 
   getAgent(agentId: string): ManagedAgentNavState | undefined {
@@ -522,6 +548,11 @@ export class AgentNavigationSystem {
 
   private setTarget(state: ManagedAgentNavState, target: CharacterPoseTarget): void {
     state.target = target
+    if (this.lifts.inCab(state)) {
+      // The lift takes notice of the new goal at the next stop
+      state.arrived = false
+      return
+    }
     state.stuckCount = 0
     state.yielding = false
     state.blockedTime = 0
@@ -543,6 +574,13 @@ export class AgentNavigationSystem {
       return
     }
     const goal = target.approach ?? target
+    if (floorOf(goal.x) !== floorOf(state.x)) {
+      state.arrived = false
+      state.seated = false
+      if (!state.lift) this.lifts.request(state)
+      return
+    }
+    this.lifts.cancel(state)
     if (!target.approach && Math.hypot(goal.x - state.x, goal.z - state.z) <= 0.14) {
       state.waypoints = []
       state.walking = false
@@ -557,9 +595,9 @@ export class AgentNavigationSystem {
 
   private planRoute(agent: ManagedAgentNavState): void {
     const peers = this.everyone()
-      .filter((other) => other.id !== agent.id && !other.target.approach)
-      .map((other) => other.target)
-    agent.waypoints = buildAgentPath({ x: agent.x, z: agent.z }, agent.target.approach ?? agent.target, peers)
+      .filter((other) => other.id !== agent.id && (other.lift ? !this.lifts.inCab(other) : !other.target.approach))
+      .map((other) => other.lift?.spot ?? other.target)
+    agent.waypoints = buildAgentPath({ x: agent.x, z: agent.z }, agent.lift?.spot ?? agent.target.approach ?? agent.target, peers)
     agent.yielding = false
     agent.progressX = agent.x
     agent.progressZ = agent.z
@@ -569,6 +607,7 @@ export class AgentNavigationSystem {
   /** Step the multi-agent movement & anti-collision physics simulation forward by `delta` seconds. */
   step(delta: number, reducedMotion = false): void {
     if (reducedMotion) {
+      this.lifts.reset(this.agents.values())
       for (const id of this.orderedIds) {
         const a = this.agents.get(id)!
         a.x = a.target.x
@@ -591,6 +630,7 @@ export class AgentNavigationSystem {
         a.handling = false
         a.vx = 0
         a.vz = 0
+        a.y = floorOf(a.x) * FLOOR_HEIGHT
       }
       return
     }
@@ -609,7 +649,9 @@ export class AgentNavigationSystem {
     if (a.dock === 'none') return false
     if (a.dock === 'docked') {
       if (this.staff.includes(a)) return true
-      turnTowards(a, a.target.facing, dt, 0.75)
+      const left = turnTowards(a, a.target.facing, dt, 0.75)
+      // Whoever walked up to the seat turns round first, then sits down
+      if (a.target.forwards) a.seated = a.target.seated && (a.seated || Math.abs(left) < 0.35)
       return true
     }
     if (a.seatPull > 0) return this.stepChair(a, list, dt)
@@ -641,7 +683,7 @@ export class AgentNavigationSystem {
       return true
     }
     // Bend the knees over the last stretch, so the hips arrive together with the seat
-    if (a.dock === 'in' && dist < 0.28) a.seated = a.target.seated
+    if (a.dock === 'in' && dist < 0.28 && !a.target.forwards) a.seated = a.target.seated
     const move = Math.min(DOCK_SPEED, 0.12 + Math.sqrt(2 * BRAKING * dist)) * dt
     if (dist > Math.max(move, 0.004)) {
       a.x += ((goal.x - a.x) / dist) * move
@@ -655,7 +697,7 @@ export class AgentNavigationSystem {
     if (a.dock === 'in') {
       a.dock = 'docked'
       a.arrived = true
-      a.seated = a.target.seated
+      a.seated = a.target.seated && !a.target.forwards
     } else {
       this.leaveDock(a)
     }
@@ -787,19 +829,19 @@ export class AgentNavigationSystem {
   /** Sends an agent to a free spot nearby, off the route of whoever blocks it. False when there is none. */
   private stepAside(a: ManagedAgentNavState, list: readonly ManagedAgentNavState[]): boolean {
     const others = list.filter((b) => b.id !== a.id && b.dock !== 'docked' && Math.hypot(b.x - a.x, b.z - a.z) < 3.5)
-    const grid = getGrid()
+    const { floor, cost: grid } = getGrid(floorOf(a.x))
     let best: Point2D | null = null
     let bestDist = Infinity
     for (let i = 0; i < grid.length; i += 1) {
       if (grid[i] === 0) continue
-      const c = cellPoint(i)
+      const c = cellPoint(i, floor)
       const dist = Math.hypot(c.x - a.x, c.z - a.z)
       if (dist < 0.8 || dist > 2.6 || dist >= bestDist) continue
       const inTheWay = others.some((b) => {
         const route: Point2D[] = [b, ...b.waypoints.slice(0, 3)]
         return route.some((p, k) => k > 0 && segmentPassesPeer(route[k - 1]!, p, [c])) || Math.hypot(b.x - c.x, b.z - c.z) < 1.1
       })
-      if (inTheWay || segmentIntersectsObstacle(a, c, PATH_CLEARANCE - 0.02)) continue
+      if (inTheWay || segmentIntersectsObstacle(a, c, PATH_CLEARANCE - 0.02, FLOOR_OBSTACLES[floor])) continue
       // Walking off may start close to the other person, but must not lead through them
       if (others.some((b) => (c.x - a.x) * (b.x - a.x) + (c.z - a.z) * (b.z - a.z) > 0.35 * dist * Math.hypot(b.x - a.x, b.z - a.z))) continue
       best = c
@@ -827,7 +869,7 @@ export class AgentNavigationSystem {
     const length = Math.hypot(after.x - next.x, after.z - next.z)
     const t = Math.min(1, 0.45 / Math.max(length, 0.01))
     const ahead = { x: next.x + (after.x - next.x) * t, z: next.z + (after.z - next.z) * t }
-    if (segmentIntersectsObstacle(a, ahead, PATH_CLEARANCE)) return
+    if (segmentIntersectsObstacle(a, ahead, PATH_CLEARANCE, FLOOR_OBSTACLES[floorOf(a.x)])) return
     if (t >= 1) a.waypoints.shift()
     else a.waypoints[0] = ahead
   }
@@ -835,8 +877,13 @@ export class AgentNavigationSystem {
   private stepSubframe(dt: number): void {
     this.idleLife?.step(dt)
     const list = this.everyone()
+    this.lifts.step(dt, list)
 
     for (const a of list) {
+      if (this.lifts.inCab(a)) {
+        this.lifts.move(a, dt)
+        continue
+      }
       if (this.stepDock(a, list, dt)) continue
       if (a.departureDelay > 0) {
         a.departureDelay = Math.max(0, a.departureDelay - dt)
@@ -864,6 +911,15 @@ export class AgentNavigationSystem {
       this.takeShortcut(a, dt)
       const next = a.waypoints[0]
       if (!next) {
+        if (a.lift) {
+          a.vx = 0
+          a.vz = 0
+          a.walking = false
+          // Faces the doors
+          turnTowards(a, Math.PI, dt)
+          this.lifts.reached(a)
+          continue
+        }
         if (a.target.approach) {
           a.dock = 'in'
           a.dockExit = a.target.approach
@@ -899,7 +955,7 @@ export class AgentNavigationSystem {
           a.departureDelay = 1.1
           continue
         }
-        if (a.waypoints.length === 0 && !a.target.approach) {
+        if (a.waypoints.length === 0 && !a.target.approach && !a.lift) {
           const peerTooClose = list.some(
             (b) =>
               b.id !== a.id &&
@@ -1019,8 +1075,8 @@ export class AgentNavigationSystem {
             const nx = dx / dist
             const nz = dz / dist
 
-            const aFixed = a.arrived && a.waypoints.length === 0
-            const bFixed = b.arrived && b.waypoints.length === 0
+            const aFixed = (a.arrived || a.lift !== null) && a.waypoints.length === 0
+            const bFixed = (b.arrived || b.lift !== null) && b.waypoints.length === 0
 
             if (aFixed && !bFixed) {
               b.x += nx * overlap
@@ -1039,7 +1095,8 @@ export class AgentNavigationSystem {
       }
 
       for (const a of walkers) {
-        for (const rect of OBSTACLE_BOXES) {
+        const floor = floorOf(a.x)
+        for (const rect of FLOOR_OBSTACLES[floor]) {
           if (circleIntersectsRect(a.x, a.z, AGENT_RADIUS, rect)) {
             const resolved = pushOutOfRect(a.x, a.z, AGENT_RADIUS, rect)
             a.x = resolved.x
@@ -1047,8 +1104,8 @@ export class AgentNavigationSystem {
           }
         }
         a.x = Math.max(
-          OFFICE_BOUNDS.minX + 0.12 + AGENT_RADIUS,
-          Math.min(OFFICE_BOUNDS.maxX - 0.12 - AGENT_RADIUS, a.x),
+          floor * UPPER_OFFSET + OFFICE_BOUNDS.minX + 0.12 + AGENT_RADIUS,
+          Math.min(floor * UPPER_OFFSET + OFFICE_BOUNDS.maxX - 0.12 - AGENT_RADIUS, a.x),
         )
         a.z = Math.max(
           OFFICE_BOUNDS.minZ + 0.12 + AGENT_RADIUS,
@@ -1056,6 +1113,7 @@ export class AgentNavigationSystem {
         )
       }
     }
+    for (const a of list) a.y = this.lifts.heightOf(a)
   }
 }
 

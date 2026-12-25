@@ -17,6 +17,8 @@ export const SEATED_HIP_Y = 0.545
 export interface Pose {
   hipY: number
   lean: number
+  /** Whole body tipped backwards; a quarter turn is lying flat on the back */
+  recline: number
   headPitch: number
   headYaw: number
   thighL: number
@@ -38,6 +40,7 @@ export interface Pose {
 export const STANDING: Pose = {
   hipY: BODY.hipY,
   lean: 0,
+  recline: 0,
   headPitch: 0,
   headYaw: 0,
   thighL: 0,

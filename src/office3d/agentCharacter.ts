@@ -1,9 +1,10 @@
 import * as THREE from 'three'
 import type { AgentStatus } from '../domain/types'
 import type { ManagedAgentNavState } from './agentNavigation'
+import { UPPER_OFFSET, floorOf } from '../data/officeLayout'
 import { HandProps } from './handProps'
 import { idlePose, sit, type IdlePose } from './idlePoses'
-import { joinGeometries, paintGeometry } from './kit'
+import { Kit, joinGeometries, paintGeometry } from './kit'
 import { BODY, SEATED_HIP_Y, STANDING, solveArm, type Pose } from './pose'
 import { getRoundedBoxGeometry } from './props'
 
@@ -18,7 +19,7 @@ const CARRY_ARM = { shoulderR: CUP_ARM.shoulder, elbowR: CUP_ARM.elbow } as cons
 /** The part of the navigation state that a body needs to know. */
 export type CharacterMotion = Pick<
   ManagedAgentNavState,
-  'x' | 'z' | 'facing' | 'walking' | 'arrived' | 'seated' | 'status' | 'activity' | 'dock' | 'target' | 'seatHipY' | 'handling'
+  'x' | 'z' | 'facing' | 'walking' | 'arrived' | 'seated' | 'status' | 'activity' | 'dock' | 'target' | 'seatHipY' | 'handling' | 'lift' | 'y'
 >
 
 interface AgentAppearance {
@@ -32,6 +33,11 @@ const TEAM_APPEARANCES: Record<string, AgentAppearance> = {
     shirt: '#f3efe6',
     pants: '#23272e',
     accent: '#d4a656',
+  },
+  shopkeeper: {
+    shirt: '#f6c945',
+    pants: '#2a3038',
+    accent: '#c2382b',
   },
   orchestrator: {
     shirt: '#175940',
@@ -484,6 +490,18 @@ function sculptBody(look: AgentAppearance, person: PersonalLook): THREE.BufferGe
   return sculptor.finish()
 }
 
+function buildLids(skin: string): THREE.Group {
+  const kit = new Kit()
+  const color = shade(skin, -0.03)
+  for (const side of [-1, 1]) {
+    kit.ball(color, 1, [side * 0.04, HEAD_Y + 0.002, 0.1015], { scale: [0.0235, 0.0185, 0.0185], seg: 12 })
+    kit.tube('#3a2a20', [[side * 0.021, HEAD_Y - 0.004, 0.115], [side * 0.04, HEAD_Y - 0.01, 0.1195], [side * 0.059, HEAD_Y - 0.004, 0.112]], 0.0024)
+  }
+  const lids = kit.build('eyelids')
+  lids.visible = false
+  return lids
+}
+
 let sharedRingGeo: THREE.RingGeometry | null = null
 let sharedBodyMat: THREE.MeshStandardMaterial | null = null
 let sharedHitboxMat: THREE.MeshBasicMaterial | null = null
@@ -511,6 +529,8 @@ export class AgentCharacter {
   private readonly slotIndex: number
   private readonly props: HandProps
   private readonly pose: Pose = { ...STANDING }
+  /** Closed eyelids, shown while asleep */
+  private readonly lids: THREE.Group
   private lastElapsed: number | null = null
   private stride = 0
   private speed = 0
@@ -561,6 +581,10 @@ export class AgentCharacter {
     // Slightly large heads keep faces and hairstyles readable from the overview camera
     this.bones[BONE.head]!.scale.setScalar(1.14)
     this.group.add(body)
+    this.lids = buildLids(person.skin)
+    const neck = RIG[BONE.head]!.at
+    this.lids.position.set(-neck[0], -neck[1], -neck[2])
+    this.bones[BONE.head]!.add(this.lids)
 
     const palms = [BONE.foreArmL, BONE.foreArmR].map((forearm) => {
       const palm = new THREE.Object3D()
@@ -602,12 +626,13 @@ export class AgentCharacter {
 
     // The body trails the navigation point by a few hundredths of a second, which irons out small corrections
     const { position, rotation } = this.group
-    const jump = first || reducedMotion || Math.hypot(nav.x - position.x, nav.z - position.z) > 1
+    const x = nav.x - floorOf(nav.x) * UPPER_OFFSET
+    const jump = first || reducedMotion || Math.hypot(x - position.x, nav.z - position.z) > 1
     const follow = jump ? 1 : 1 - Math.exp(-delta * 16)
-    const stepX = (nav.x - position.x) * follow
+    const stepX = (x - position.x) * follow
     const stepZ = (nav.z - position.z) * follow
     const turn = Math.atan2(Math.sin(nav.facing - rotation.y), Math.cos(nav.facing - rotation.y))
-    position.set(position.x + stepX, 0, position.z + stepZ)
+    position.set(position.x + stepX, nav.y, position.z + stepZ)
     rotation.y += turn * (jump ? 1 : 1 - Math.exp(-delta * 14))
     this.updateStatusRing(nav.status)
     if (nav.status !== 'done' || !nav.seated || !nav.arrived) this.doneAt = elapsed
@@ -626,13 +651,17 @@ export class AgentCharacter {
       ? idlePose(nav.activity!, nav.seated, nav.target.hipY, nav.facing, elapsed, this.slotIndex * 0.37, reducedMotion)
       : null)
     const target = { ...(idle?.pose ?? this.targetPose(nav, reducedMotion ? 0 : elapsed, reducedMotion)) }
+    // Turns along the bed first, and only then lies down
+    const askew = Math.abs(Math.atan2(Math.sin(nav.target.facing - rotation.y), Math.cos(nav.target.facing - rotation.y)))
+    if (target.recline > 0 && askew > 0.3) Object.assign(target, sit(nav.target.hipY ?? SEATED_HIP_Y, false))
     if (nav.handling) Object.assign(target, CHAIR_GRIP)
-    const carrying = override === null && nav.target.carry !== undefined && nav.dock !== 'docked'
+    const carrying = override === null && nav.target.carry !== undefined && (nav.lift !== null || nav.dock !== 'docked')
     if (carrying) Object.assign(target, CARRY_ARM)
     // Ease between poses so sitting down and standing up read as movement
     const blend = first || reducedMotion ? 1 : 1 - Math.exp(-delta * 7.5)
     for (const key of POSE_KEYS) this.pose[key] += (target[key] - this.pose[key]) * blend
     this.applyPose(this.walkWeight > 0.002 ? this.mixWalk(override !== null || carrying) : this.pose)
+    this.lids.visible = this.pose.recline > 1.35
     this.props.show(carrying ? nav.target.carry! : (idle?.prop ?? null))
     this.props.follow()
   }
@@ -777,7 +806,7 @@ export class AgentCharacter {
   private applyPose(pose: Pose): void {
     const { bones } = this
     bones[BONE.hips]!.position.set(pose.sway, pose.hipY, 0)
-    bones[BONE.hips]!.rotation.set(0, pose.twist * 0.6, pose.sway * 1.6)
+    bones[BONE.hips]!.rotation.set(-pose.recline, pose.twist * 0.6, pose.sway * 1.6)
     bones[BONE.spine]!.rotation.set(pose.lean, -pose.twist * 1.5, -pose.sway * 2.2)
     bones[BONE.head]!.rotation.set(pose.headPitch - pose.lean, pose.headYaw + pose.twist * 0.9, 0)
     bones[BONE.thighL]!.rotation.x = pose.thighL

@@ -10,6 +10,9 @@ export interface UiDictionary {
   appTitle: string
   appHint: string
   toolbarAria: string
+  floorAria: string
+  floorBtn: (floor: number, people: number) => string
+  floorGroup: (floor: number) => string
   orchestratorBtn: string
   serverRoomBtn: string
   settingsBtn: string
@@ -105,6 +108,9 @@ const ID_DICT: UiDictionary = {
   appTitle: 'Agent Office',
   appHint: 'Klik agen, monitor, rak buku, atau rak MCP untuk melihat detail',
   toolbarAria: 'Kontrol ruang kantor',
+  floorAria: 'Pilih lantai',
+  floorBtn: (floor, people) => `Lantai ${floor} ${floor === 1 ? 'Kantor' : 'Asrama'} (${people} agen)`,
+  floorGroup: (floor) => (floor === 1 ? 'Lantai 1 · Kantor' : 'Lantai 2 · Asrama'),
   orchestratorBtn: 'Orchestrator',
   serverRoomBtn: 'Server MCP',
   settingsBtn: 'Pengaturan',
@@ -206,6 +212,9 @@ const EN_DICT: UiDictionary = {
   appTitle: 'Agent Office',
   appHint: 'Click an agent, monitor, bookshelf, or MCP rack to inspect details',
   toolbarAria: 'Office workspace controls',
+  floorAria: 'Choose floor',
+  floorBtn: (floor, people) => `Floor ${floor} ${floor === 1 ? 'Office' : 'Dormitory'} (${people} agents)`,
+  floorGroup: (floor) => (floor === 1 ? 'Floor 1 · Office' : 'Floor 2 · Dormitory'),
   orchestratorBtn: 'Orchestrator',
   serverRoomBtn: 'MCP Server',
   settingsBtn: 'Settings',
@@ -376,6 +385,33 @@ const ROOM_LABELS_EN: Record<RoomId, { label: string; summary: string }> = {
     label: 'Elevator Lobby',
     summary: 'Office entrance in front of the elevators.',
   },
+  'dorm-overview': {
+    label: 'Full Floor 2',
+    summary: "Dormitory above the office: men's and women's rooms, a common room, a minimarket beside the lift, toilets, cleaning service, and storage.",
+  },
+  'dorm-men': {
+    label: "Men's Dormitory",
+    summary: 'Eight beds with a name each, bedside tables, wardrobes, and two study desks.',
+  },
+  'dorm-women': {
+    label: "Women's Dormitory",
+    summary: 'Five beds, a dressing table, wardrobes, and two study desks at the window.',
+  },
+  'dorm-common': {
+    label: 'Dormitory Common Room',
+    summary: 'Sofa with a TV, a dining table, a kitchenette, washing machines, and beanbags at the window.',
+  },
+  minimarket: {
+    label: 'Minimarket',
+    summary: 'Small shop beside the lift with drink fridges, shelves, and a keeper at the till. Agents choose, queue, and pay.',
+  },
+  'toilet-men': { label: "Men's Toilet", summary: 'Three cubicles, two showers, and a washbasin counter.' },
+  'toilet-women': { label: "Women's Toilet", summary: 'Three cubicles, two showers, and a washbasin counter with a mirror.' },
+  'cleaning-room': {
+    label: 'Cleaning Service',
+    summary: 'Room of the cleaning staff: slop sink, supplies, trolley, mops, and lockers.',
+  },
+  'store-room': { label: 'Storage', summary: 'Stock of the dormitory and minimarket on steel racks and a pallet.' },
 }
 
 const TEAM_NAMES_EN: Record<string, string> = {

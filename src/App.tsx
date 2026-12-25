@@ -3,7 +3,8 @@ import { soundEngine } from './audio/soundEngine'
 import { AGENTS } from './data/agents'
 import { IDLE_ACTIVITY_LABELS, type IdleActivity } from './data/idleSpots'
 import { getInitialMcpStatuses, MCP_SERVERS } from './data/mcpServers'
-import { OFFICE_ROOMS, type RoomId } from './data/rooms'
+import type { FloorIndex } from './data/officeLayout'
+import { FLOOR_OVERVIEWS, OFFICE_ROOMS, type RoomId } from './data/rooms'
 import type { AgentState, AgentStatus, McpHealthStatus, OfficeSource, SimulationControls } from './domain/types'
 import { LanguageProvider, useLanguage } from './i18n/LanguageContext'
 import { getRoomLabel } from './i18n/translations'
@@ -90,6 +91,8 @@ function OfficeAppContent({ source, controls, live }: AppProps) {
   const [selectedMcpId, setSelectedMcpId] = useState<string | null>(null)
   const [mcpStatuses, setMcpStatuses] = useState<Record<string, McpHealthStatus>>(getInitialMcpStatuses)
   const [selectedRoomId, setSelectedRoomId] = useState<RoomId>('overview')
+  const [floor, setFloor] = useState<FloorIndex>(0)
+  const [floorPeople, setFloorPeople] = useState<readonly [number, number]>([AGENTS.length, 0])
   const [timeMode, setTimeMode] = useState<TimeMode>(readInitialTimeMode)
   const theme: OfficeTheme = useMemo(() => resolveTimeMode(timeMode), [timeMode])
   /** The panels share the left side of the screen, so only one is open at a time */
@@ -365,8 +368,15 @@ function OfficeAppContent({ source, controls, live }: AppProps) {
   }, [])
 
   const handleResetCamera = useCallback(() => {
-    setSelectedRoomId('overview')
+    setSelectedRoomId(FLOOR_OVERVIEWS[floor])
     sceneApiRef.current?.resetView()
+  }, [floor])
+
+  const handleFloorChange = useCallback((next: FloorIndex, people: readonly [number, number]) => {
+    setFloor(next)
+    setFloorPeople(people)
+    // The view can also change because of an agent that was picked on the other floor
+    setSelectedRoomId((room) => ((OFFICE_ROOMS.find(({ id }) => id === room)?.floor ?? 0) === next ? room : FLOOR_OVERVIEWS[next]))
   }, [])
 
   const mergedAgentStates = useMemo(() => {
@@ -408,6 +418,7 @@ function OfficeAppContent({ source, controls, live }: AppProps) {
         activities={activities}
         onActivityChange={handleActivityChange}
         onSelectShelf={handleSelectShelf}
+        onFloorChange={handleFloorChange}
         onReadyApi={(api) => {
           sceneApiRef.current = api
         }}
@@ -461,10 +472,14 @@ function OfficeAppContent({ source, controls, live }: AppProps) {
                     sceneApiRef.current?.flyToRoom(nextRoom)
                   }}
                 >
-                  {OFFICE_ROOMS.map((room) => (
-                    <option key={room.id} value={room.id}>
-                      {getRoomLabel(room.id, room.label, locale)}
-                    </option>
+                  {([0, 1] as const).map((level) => (
+                    <optgroup key={level} label={t.floorGroup(level + 1)}>
+                      {OFFICE_ROOMS.filter((room) => (room.floor ?? 0) === level).map((room) => (
+                        <option key={room.id} value={room.id}>
+                          {getRoomLabel(room.id, room.label, locale)}
+                        </option>
+                      ))}
+                    </optgroup>
                   ))}
                 </select>
               </div>
@@ -499,6 +514,28 @@ function OfficeAppContent({ source, controls, live }: AppProps) {
               />
             </nav>
           </header>
+
+          {/* Like the buttons in a lift: the upper floor on top */}
+          <div className="floor-switch" role="group" aria-label={t.floorAria}>
+            {([1, 0] as const).map((level) => (
+              <div key={level} className="floor-switch__stop">
+                <IconButton
+                  icon={level ? 'floor2' : 'floor1'}
+                  label={t.floorBtn(level + 1, floorPeople[level])}
+                  iconSize={24}
+                  tooltip="right"
+                  className={floor === level ? 'hud-btn--active' : ''}
+                  aria-pressed={floor === level}
+                  onClick={() => {
+                    soundEngine.playSelect()
+                    if (floor === level) return
+                    sceneApiRef.current?.setFloor(level)
+                  }}
+                />
+                <span className="floor-switch__count" aria-hidden="true">{floorPeople[level]}</span>
+              </div>
+            ))}
+          </div>
 
           <SettingsPanel
             isOpen={openPanel === 'settings'}

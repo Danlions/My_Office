@@ -148,6 +148,51 @@ export function idlePose(
     case 'beanbag':
       // Hands behind the head
       return make({ shoulderL: -2.45, shoulderR: -2.45, elbowL: -2.25, elbowR: -2.25, armsIn: -0.2, headPitch: 0.05 })
+    case 'sleep':
+      // Flat on the back, arms along the body, breathing slowly
+      return make({
+        recline: Math.PI / 2,
+        lean: still ? 0 : Math.sin(t * 1.1) * 0.012,
+        headPitch: -0.12,
+        headYaw: offset % 0.74 < 0.37 ? 0.3 : -0.25,
+        thighL: -0.02,
+        thighR: -0.06,
+        shinL: 0.02,
+        shinR: 0.08,
+        shoulderL: 0,
+        elbowL: -0.12,
+        shoulderR: 0,
+        elbowR: -0.16,
+        armsIn: 0.04,
+      })
+    case 'tv': {
+      const laugh = still ? 0 : now(t, 11, 0.12) * Math.sin(t * 9) * 0.03
+      return make({ lean: base.lean - 0.12 + laugh, headPitch: 0.02, headYaw: glance * 0.12, shoulderL: -0.2, elbowL: -0.75, shoulderR: -0.42, elbowR: -1.05 })
+    }
+    case 'eat': {
+      const bite = still ? 0 : now(t, 6, 0.32)
+      return make({ ...hold(base.lean, 0.32 - bite * 0.08, 0.26 - bite * 0.3), headPitch: 0.08 - bite * 0.04, headYaw: glance * 0.35 * (1 - bite), armsIn: 0.16 }, 'bread')
+    }
+    case 'toilet':
+      return make({ ...hold(0.18, 0.3, 0.3, true), lean: 0.18, headPitch: 0.42, headYaw: glance * 0.06, armsIn: 0.24 }, 'phone')
+    case 'wash': {
+      const rub = still ? 0 : Math.sin(t * 7) * 0.03
+      const left = solveArm(0.4 - rub, 0.32)
+      return make({ ...hold(0.16, 0.4 + rub, 0.32), shoulderL: left.shoulder - 0.16, elbowL: left.elbow, lean: 0.16, headPitch: 0.34, headYaw: glance * 0.08, armsIn: 0.26 })
+    }
+    case 'shop': {
+      // Looks along the shelf, reaches for something, reads the label
+      const cycle = still ? 0 : (t % 9) / 9
+      if (cycle > 0.6) return make({ ...hold(0.02, 0.28, 0.18), headPitch: 0.36, armsIn: 0.2 }, 'can')
+      const height = still ? 0.1 : Math.sin(t * 0.7) * 0.2
+      return make({ ...hold(0.04, cycle < 0.3 ? 0.2 : 0.42, cycle < 0.3 ? 0.42 : height), lean: 0.04, headPitch: height * 0.7, headYaw: still ? 0 : Math.sin(t * 0.9) * 0.45 })
+    }
+    case 'pay': {
+      // Holds the phone over the reader
+      const tap = still ? 0 : now(t, 5, 0.5)
+      return make({ ...hold(0, 0.28 + tap * 0.14, 0.22 + tap * 0.02), headPitch: 0.2 - tap * 0.08, headYaw: glance * 0.2, armsIn: 0.12 }, 'phone')
+    }
+    case 'lift':
     case 'rest':
       return make({ headPitch: 0.12, headYaw: glance * 0.4 })
   }

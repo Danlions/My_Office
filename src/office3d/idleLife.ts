@@ -1,8 +1,10 @@
 import { IDLE_SPOTS, type IdleActivity, type IdleSpot } from '../data/idleSpots'
-import { CAFE_QUEUE } from '../data/officeLayout'
+import { CAFE_QUEUE, UPPER_OFFSET, floorOf, type FloorIndex } from '../data/officeLayout'
+import { LIFT_WAITING_SPOTS, MARKET_QUEUE_SPOTS, UPPER_SPOTS } from '../data/upperFloor'
 import type { AgentStatus } from '../domain/types'
 import type { CharacterPoseTarget, ManagedAgentNavState } from './agentNavigation'
 import type { CafeService } from './cafeService'
+import type { MarketService } from './marketService'
 
 /** The part of the navigation system that free time needs. */
 export interface IdleWalker {
@@ -13,20 +15,28 @@ export interface IdleWalker {
 }
 
 interface FreeTime {
-  /** `queue`: in line at the cafe, with a place at a table already in mind */
-  phase: 'desk' | 'queue' | 'going' | 'doing'
+  /** `queue`: in line at the cafe, with a place at a table already in mind; `till`: in line at the minimarket */
+  phase: 'desk' | 'queue' | 'till' | 'going' | 'doing'
   /** Seconds left in the current phase. */
   timer: number
   spot: IdleSpot | null
   partnerId: string | null
-  /** Position in the cafe queue the agent is walking to or standing at */
+  /** Position in the queue (cafe or minimarket) the agent is walking to or standing at */
   queueSlot: number
+  /** Seconds spent getting to the place in the queue */
+  delayed: number
 }
 
 const DESK_ACTIVITIES: readonly IdleActivity[] = ['rest', 'phone', 'stretch', 'rest', 'coffee']
 /** Somebody always stays around the desks, so the office never looks abandoned. */
 const MAX_AWAY_SHARE = 0.7
 const GIVE_UP_SECONDS = 45
+/** Waiting for the lift takes a while */
+const GIVE_UP_LIFT_SECONDS = 150
+/** At most this many spend their free time upstairs, so the lift is not overrun when work comes in */
+const MAX_UPSTAIRS = 5
+const UPSTAIRS_CHANCE = 0.4
+const ALL_SPOTS: readonly IdleSpot[] = [...IDLE_SPOTS, ...UPPER_SPOTS]
 
 /** Relative popularity, so a coffee is more common than a match of table tennis. */
 const WEIGHTS: Record<IdleActivity, number> = {
@@ -46,6 +56,14 @@ const WEIGHTS: Record<IdleActivity, number> = {
   window: 1.1,
   water: 1.8,
   tennis: 2.6,
+  lift: 0,
+  sleep: 6,
+  shop: 1.5,
+  pay: 0,
+  eat: 0.5,
+  tv: 1.4,
+  toilet: 0.8,
+  wash: 0,
 }
 
 const SECONDS: Partial<Record<IdleActivity, readonly [number, number]>> = {
@@ -56,6 +74,12 @@ const SECONDS: Partial<Record<IdleActivity, readonly [number, number]>> = {
   window: [10, 20],
   chat: [14, 28],
   tennis: [22, 38],
+  sleep: [45, 90],
+  shop: [7, 13],
+  eat: [20, 32],
+  tv: [28, 55],
+  toilet: [12, 20],
+  wash: [5, 7],
 }
 
 /** Standby, finished, and waiting agents stay at their desks; only idle ones wander. */
@@ -69,21 +93,23 @@ function isCafeSeat(spot: IdleSpot): boolean {
 
 /**
  * Gives agents without a task an ordinary office day: a while at the desk, then coffee, a book,
- * a chat, or a match of table tennis. Each spot holds one agent; pair spots are taken by two.
+ * a chat, a match of table tennis, or a trip to the dormitory upstairs. Each spot holds one agent; pair spots are taken by two.
  */
 export class IdleLife {
   private readonly people = new Map<string, FreeTime>()
   private readonly taken = new Map<string, string>()
   private readonly walker: IdleWalker
   private readonly cafe: CafeService
+  private readonly market: MarketService
   private seed: number
 
-  constructor(walker: IdleWalker, cafe: CafeService, seed = 20261223) {
+  constructor(walker: IdleWalker, cafe: CafeService, market: MarketService, seed = 20261223) {
     this.walker = walker
     this.cafe = cafe
+    this.market = market
     this.seed = seed
     walker.getAllAgents().forEach((agent, i) => {
-      this.people.set(agent.id, { phase: 'desk', timer: 0.6 + i * 0.9 + this.random() * 3, spot: null, partnerId: null, queueSlot: -1 })
+      this.people.set(agent.id, { phase: 'desk', timer: 0.6 + i * 0.9 + this.random() * 3, spot: null, partnerId: null, queueSlot: -1, delayed: 0 })
       agent.activity = DESK_ACTIVITIES[i % DESK_ACTIVITIES.length]!
     })
   }
@@ -112,6 +138,10 @@ export class IdleLife {
         this.stepQueue(agent, me, dt)
         continue
       }
+      if (me.phase === 'till') {
+        this.stepTill(agent, me, dt)
+        continue
+      }
 
       if (me.phase === 'going') {
         me.timer -= dt
@@ -137,7 +167,9 @@ export class IdleLife {
       me.timer -= dt
       if (me.timer > 0) continue
 
-      if (me.phase === 'doing' && this.random() < 0.5) {
+      if (me.phase === 'doing' && this.followUp(agent, me)) continue
+      // Nobody takes the lift for a single errand
+      if (me.phase === 'doing' && this.random() < (floorOf(agent.x) ? 0.28 : 0.5)) {
         this.goToDesk(agent.id, me)
       } else if (!this.startActivity(agent.id, me, agents)) {
         if (me.phase === 'doing') this.goToDesk(agent.id, me)
@@ -163,6 +195,7 @@ export class IdleLife {
 
   private leaveSpot(agentId: string, me: FreeTime): void {
     this.cafe.leaveQueue(agentId)
+    this.market.leave(agentId)
     me.queueSlot = -1
     if (me.spot && isCafeSeat(me.spot)) this.cafe.getUp(me.spot.id)
     if (me.spot && this.taken.get(me.spot.id) === agentId) this.taken.delete(me.spot.id)
@@ -170,12 +203,13 @@ export class IdleLife {
     me.partnerId = null
   }
 
-  private goToDesk(agentId: string, me: FreeTime): void {
+  private goToDesk(agentId: string, me: FreeTime, carry?: 'bag'): void {
     this.leaveSpot(agentId, me)
     me.phase = 'going'
-    me.timer = GIVE_UP_SECONDS
+    const desk = this.walker.deskTarget(agentId)
+    me.timer = this.patience(agentId, desk.x)
     const activity = DESK_ACTIVITIES[Math.floor(this.random() * DESK_ACTIVITIES.length)]!
-    this.walker.stroll(agentId, this.walker.deskTarget(agentId), activity)
+    this.walker.stroll(agentId, { ...desk, carry }, activity)
   }
 
   private take(agentId: string, me: FreeTime, spot: IdleSpot, partnerId: string | null): void {
@@ -193,11 +227,83 @@ export class IdleLife {
     this.goToSpot(agentId, me, spot)
   }
 
-  private goToSpot(agentId: string, me: FreeTime, spot: IdleSpot, carry?: 'mug'): void {
+  private goToSpot(agentId: string, me: FreeTime, spot: IdleSpot, carry?: 'mug' | 'bag'): void {
     me.phase = 'going'
-    me.timer = GIVE_UP_SECONDS
-    const { x, z, facing, hipY, approach, pull } = spot
-    this.walker.stroll(agentId, { x, z, facing, seated: hipY !== undefined, hipY, approach, pull, carry }, spot.activity)
+    me.timer = this.patience(agentId, spot.x)
+    const { x, z, facing, hipY, approach, pull, forwards } = spot
+    this.walker.stroll(agentId, { x, z, facing, seated: hipY !== undefined, hipY, approach, pull, forwards, carry }, spot.activity)
+  }
+
+  private patience(agentId: string, x: number): number {
+    const agent = this.walker.getAllAgents().find((a) => a.id === agentId)!
+    return floorOf(agent.x) === floorOf(x) ? GIVE_UP_SECONDS : GIVE_UP_LIFT_SECONDS
+  }
+
+  private freeSpot(agentId: string, x: number, activity: IdleActivity): IdleSpot | undefined {
+    const options = UPPER_SPOTS.filter((s) => s.activity === activity && !this.taken.has(s.id) && (!s.only || s.only.includes(agentId)))
+    return options.sort((a, b) => Math.abs(a.x - x) - Math.abs(b.x - x))[0]
+  }
+
+  /** What comes next without a second thought: wash your hands after the toilet, pay for what you took. */
+  private followUp(agent: ManagedAgentNavState, me: FreeTime): boolean {
+    if (me.spot?.activity === 'toilet') {
+      const sink = this.freeSpot(agent.id, agent.x, 'wash')
+      if (sink) this.take(agent.id, me, sink, null)
+      return sink !== undefined
+    }
+    if (me.spot?.activity !== 'shop' || this.market.queue.length >= MARKET_QUEUE_SPOTS.length) return false
+    this.leaveSpot(agent.id, me)
+    me.phase = 'till'
+    me.timer = 0
+    this.market.join(agent.id)
+    return true
+  }
+
+  /** Moves up in line, pays, and takes the snacks to the common room or back to the desk. */
+  private stepTill(agent: ManagedAgentNavState, me: FreeTime, dt: number): void {
+    me.timer -= dt
+    const slot = this.market.queue.indexOf(agent.id)
+    if (slot !== me.queueSlot) {
+      if (me.queueSlot !== -1 && me.timer > 0) return
+      me.queueSlot = slot
+      this.walker.stroll(agent.id, { ...MARKET_QUEUE_SPOTS[slot]!, facing: Math.PI, seated: false }, 'pay')
+      return
+    }
+    me.timer = Math.max(me.timer, 1.4)
+    this.letPass(this.market.queue, slot, agent, me, dt)
+    if (slot !== 0 || !agent.arrived || !this.market.waitForSale(dt)) return
+    const seat = this.freeSpot(agent.id, UPPER_OFFSET, 'eat')
+    if (!seat) return this.goToDesk(agent.id, me, 'bag')
+    this.leaveSpot(agent.id, me)
+    this.taken.set(seat.id, agent.id)
+    me.spot = seat
+    this.goToSpot(agent.id, me, seat, 'bag')
+  }
+
+  private isUpstairs(agent: ManagedAgentNavState): boolean {
+    const spot = this.people.get(agent.id)!.spot
+    return floorOf(agent.x) === 1 || (spot !== null && floorOf(spot.x) === 1)
+  }
+
+  /** Mostly the floor somebody is on; the other one now and then, while the lift is not too busy. */
+  private pickFloor(agent: ManagedAgentNavState, agents: readonly ManagedAgentNavState[]): FloorIndex {
+    const here = floorOf(agent.x)
+    const change = this.random() < (here ? 0.15 : UPSTAIRS_CHANCE)
+    if (!change) return here
+    if (here) return 0
+    const upstairs = agents.filter((a) => a.id !== agent.id && this.isUpstairs(a)).length
+    const waiting = agents.filter((a) => a.lift && floorOf(a.x) === 0).length
+    return upstairs < MAX_UPSTAIRS && waiting < LIFT_WAITING_SPOTS[0].length - 1 ? 1 : 0
+  }
+
+  /** Somebody who is slow to reach the place in line lets the next person go first, who may be standing in the way. */
+  private letPass(queue: string[], slot: number, agent: ManagedAgentNavState, me: FreeTime, dt: number): void {
+    me.delayed = agent.arrived ? 0 : me.delayed + dt
+    const next = queue[slot + 1]
+    if (me.delayed < 9 || !next || !this.walker.getAllAgents().some((a) => a.id === next && a.arrived)) return
+    me.delayed = 0
+    queue[slot] = next
+    queue[slot + 1] = agent.id
   }
 
   /** Moves up in line, orders at the till, waits for the coffee, and takes it to the table. */
@@ -212,6 +318,7 @@ export class IdleLife {
       return
     }
     me.timer = Math.max(me.timer, 1.4)
+    this.letPass(this.cafe.queue, slot, agent, me, dt)
     if (slot !== 0 || !agent.arrived || !this.cafe.waitForOrder(dt)) return
     this.cafe.leaveQueue(agent.id)
     me.queueSlot = -1
@@ -223,12 +330,18 @@ export class IdleLife {
     const limit = Math.floor(agents.length * MAX_AWAY_SHARE)
     if (!me.spot && away >= limit) return false
 
+    const self = agents.find((a) => a.id === agentId)!
+    const floor = this.pickFloor(self, agents)
+    const shoppers = this.market.queue.length + UPPER_SPOTS.filter((s) => s.activity === 'shop' && this.taken.has(s.id)).length
     const partner = agents.find((a) => {
       const other = this.people.get(a.id)!
-      return a.id !== agentId && isFree(a.status) && a.arrived && other.phase === 'desk' && !other.spot
+      return a.id !== agentId && isFree(a.status) && a.arrived && other.phase === 'desk' && !other.spot && floorOf(a.x) === 0
     })
     const pairAllowed = partner !== undefined && away + 2 <= limit
-    const options = IDLE_SPOTS.filter((spot) => {
+    const options = ALL_SPOTS.filter((spot) => {
+      if (floorOf(spot.x) !== floor || WEIGHTS[spot.activity] === 0) return false
+      if (spot.only && !spot.only.includes(agentId)) return false
+      if (spot.activity === 'shop' && shoppers >= MARKET_QUEUE_SPOTS.length) return false
       if (isCafeSeat(spot) && (this.cafe.place(spot.id) !== 'clean' || this.cafe.queue.length >= CAFE_QUEUE.length)) return false
       // The last guest may still be getting up
       if (agents.some((a) => a.id !== agentId && a.seat && Math.hypot(a.seat.x - spot.x, a.seat.z - spot.z) < 0.1)) return false

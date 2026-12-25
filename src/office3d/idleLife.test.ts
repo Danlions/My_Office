@@ -72,7 +72,8 @@ describe('waktu luang agen', () => {
       for (const a of nav.getAllAgents()) {
         const time = a.arrived ? 0 : (travel.get(a.id) ?? 0) + 1 / 30
         travel.set(a.id, time)
-        if (time > 60) throw new Error(`${a.id} macet di (${a.x.toFixed(2)}, ${a.z.toFixed(2)})`)
+        // A trip with the lift crosses both floors and includes the wait for a free cab
+        if (time > 150) throw new Error(`${a.id} macet di (${a.x.toFixed(2)}, ${a.z.toFixed(2)})`)
         if (a.arrived && a.activity) seen.add(a.activity)
         const { chair } = AGENT_ROOM_ROUTES[a.id]!
         if (Math.hypot(a.x - chair.x, a.z - chair.z) < 0.2) atDesk += 1
@@ -98,8 +99,8 @@ describe('waktu luang agen', () => {
           const free = a.status === 'off'
           const time = a.arrived || free ? 0 : (waiting.get(a.id) ?? 0) + 1 / 60
           waiting.set(a.id, time)
-          // Across the whole office, plus pulling out the chair and sitting down
-          if (time > 30) throw new Error(`${a.id} belum sampai pada langkah ${label}`)
+          // Down from the dormitory with the lift, across the office, plus pulling out the chair and sitting down
+          if (time > 75) throw new Error(`${a.id} belum sampai pada langkah ${label}`)
         }
       }
     }
@@ -110,7 +111,7 @@ describe('waktu luang agen', () => {
       run((step.durationMs || 7000) / 1000, step.id)
     }
     for (const id of AGENT_IDS) nav.setAgentStatus(id, 'working')
-    run(30, 'semua bekerja')
+    run(75, 'semua bekerja')
     for (const a of nav.getAllAgents()) {
       const { chair } = AGENT_ROOM_ROUTES[a.id]!
       expect(Math.hypot(a.x - chair.x, a.z - chair.z), a.id).toBeLessThan(0.15)

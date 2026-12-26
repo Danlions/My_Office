@@ -1,7 +1,6 @@
 import type { IdleActivity } from '../data/idleSpots'
 import type { HandPropKind } from './handProps'
 import { BODY, SEATED_HIP_Y, STANDING, solveArm, type Pose } from './pose'
-import { tennisSwing } from './tableTennis'
 
 export interface IdlePose {
   pose: Pose
@@ -39,7 +38,6 @@ export function idlePose(
   activity: IdleActivity,
   seated: boolean,
   hipY: number | undefined,
-  facing: number,
   time: number,
   offset: number,
   still: boolean,
@@ -126,23 +124,6 @@ export function idlePose(
         lean: base.lean - up * 0.12,
         headPitch: 0.05 - up * 0.3,
       })
-    }
-    case 'tennis': {
-      const swing = still ? 0 : tennisSwing(time, Math.sin(facing) > 0 ? 'west' : 'east')
-      return make({
-        hipY: BODY.hipY - 0.055,
-        thighL: -0.38,
-        thighR: -0.3,
-        shinL: 0.62,
-        shinR: 0.5,
-        lean: 0.2,
-        headPitch: 0.05,
-        headYaw: 0,
-        ...hold(0.2, 0.26 + swing * 0.2, 0.3 - swing * 0.06),
-        shoulderL: -0.5,
-        elbowL: -1.2,
-        armsIn: -0.04 + swing * 0.12,
-      }, 'paddle')
     }
     case 'relax': {
       return make({ lean: base.lean - 0.1, headPitch: -0.02, shoulderL: -0.2, elbowL: -0.7 })

@@ -214,8 +214,8 @@ export const OFFICE_ROOMS: readonly RoomPreset[] = [
   {
     id: 'break-area',
     label: 'Area Santai',
-    summary: 'Tempat agen beristirahat: sofa dan beanbag, meja diskusi, tenis meja, mesin minuman, dan bangku dekat jendela.',
-    ...frame([{ x: LOUNGE_X + 1, z: 7.6 }, { x: 2, z: 7.6 }]),
+    summary: 'Tempat agen beristirahat: sofa dan beanbag, meja diskusi dengan papan tulis, mesin minuman, dan bangku dekat jendela.',
+    ...frame([{ x: LOUNGE_X, z: 7.6 }, { x: 4, z: 7.6 }]),
   },
   {
     id: 'lobby',

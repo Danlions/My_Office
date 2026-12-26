@@ -118,6 +118,10 @@ describe('data agen Tim Agent Iky (19 agen), ruangan & server MCP', () => {
 
   it('meja kerja terbagi tiga blok, masing-masing 3 depan dan 3 belakang, tanpa agen ganda', () => {
     expect(DESK_BLOCKS).toHaveLength(3)
+    const [blockA, blockB, blockC] = DESK_BLOCKS
+    // A straight grid: A and B side by side, C right below B
+    expect(blockA!.z).toBe(blockB!.z)
+    expect(blockC!.x).toBe(blockB!.x)
     for (const block of DESK_BLOCKS) {
       expect(block.rows.map((row) => row.side).sort()).toEqual(['north', 'south'])
       for (const row of block.rows) expect(row.agentIds).toHaveLength(3)

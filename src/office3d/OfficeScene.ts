@@ -13,12 +13,13 @@ import {
   LIFT_LOBBY,
   LOUNGE_X,
   OFFICE_PLANTS,
-  TABLE_TENNIS,
   UPPER_OFFSET,
   WAITING_ROOM,
   WAITING_TABLE,
   WALL_HEIGHT,
   WINDOW_BENCHES,
+  WORK_CARPET,
+  WORK_GRID,
   floorOf,
   type FloorIndex,
 } from '../data/officeLayout'
@@ -68,7 +69,6 @@ import {
 import type { SeatSet } from './seats'
 import { buildSecurityPost } from './security'
 import { Shopkeeper } from './shopkeeper'
-import { TennisBall } from './tableTennis'
 import {
   concreteFloorTexture,
   disposeCachedTextures,
@@ -178,7 +178,6 @@ export class OfficeScene {
   private readonly onActivityChange?: (agentId: string, activity: IdleActivity | null) => void
   private readonly lastActivities = new Map<string, IdleActivity | null>()
   private readonly doors: OfficeDoors
-  private readonly tennisBall = new TennisBall()
   private readonly barista: CafeBarista
   private readonly tableware = new CafeTableware()
   private readonly shopkeeper: Shopkeeper
@@ -344,7 +343,7 @@ export class OfficeScene {
     this.scene.add(this.hoverRing)
 
     this.doors = new OfficeDoors(this.mats, this.wallMat, this.wallCapMat, this.locale)
-    this.scene.add(this.doors.group, this.tennisBall.mesh, this.barista.character.group, this.tableware.group)
+    this.scene.add(this.doors.group, this.barista.character.group, this.tableware.group)
     this.buildCorporateOffice()
     this.scene.add(this.shopkeeper.character.group, this.cleaner.character.group, this.guard.character.group)
     options.agents.forEach((agent, index) => {
@@ -428,9 +427,6 @@ export class OfficeScene {
       this.tableware.update(this.navigation.cafe)
       for (const seats of this.seatSets) seats.update(agents)
       this.doors.update(agents, delta, reducedMotion)
-      let players = 0
-      for (const activity of this.lastActivities.values()) if (activity === 'tennis') players += 1
-      this.tennisBall.update(elapsed, players === 2 && !reducedMotion)
 
       // Subtle pulse on Error MCP LEDs so faulty racks stand out clearly in 3D
       if (!reducedMotion) {
@@ -949,13 +945,13 @@ export class OfficeScene {
 
     this.addFloorZone('library_rug', 3, 3.4, 3.35, -7.35, 0.006, new THREE.MeshStandardMaterial({ map: rugTexture('#7a3b46', [5, 3]), roughness: 0.94 }))
 
-    // 6. Work area: one carpet under the two northern desk blocks, one under the third, clear of the corridor along the rooms
-    this.addFloorZone('work_carpet', 13.6, 5.8, -6.5, 1.2, 0.005, new THREE.MeshStandardMaterial({ map: rugTexture('#7d8c93', [14, 6]), roughness: 0.96 }))
-    this.addFloorZone('work_carpet_south', 6.7, 5.6, -5, 7.9, 0.005, new THREE.MeshStandardMaterial({ map: rugTexture('#7d8c93', [7, 6]), roughness: 0.96 }))
-    // 7. Break area (S): lounge rug, huddle rug, and a sports floor under the table tennis
-    this.addFloorZone('lounge_rami', 6.8, 5.6, LOUNGE_X, 7.8, 0.006, new THREE.MeshStandardMaterial({ map: rugTexture('#b59f5f', [6, 5]), roughness: 0.94 }))
-    this.addFloorZone('huddle_rug', 3.6, 3.2, HUDDLE_TABLE.x, HUDDLE_TABLE.z, 0.006, new THREE.MeshStandardMaterial({ map: rugTexture('#6f7f86', [4, 3]), roughness: 0.94 }))
-    this.addFloorZone('tennis_floor', 5.4, 3.3, TABLE_TENNIS.x, TABLE_TENNIS.z, 0.006, new THREE.MeshStandardMaterial({ color: '#4f7f6c', roughness: 0.8 }))
+    // 6. Work area: the same carpet under every desk block, clear of the corridor along the rooms
+    const carpet = [WORK_CARPET.width, WORK_CARPET.depth] as const
+    const workMat = new THREE.MeshStandardMaterial({ map: rugTexture('#7d8c93', [6, 5]), roughness: 0.96 })
+    for (const { id, x, z } of DESK_BLOCKS) this.addFloorZone(`${id}_carpet`, ...carpet, x, z, 0.005, workMat)
+    // 7. Break area (S): a lounge rug of the same size and a rug for the huddle corner
+    this.addFloorZone('lounge_rami', ...carpet, LOUNGE_X, WORK_GRID.south, 0.006, new THREE.MeshStandardMaterial({ map: rugTexture('#b59f5f', [6, 5]), roughness: 0.94 }))
+    this.addFloorZone('huddle_rug', ...carpet, HUDDLE_TABLE.x + 0.75, HUDDLE_TABLE.z, 0.006, new THREE.MeshStandardMaterial({ map: rugTexture('#74877a', [6, 5]), roughness: 0.94 }))
     // Waiting room: oak floor with a round rug under the coffee table
     const waitW = WAITING_ROOM.maxX - WAITING_ROOM.minX
     const waitD = WAITING_ROOM.maxZ - WAITING_ROOM.minZ
@@ -1040,7 +1036,7 @@ export class OfficeScene {
     // Server room extras (cable tray, badge reader)
     this.scene.add(buildServerRoomExtras(this.mats))
 
-    // 6. OPEN PLAN: two blocks of six desks (three in front, three behind)
+    // 6. OPEN PLAN: three blocks of six desks (three in front, three behind)
     const chairs: Placement[] = []
     for (const spec of DESK_BLOCKS) {
       const block = buildDeskBlock(this.mats, spec)
@@ -1083,7 +1079,6 @@ export class OfficeScene {
       ]),
       [LOUNGE_X, 7.6, 3.2, 0.2],
       [HUDDLE_TABLE.x, HUDDLE_TABLE.z, 1.8, 0.16],
-      [TABLE_TENNIS.x, TABLE_TENNIS.z, 2.6, 0.2],
       [5.3, 1.6, 3, 0.16],     // Waiting room
       [12.2, 0.6, 5.5, 0.16],  // Kitchen
     ]

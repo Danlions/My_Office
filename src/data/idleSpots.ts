@@ -10,7 +10,6 @@ import {
   LOUNGE_X,
   MEETING_SEATS,
   OBSTACLE_BOXES,
-  TABLE_TENNIS,
   VENDING_MACHINE,
   WAITING_ARMCHAIRS,
   WAITING_SOFAS,
@@ -40,7 +39,6 @@ export type IdleActivity =
   | 'sketch'
   | 'window'
   | 'water'
-  | 'tennis'
   | 'lift'
   | 'sleep'
   | 'shop'
@@ -66,7 +64,6 @@ export const IDLE_ACTIVITY_LABELS: Record<IdleActivity, { id: string; en: string
   sketch: { id: 'Corat-coret ide', en: 'Sketching ideas' },
   window: { id: 'Melihat ke luar', en: 'Enjoying the view' },
   water: { id: 'Minum air', en: 'Drinking water' },
-  tennis: { id: 'Main tenis meja', en: 'Playing table tennis' },
   lift: { id: 'Naik lift', en: 'Taking the lift' },
   sleep: { id: 'Tidur', en: 'Sleeping' },
   shop: { id: 'Belanja', en: 'Shopping' },
@@ -182,7 +179,7 @@ export const IDLE_SPOTS: readonly IdleSpot[] = [
   // A quick talk across the meeting table
   chairSpot('meeting-north', MEETING_SEATS[2]!, 'chat', CHAIR_HIP, 'meeting'),
   chairSpot('meeting-south', MEETING_SEATS[8]!, 'chat', CHAIR_HIP, 'meeting'),
-  { id: 'whiteboard', activity: 'sketch', x: WHITEBOARD.x - 0.45, z: WHITEBOARD.z + 0.66, facing: Math.PI },
+  { id: 'whiteboard', activity: 'sketch', x: WHITEBOARD.x - 0.66, z: WHITEBOARD.z - 0.45, facing: Math.PI / 2 },
   ...WINDOW_BENCHES.map(({ x, z }, i): IdleSpot => ({
     id: `bench-${i}`,
     activity: 'phone',
@@ -192,11 +189,9 @@ export const IDLE_SPOTS: readonly IdleSpot[] = [
     hipY: 0.53,
     approach: { x: x + 0.35, z: z - 0.7 },
   })),
-  { id: 'window-south', activity: 'window', x: -7.4, z: 10.75, facing: 0 },
+  { id: 'window-south', activity: 'window', x: -6.7, z: 10.75, facing: 0 },
   { id: 'window-west', activity: 'window', x: -15.75, z: -4.1, facing: -Math.PI / 2 },
-  { id: 'window-south-east', activity: 'window', x: 1.2, z: 10.7, facing: 0 },
-  { id: 'tennis-w', activity: 'tennis', pair: 'tennis', x: TABLE_TENNIS.x - 1.85, z: TABLE_TENNIS.z, facing: Math.PI / 2 },
-  { id: 'tennis-e', activity: 'tennis', pair: 'tennis', x: TABLE_TENNIS.x + 1.85, z: TABLE_TENNIS.z, facing: -Math.PI / 2 },
+  { id: 'window-south-east', activity: 'window', x: 0.25, z: 10.7, facing: 0 },
   { id: 'chat-corridor-w', activity: 'chat', pair: 'chat-corridor', x: -4.1, z: -3.4, facing: Math.PI / 2 },
   { id: 'chat-corridor-e', activity: 'chat', pair: 'chat-corridor', x: -3.1, z: -3.4, facing: -Math.PI / 2 },
   { id: 'chat-aisle-w', activity: 'chat', pair: 'chat-aisle', x: 1, z: 3.3, facing: Math.PI / 2 },

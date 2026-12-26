@@ -67,7 +67,7 @@ export class SecurityGuard extends FloorStaff<Task> {
       case 'coffee':
       case 'phone':
       case 'stretch':
-        return idlePose(chore.task, seatedNow, hipY, facing, t, 0.4, still)
+        return idlePose(chore.task, seatedNow, hipY, t, 0.4, still)
       case 'watch': {
         // From screen to screen, with a hand on the mouse
         const screen = Math.sin(t * 0.6) > 0 ? 0.3 : -0.3

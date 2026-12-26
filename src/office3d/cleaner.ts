@@ -38,7 +38,7 @@ const MOP_DOWNSTAIRS: readonly Chore<Task>[] = [
   mop(downstairs(4.2, -3.6, -Math.PI / 2)),
   mop(downstairs(-1.4, -3.4, -Math.PI / 2)),
   mop(downstairs(-8.2, -3.5, -Math.PI / 2)),
-  mop(downstairs(-0.6, 9.7, Math.PI / 2)),
+  mop(downstairs(0.9, 9.7, Math.PI / 2)),
   mop(downstairs(4.9, 6.2, Math.PI / 2)),
 ]
 const WIPE_UPSTAIRS: readonly Chore<Task>[] = [
@@ -99,7 +99,7 @@ export class Cleaner extends FloorStaff<Task> {
     if (!chore) return this.tool === 'mop' ? CARRY_MOP : this.tool === 'cloth' ? CARRY_CLOTH : null
     switch (chore.task) {
       case 'rest':
-        return idlePose('coffee', true, CHAIR.hipY, CHAIR.facing, t, 0.2, still)
+        return idlePose('coffee', true, CHAIR.hipY, t, 0.2, still)
       case 'mop':
       case 'rinse':
         return mopping(chore.task === 'mop' ? t * 1.9 : t * 3.4, chore.task === 'mop' ? 0.36 : 0.1)

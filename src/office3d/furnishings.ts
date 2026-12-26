@@ -446,7 +446,7 @@ export function buildHuddleArea(mats: PaletteMaterials): Furnished {
   })
 
   // Mobile whiteboard with a sketched flow
-  kit.at(WHITEBOARD.x, 0, WHITEBOARD.z, 0, () => {
+  kit.at(WHITEBOARD.x, 0, WHITEBOARD.z, WHITEBOARD.rotationY, () => {
     kit.box(mats.metal, [1.7, 1.1, 0.02], [0, 1.35, 0], { r: 0.006, cast: true })
     kit.box('#fdfdfb', [1.64, 1.04, 0.006], [0, 1.35, 0.011])
     for (const side of [-1, 1]) {

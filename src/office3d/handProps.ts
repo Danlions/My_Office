@@ -1,7 +1,7 @@
 import * as THREE from 'three'
 import { Kit } from './kit'
 
-export type HandPropKind = 'mug' | 'cup' | 'can' | 'phone' | 'book' | 'pen' | 'paddle' | 'bag' | 'bread' | 'mop' | 'cloth' | 'radio'
+export type HandPropKind = 'mug' | 'cup' | 'can' | 'phone' | 'book' | 'pen' | 'bag' | 'bread' | 'mop' | 'cloth' | 'radio'
 
 interface PropSpec {
   /** Offset from the palm (or from the middle of both palms), in the agent's own space */
@@ -122,16 +122,6 @@ const SPECS: Record<HandPropKind, PropSpec> = {
       kit.ball('#c98a45', 0.03, [0, 0.012, 0], { scale: [1.2, 1, 2] })
       kit.ball('#e6b06b', 0.02, [0, 0.026, 0.004], { scale: [1.4, 1, 2.5] })
       kit.box('#f4f1ea', [0.07, 0.03, 0.06], [0, -0.012, -0.02], { r: 0.008 })
-    },
-  },
-  paddle: {
-    offset: [0, 0.03, 0.03],
-    pitch: 0.35,
-    draw: (kit) => {
-      kit.cyl('#c79b63', 0.013, 0.014, 0.1, [0, 0, 0], { seg: 10 })
-      for (const [color, z] of [['#c81e1e', -0.005], ['#1b1e24', 0.005]] as const) {
-        kit.cyl(color, 0.08, 0.08, 0.01, [0, 0.12, z], { rot: [Math.PI / 2, 0, 0], seg: 22 })
-      }
     },
   },
 }

@@ -728,7 +728,7 @@ export class AgentCharacter {
     this.walkWeight = jump ? walking : this.walkWeight + (walking - this.walkWeight) * (1 - Math.exp(-delta * 9))
 
     const idle = override ?? (this.isIdle(nav)
-      ? idlePose(nav.activity!, nav.seated, nav.target.hipY, nav.facing, elapsed, this.slotIndex * 0.37, reducedMotion)
+      ? idlePose(nav.activity!, nav.seated, nav.target.hipY, elapsed, this.slotIndex * 0.37, reducedMotion)
       : null)
     const target = { ...(idle?.pose ?? this.targetPose(nav, reducedMotion ? 0 : elapsed, reducedMotion)) }
     // Turns along the bed first, and only then lies down

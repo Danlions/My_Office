@@ -32,7 +32,6 @@ export const ACTIVITY_ICONS: Record<IdleActivity, IconName> = {
   sketch: 'pen',
   window: 'eye',
   water: 'water',
-  tennis: 'tennis',
   lift: 'lift',
   sleep: 'bed',
   shop: 'cart',

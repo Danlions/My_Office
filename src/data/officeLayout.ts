@@ -92,15 +92,19 @@ export const DESK = {
 } as const
 
 /**
- * Three blocks of six desks: three in front and three behind, facing each other. Two stand in the
- * daylight of the west windows, with equal aisles to the storage wall and the waiting room and a
- * clear corridor along the doors of the enclosed rooms; the third is south of them, at the front windows.
+ * The open plan is a grid: two columns with equal aisles between the storage wall, the blocks, and the
+ * waiting room, and two rows. The lounge fills the place under block A, so everything lines up.
  */
+export const WORK_GRID = { west: -10.5, east: -2.9, north: 1.2, south: 7.9 } as const
+/** Every block stands in the middle of a carpet of this size, as does the lounge */
+export const WORK_CARPET = { width: 6.2, depth: 5.3 } as const
+
+/** Three blocks of six desks: three in front and three behind, facing each other */
 export const DESK_BLOCKS: readonly DeskBlockSpec[] = [
   {
     id: 'desk-block-a',
-    x: -9.9,
-    z: 1.2,
+    x: WORK_GRID.west,
+    z: WORK_GRID.north,
     rows: [
       { id: 'desk-block-a-north', side: 'north', agentIds: ['03-ui-ux', '05-3d-animasi', '10-release'] },
       { id: 'desk-block-a-south', side: 'south', agentIds: ['01-iot-mekatronika', '02-software-web', '11-security'] },
@@ -108,8 +112,8 @@ export const DESK_BLOCKS: readonly DeskBlockSpec[] = [
   },
   {
     id: 'desk-block-b',
-    x: -3.1,
-    z: 1.2,
+    x: WORK_GRID.east,
+    z: WORK_GRID.north,
     rows: [
       {
         id: 'desk-block-b-north',
@@ -125,8 +129,8 @@ export const DESK_BLOCKS: readonly DeskBlockSpec[] = [
   },
   {
     id: 'desk-block-c',
-    x: -5,
-    z: 7.9,
+    x: WORK_GRID.east,
+    z: WORK_GRID.south,
     rows: [
       { id: 'desk-block-c-north', side: 'north', agentIds: ['14-backend-bahasa', '17-windows-ops', '16-riset-akademik'] },
       { id: 'desk-block-c-south', side: 'south', agentIds: ['13-audio-voice', '15-openmotion-game', '18-minecraft-studio'] },
@@ -289,26 +293,25 @@ export const LIBRARY_SHELVES: readonly { x: number; z: number; rotationY: number
   })),
 ]
 
-/** Break area at the front windows: lounge, table tennis, huddle table, and a drinks corner */
-export const LOUNGE_X = -11.7
+/** Break area at the front windows: lounge, huddle corner, and a drinks corner */
+export const LOUNGE_X = WORK_GRID.west
 export const LOUNGE_BEANBAGS: readonly (Point2D & { color: string; turn: number })[] = [
   { x: LOUNGE_X - 1.35, z: 9.9, color: '#2fa84f', turn: 0.2 },
   { x: LOUNGE_X, z: 10.15, color: '#e2582a', turn: 0 },
   { x: LOUNGE_X + 1.35, z: 9.9, color: '#2d6fd6', turn: -0.2 },
 ]
-export const HUDDLE_TABLE: Point2D = { x: 6.1, z: 8.9 }
-/** Free-standing board between the desks and the way to the cafe */
-export const WHITEBOARD: Point2D = { x: -0.95, z: 4.95 }
+export const HUDDLE_TABLE: Point2D = { x: 3.6, z: WORK_GRID.south }
+/** Mobile board beside the huddle table, facing it */
+export const WHITEBOARD = { x: 6.6, z: 8.5, rotationY: -Math.PI / 2 } as const
 export const HUDDLE_CHAIR_ANGLES: readonly number[] = [0.6, 2.17, 3.74, 5.31]
 export const HUDDLE_CHAIRS: readonly ChairSpec[] = HUDDLE_CHAIR_ANGLES.map((angle) => ({
   x: HUDDLE_TABLE.x + Math.sin(angle) * 0.8,
   z: HUDDLE_TABLE.z + Math.cos(angle) * 0.8,
   facing: angle + Math.PI,
 }))
-export const TABLE_TENNIS = { x: 1.7, z: 7.9, width: 2.74, depth: 1.525 } as const
 export const WINDOW_BENCHES: readonly Point2D[] = [
-  { x: -1.6, z: 10.8 },
-  { x: 4.2, z: 10.8 },
+  { x: WORK_GRID.east, z: 10.8 },
+  { x: HUDDLE_TABLE.x, z: 10.8 },
 ]
 export const VENDING_MACHINE: Point2D = { x: 3.3, z: 4.68 }
 export const WATER_DISPENSER: Point2D = { x: 4.4, z: 4.52 }
@@ -322,8 +325,9 @@ export const TOWER_ACS: readonly (Point2D & { rotationY: number })[] = [
 export const BINS: readonly (Point2D & { color: string })[] = [
   { x: 4.95, z: 4.5, color: '#2563eb' },
   { x: 5.35, z: 4.5, color: '#16a34a' },
-  { x: -12.75, z: 1.95, color: '#3b424a' },
-  { x: -0.2, z: 1.95, color: '#3b424a' },
+  { x: WORK_GRID.west - 2.85, z: WORK_GRID.north + 0.75, color: '#3b424a' },
+  { x: WORK_GRID.east + 2.85, z: WORK_GRID.north + 0.75, color: '#3b424a' },
+  { x: WORK_GRID.east + 2.85, z: WORK_GRID.south + 0.75, color: '#3b424a' },
   { x: -9.35, z: -10.95, color: '#3b2a20' },
 ]
 /** Precision cooling cabinet in the corner of the server room */
@@ -347,11 +351,12 @@ export const OFFICE_PLANTS: readonly PlantSpec[] = [
   { x: -8.3, z: -5.52, kind: 'fig', scale: 0.95 },
   { x: 5.75, z: -7.75, kind: 'fig', scale: 0.95 },
   { x: 9.45, z: -7.75, kind: 'fig', scale: 0.95 },
-  { x: -12.7, z: 1.1, kind: 'fig', scale: 0.9 },
-  { x: -0.3, z: 1.1, kind: 'fig', scale: 0.9 },
+  { x: WORK_GRID.west - 2.8, z: WORK_GRID.north - 0.1, kind: 'fig', scale: 0.9 },
+  { x: WORK_GRID.east + 2.8, z: WORK_GRID.north - 0.1, kind: 'fig', scale: 0.9 },
+  { x: WORK_GRID.east + 2.8, z: WORK_GRID.south - 0.1, kind: 'fig', scale: 0.9 },
   { x: -15.6, z: 5, kind: 'monstera', scale: 0.95 },
   { x: -15.6, z: 10.6, kind: 'fig', scale: 1.3 },
-  { x: -9.25, z: 5.8, kind: 'fig' },
+  { x: LOUNGE_X + 2.6, z: 5.75, kind: 'fig' },
   { x: 7.4, z: 10.75, kind: 'fig', scale: 1.2 },
   { x: 3.03, z: 3.78, kind: 'fig', scale: 0.8 },
   { x: 7.55, z: 3.74, kind: 'fig', scale: 0.9 },
@@ -564,8 +569,7 @@ export const FURNITURE_OBSTACLES: readonly Rect2D[] = [
   box('lounge_side_table', { x: LOUNGE_X + 1.65, z: 6.15 }, 0.46),
   box('huddle_table', HUDDLE_TABLE, 1.05),
   ...boxes('huddle_chair', HUDDLE_CHAIRS, 0.46),
-  centeredRect('whiteboard', WHITEBOARD.x, WHITEBOARD.z, 1.75, 0.5),
-  centeredRect('table_tennis', TABLE_TENNIS.x, TABLE_TENNIS.z, TABLE_TENNIS.width, TABLE_TENNIS.depth),
+  centeredRect('whiteboard', WHITEBOARD.x, WHITEBOARD.z, 0.5, 1.75),
   ...WINDOW_BENCHES.map(({ x, z }, i) => centeredRect(`window_bench_${i + 1}`, x, z, 3.3, 0.5)),
   centeredRect('vending_machine', VENDING_MACHINE.x, VENDING_MACHINE.z, 0.95, 0.8),
   centeredRect('water_dispenser', WATER_DISPENSER.x, WATER_DISPENSER.z, 0.4, 0.4),

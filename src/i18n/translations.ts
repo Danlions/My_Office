@@ -412,7 +412,7 @@ const ROOM_LABELS_EN: Record<RoomId, { label: string; summary: string }> = {
   },
   'break-area': {
     label: 'Break Area',
-    summary: 'Where agents unwind: sofa and beanbags, a huddle table, table tennis, a vending machine, and window benches.',
+    summary: 'Where agents unwind: sofa and beanbags, a huddle table with a whiteboard, a vending machine, and window benches.',
   },
   lobby: {
     label: 'Elevator Lobby',

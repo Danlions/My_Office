@@ -5,11 +5,11 @@ import type { PaletteMaterials } from './props'
 import { networkMapTexture, wallArtTexture, wallSignTexture } from './textures'
 
 /** Which way a wall face looks. */
-type Facing = 'south' | 'north' | 'east' | 'west'
-const TURN: Record<Facing, number> = { south: 0, east: Math.PI / 2, north: Math.PI, west: -Math.PI / 2 }
+export type Facing = 'south' | 'north' | 'east' | 'west'
+export const TURN: Record<Facing, number> = { south: 0, east: Math.PI / 2, north: Math.PI, west: -Math.PI / 2 }
 
 /** Finish of a wall: painted wainscot with stiles, a rail above it, and a skirting. */
-interface Finish {
+export interface Finish {
   panel: THREE.Material | string
   stile: THREE.Material | string
   rail: THREE.Material | string
@@ -125,7 +125,7 @@ export function buildWallDecor(mats: PaletteMaterials, glow: THREE.Material): TH
   return kit.build('wall_decor')
 }
 
-function drawPanelling(kit: Kit, mats: PaletteMaterials, length: number, { panel, stile, rail, height }: Finish): void {
+export function drawPanelling(kit: Kit, mats: PaletteMaterials, length: number, { panel, stile, rail, height }: Finish): void {
   kit.box(panel, [length, height, 0.012], [0, height / 2, 0.006])
   const bays = Math.max(1, Math.round(length / 0.78))
   for (let i = 0; i <= bays; i += 1) {
@@ -139,7 +139,7 @@ function drawPanelling(kit: Kit, mats: PaletteMaterials, length: number, { panel
   kit.box(rail, [length, 0.022, 0.024], [0, 3.16, 0.012])
 }
 
-function drawFrame(kit: Kit, mats: PaletteMaterials, glow: THREE.Material, x: number, y: number, w: number, h: number, print: THREE.Material): void {
+export function drawFrame(kit: Kit, mats: PaletteMaterials, glow: THREE.Material, x: number, y: number, w: number, h: number, print: THREE.Material): void {
   kit.box(mats.walnut, [w, h, 0.045], [x, y, 0.024], { r: 0.008, cast: true })
   kit.box('#f7f4ed', [w - 0.07, h - 0.07, 0.006], [x, y, 0.047])
   kit.add(new THREE.PlaneGeometry(w - 0.19, h - 0.19), print, [x, y, 0.052])
@@ -149,13 +149,13 @@ function drawFrame(kit: Kit, mats: PaletteMaterials, glow: THREE.Material, x: nu
   kit.box(glow, [w * 0.38, 0.006, 0.02], [x, y + h / 2 + 0.05, 0.125])
 }
 
-function drawSconce(kit: Kit, mats: PaletteMaterials, glow: THREE.Material, x: number, y: number): void {
+export function drawSconce(kit: Kit, mats: PaletteMaterials, glow: THREE.Material, x: number, y: number): void {
   kit.box(mats.brassAccent, [0.09, 0.16, 0.02], [x, y, 0.01], { r: 0.006 })
   kit.cyl(mats.brassAccent, 0.045, 0.045, 0.24, [x, y, 0.075], { seg: 16, cast: true })
   for (const side of [-1, 1]) kit.cyl(glow, 0.036, 0.036, 0.006, [x, y + side * 0.121, 0.075], { seg: 16 })
 }
 
-function drawNoticeBoard(kit: Kit, mats: PaletteMaterials): void {
+export function drawNoticeBoard(kit: Kit, mats: PaletteMaterials): void {
   kit.box(mats.oak, [1.5, 1.08, 0.04], [0, 1.9, 0.02], { r: 0.008, cast: true })
   kit.box('#c49a68', [1.4, 0.98, 0.006], [0, 1.9, 0.042])
   const papers = ['#ffffff', '#f6d978', '#bfe0c6', '#f3b9a4', '#ffffff', '#bcd7ec', '#ffffff', '#f6d978', '#ffffff']
@@ -169,7 +169,7 @@ function drawNoticeBoard(kit: Kit, mats: PaletteMaterials): void {
   })
 }
 
-function drawSignPlate(kit: Kit, mats: PaletteMaterials, text: string, x: number, y: number, w: number): void {
+export function drawSignPlate(kit: Kit, mats: PaletteMaterials, text: string, x: number, y: number, w: number): void {
   const texture = wallSignTexture(text)
   const material = new THREE.MeshStandardMaterial({ map: texture, emissiveMap: texture, emissive: new THREE.Color('#ffffff'), emissiveIntensity: 0.75, roughness: 0.4 })
   const h = (w * 160) / 1024
@@ -178,13 +178,13 @@ function drawSignPlate(kit: Kit, mats: PaletteMaterials, text: string, x: number
 }
 
 /** Oak slats over the full height with the team sign. */
-function drawSignWall(kit: Kit, mats: PaletteMaterials, text: string): void {
+export function drawSignWall(kit: Kit, mats: PaletteMaterials, text: string): void {
   for (let i = 0; i < 24; i += 1) kit.box(mats.walnut, [0.05, 2.02, 0.04], [-1.265 + i * 0.11, 2.1, 0.03], { cast: i % 3 === 0 })
   drawSignPlate(kit, mats, text, 0, 2.1, 2.3)
 }
 
 /** Framed planted panel of moss cushions and leaves. */
-function drawGreenWall(kit: Kit, mats: PaletteMaterials, x: number, y: number, w: number, h: number): void {
+export function drawGreenWall(kit: Kit, mats: PaletteMaterials, x: number, y: number, w: number, h: number): void {
   kit.box(mats.walnut, [w, h, 0.06], [x, y, 0.03], { r: 0.01, cast: true })
   kit.box('#23402f', [w - 0.1, h - 0.1, 0.01], [x, y, 0.063])
   // Scattered evenly but irregularly, in drifts of one shade
@@ -211,7 +211,7 @@ function drawNetworkMap(kit: Kit, mats: PaletteMaterials, x: number, y: number, 
 }
 
 /** Weatherboards in two tones, a planter strip of lights, and corner battens. */
-function drawCladding(kit: Kit, mats: PaletteMaterials, glow: THREE.Material, length: number): void {
+export function drawCladding(kit: Kit, mats: PaletteMaterials, glow: THREE.Material, length: number): void {
   kit.box('#2b333b', [length, 3.36, 0.02], [0, 1.68, 0.01])
   for (let i = 0; i < 17; i += 1) {
     const y = 0.22 + i * 0.19
@@ -227,7 +227,7 @@ function drawOutdoorLight(kit: Kit, mats: PaletteMaterials, glow: THREE.Material
 }
 
 /** Outdoor unit of the server room cooling, on wall brackets. */
-function drawCondenser(kit: Kit, x: number, y: number): void {
+export function drawCondenser(kit: Kit, x: number, y: number): void {
   for (const side of [-1, 1]) kit.box('#59636c', [0.04, 0.05, 0.42], [x + side * 0.32, y - 0.36, 0.25])
   kit.box('#e6e9ea', [0.92, 0.66, 0.32], [x, y, 0.28], { r: 0.025, cast: true })
   kit.cyl('#30383f', 0.26, 0.26, 0.012, [x - 0.12, y, 0.442], { rot: [Math.PI / 2, 0, 0], seg: 28 })

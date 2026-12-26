@@ -510,42 +510,119 @@ export function wallSignTexture(text: string): THREE.CanvasTexture {
   })
 }
 
-/** Floor plan list in the lift lobby. */
+/** List of the rooms on both floors, in the lift lobbies. */
 export function roomDirectoryTexture(): THREE.CanvasTexture {
   return getOrCreateTexture('room-directory', 384, 498, (ctx) => {
     ctx.fillStyle = '#12241d'
     ctx.fillRect(0, 0, 384, 498)
     ctx.fillStyle = '#e7c987'
-    ctx.fillRect(32, 84, 320, 3)
-    ctx.font = '700 34px system-ui, sans-serif'
-    ctx.fillText('Denah Ruangan', 32, 62)
-    const rooms = ['Orchestrator', 'Ruang Meeting', 'Perpustakaan Skill', 'Ruang Server', 'Ruang Tunggu', 'Kafe & Dapur', 'Meja Agen', 'Area Santai']
-    ctx.font = '400 26px system-ui, sans-serif'
-    rooms.forEach((room, i) => {
-      const y = 134 + i * 47
-      ctx.fillStyle = ART_PALETTES[i % 4]![2]
-      ctx.beginPath()
-      ctx.arc(44, y - 9, 9, 0, Math.PI * 2)
-      ctx.fill()
+    ctx.fillRect(32, 66, 320, 3)
+    ctx.font = '700 32px system-ui, sans-serif'
+    ctx.fillText('Denah Ruangan', 32, 50)
+    const floors = [
+      ['2', 'Asrama', 'Ruang Santai', 'Minimarket', 'Toilet', 'Cleaning Service', 'Gudang'],
+      ['1', 'Meja Agen & Orchestrator', 'Meeting & Perpustakaan', 'Ruang Tunggu & Santai', 'Kafe & Dapur', 'Ruang Server'],
+    ]
+    let y = 104
+    for (const [floor, ...rooms] of floors) {
+      ctx.fillStyle = '#e7c987'
+      ctx.font = '700 56px system-ui, sans-serif'
+      ctx.fillText(floor!, 32, y + 24)
       ctx.fillStyle = '#f2f5f2'
-      ctx.fillText(room, 70, y)
-    })
+      ctx.font = '400 22px system-ui, sans-serif'
+      for (const room of rooms) {
+        ctx.fillText(room, 92, y)
+        y += 33
+      }
+      y += 18
+    }
   })
 }
 
-/** Arrow and floor mark above the lift doors. */
-export function liftIndicatorTexture(): THREE.CanvasTexture {
-  return getOrCreateTexture('lift-indicator', 256, 82, (ctx) => {
+/** Floor mark above the lift doors, with an arrow while the lift is moving. */
+export function liftIndicatorTexture(floor: 1 | 2, direction: 'up' | 'down' | 'none'): THREE.CanvasTexture {
+  return getOrCreateTexture(`lift-indicator-${floor}-${direction}`, 256, 82, (ctx) => {
     ctx.fillStyle = '#0b0f12'
     ctx.fillRect(0, 0, 256, 82)
     ctx.fillStyle = '#ffb35c'
-    ctx.beginPath()
-    ctx.moveTo(72, 18)
-    ctx.lineTo(98, 60)
-    ctx.lineTo(46, 60)
-    ctx.fill()
+    ctx.textAlign = 'center'
+    if (direction !== 'none') {
+      const tip = direction === 'up' ? 18 : 62
+      const base = direction === 'up' ? 60 : 20
+      ctx.beginPath()
+      ctx.moveTo(80, tip)
+      ctx.lineTo(106, base)
+      ctx.lineTo(54, base)
+      ctx.fill()
+    }
     ctx.font = '700 58px system-ui, sans-serif'
-    ctx.fillText('1', 150, 62)
+    ctx.fillText(String(floor), direction === 'none' ? 128 : 168, 62)
+  })
+}
+
+/** What is on in the common room of the dormitory: a landscape with a player bar. */
+export function movieTexture(): THREE.CanvasTexture {
+  return getOrCreateTexture('movie', 768, 432, (ctx) => {
+    const sky = ctx.createLinearGradient(0, 0, 0, 300)
+    sky.addColorStop(0, '#1d2f5f')
+    sky.addColorStop(0.6, '#d9714a')
+    sky.addColorStop(1, '#f7c873')
+    ctx.fillStyle = sky
+    ctx.fillRect(0, 0, 768, 432)
+    ctx.fillStyle = '#fff1c4'
+    ctx.beginPath()
+    ctx.arc(520, 210, 46, 0, Math.PI * 2)
+    ctx.fill()
+    ;[['#7a4a5e', 210, 60, 90], ['#4a3350', 262, 44, 64], ['#241f36', 318, 30, 46]].forEach(([color, y, height, wave]) => {
+      ctx.fillStyle = color as string
+      ctx.beginPath()
+      ctx.moveTo(0, 432)
+      for (let x = 0; x <= 768; x += 12) ctx.lineTo(x, (y as number) + Math.sin(x / (wave as number)) * (height as number) * 0.5 + Math.sin(x / 31) * 9)
+      ctx.lineTo(768, 432)
+      ctx.fill()
+    })
+    ctx.fillStyle = 'rgba(255, 255, 255, 0.35)'
+    ctx.fillRect(40, 396, 688, 6)
+    ctx.fillStyle = '#ef4444'
+    ctx.fillRect(40, 396, 262, 6)
+    ctx.beginPath()
+    ctx.arc(302, 399, 9, 0, Math.PI * 2)
+    ctx.fill()
+  })
+}
+
+/** White pictogram of a person on a coloured plate, for the toilet fronts. */
+export function toiletSignTexture(kind: 'men' | 'women'): THREE.CanvasTexture {
+  return getOrCreateTexture(`toilet-${kind}`, 192, 256, (ctx) => {
+    ctx.fillStyle = kind === 'men' ? '#1f4e79' : '#a63d63'
+    ctx.fillRect(0, 0, 192, 256)
+    ctx.fillStyle = '#ffffff'
+    ctx.beginPath()
+    ctx.arc(96, 52, 21, 0, Math.PI * 2)
+    ctx.fill()
+    if (kind === 'men') {
+      ctx.fillRect(68, 80, 56, 76)
+      ctx.fillRect(52, 82, 12, 66)
+      ctx.fillRect(128, 82, 12, 66)
+      ctx.fillRect(70, 150, 23, 78)
+      ctx.fillRect(99, 150, 23, 78)
+      return
+    }
+    ctx.beginPath()
+    ctx.moveTo(80, 80)
+    ctx.lineTo(112, 80)
+    ctx.lineTo(144, 172)
+    ctx.lineTo(48, 172)
+    ctx.fill()
+    for (const side of [-1, 1]) {
+      ctx.save()
+      ctx.translate(96 + side * 18, 82)
+      ctx.rotate(side * -0.42)
+      ctx.fillRect(-6, 0, 12, 70)
+      ctx.restore()
+    }
+    ctx.fillRect(76, 168, 16, 60)
+    ctx.fillRect(100, 168, 16, 60)
   })
 }
 

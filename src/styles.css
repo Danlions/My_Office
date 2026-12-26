@@ -2177,6 +2177,65 @@ button:disabled,
   transform: translate(0, -50%);
 }
 
+.icon-btn--tip-right::after {
+  top: 50%;
+  left: calc(100% + 12px);
+  transform: translate(-5px, -50%);
+}
+
+.icon-btn--tip-right:hover::after,
+.icon-btn--tip-right:focus-visible::after {
+  transform: translate(0, -50%);
+}
+
+/* Floor buttons, stacked like the panel in a lift. Open panels slide over them. */
+.floor-switch {
+  position: fixed;
+  top: 50%;
+  left: 18px;
+  z-index: 16;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 6px;
+  border: 1px solid var(--border-subtle);
+  border-radius: 18px;
+  background: var(--bg-surface);
+  box-shadow: var(--shadow-subtle);
+  transform: translateY(-50%);
+}
+
+.floor-switch__stop {
+  position: relative;
+}
+
+.floor-switch .icon-btn {
+  width: 46px;
+  height: 46px;
+}
+
+.floor-switch .icon-btn:not(.hud-btn--active) {
+  border-color: transparent;
+}
+
+.floor-switch__count {
+  position: absolute;
+  right: -5px;
+  bottom: -4px;
+  min-width: 20px;
+  padding: 1px 5px;
+  border: 1px solid var(--border-subtle);
+  border-radius: 10px;
+  background: var(--bg-surface);
+  color: var(--text-primary);
+  font-size: 11px;
+  font-weight: 700;
+  line-height: 1.4;
+  text-align: center;
+  font-variant-numeric: tabular-nums;
+  pointer-events: none;
+}
+
 /* On/off switch */
 .settings-switch {
   position: relative;

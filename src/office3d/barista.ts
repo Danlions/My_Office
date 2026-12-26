@@ -1,10 +1,10 @@
-import * as THREE from 'three'
 import { BARISTA_AISLE, CAFE_GATE, CAFE_ISLAND, KITCHEN_COUNTER, type Point2D } from '../data/officeLayout'
 import { AgentCharacter } from './agentCharacter'
 import type { AgentNavigationSystem, ManagedAgentNavState } from './agentNavigation'
 import { TILL_X, type CafeSeat } from './cafeService'
 import type { IdlePose } from './idlePoses'
 import { STANDING, solveArm, type Pose } from './pose'
+import { StaffWalk } from './staffWalk'
 
 type Task = 'brew' | 'serve' | 'wipe' | 'till' | 'rinse' | 'greet' | 'order' | 'clear' | 'gate'
 
@@ -28,9 +28,6 @@ const ROUTINE: readonly Job[] = [
   { task: 'rinse', x: 11.75, ...SINK, seconds: 8 },
 ]
 
-const SPEED = 1.05
-const ACCELERATION = 3
-
 const CLEAR_SECONDS = 3.4
 
 /**
@@ -45,7 +42,7 @@ export class CafeBarista {
   private routineIndex = 0
   private job: Job = ROUTINE[0]!
   private timer = ROUTINE[0]!.seconds
-  private speed = 0
+  private readonly walk: StaffWalk
   /** Place being cleared outside the bar; null while behind it */
   private table: CafeSeat | null = null
   private returning = false
@@ -65,6 +62,7 @@ export class CafeBarista {
     this.nav = nav
     nav.cafe.staffed = true
     this.motion = nav.addStaff('barista', { x, z, facing, seated: false })
+    this.walk = new StaffWalk(this.motion)
   }
 
   get position(): Point2D {
@@ -100,7 +98,7 @@ export class CafeBarista {
       // Back behind the bar: the cups go into the sink
       this.table = null
       this.returning = false
-      this.speed = 0
+      this.walk.stop()
       this.start({ ...ROUTINE[4]!, seconds: 4, done: () => { this.carrying = false } })
       return
     }
@@ -133,35 +131,14 @@ export class CafeBarista {
   }
 
   private move(dt: number): void {
-    const m = this.motion
-    const dist = Math.hypot(this.job.x - m.x, this.job.z - m.z)
-    if (dist < 0.015) {
-      m.walking = false
-      this.speed = 0
-      this.turn(this.job.facing, dt)
-      // A guest at the till comes before the routine
-      if (!this.job.done && this.nav.cafe.order === 'waiting') this.timer = Math.min(this.timer, 0.4)
-      this.timer -= dt
-      if (this.timer <= 0 && dt > 0) {
-        this.job.done?.()
-        if (this.behindBar) this.nextJob()
-      }
-      return
+    if (!this.walk.goTo(this.job, dt)) return
+    // A guest at the till comes before the routine
+    if (!this.job.done && this.nav.cafe.order === 'waiting') this.timer = Math.min(this.timer, 0.4)
+    this.timer -= dt
+    if (this.timer <= 0 && dt > 0) {
+      this.job.done?.()
+      if (this.behindBar) this.nextJob()
     }
-    const heading = Math.atan2(this.job.x - m.x, this.job.z - m.z)
-    const left = Math.abs(this.turn(heading, dt))
-    const wanted = left > 0.7 ? 0 : Math.min(SPEED, 0.08 + Math.sqrt(3.4 * dist))
-    this.speed += THREE.MathUtils.clamp(wanted - this.speed, -ACCELERATION * 2 * dt, ACCELERATION * dt)
-    const step = Math.min(dist, this.speed * dt)
-    m.x += ((this.job.x - m.x) / dist) * step
-    m.z += ((this.job.z - m.z) / dist) * step
-    m.walking = this.speed > 0.1
-  }
-
-  private turn(heading: number, dt: number): number {
-    const diff = Math.atan2(Math.sin(heading - this.motion.facing), Math.cos(heading - this.motion.facing))
-    this.motion.facing += THREE.MathUtils.clamp(diff * Math.min(1, dt * 8), -4.5 * dt, 4.5 * dt)
-    return diff
   }
 
   private start(job: Job): void {

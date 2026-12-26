@@ -1,13 +1,13 @@
 import * as THREE from 'three'
-import { WALL_PILLARS, WALL_TOP, type WallSegmentSpec } from '../data/officeLayout'
+import { WALL_PILLARS, WALL_TOP, type PillarSpec, type WallSegmentSpec } from '../data/officeLayout'
 import type { CafeMaterials } from './cafe'
 import { Kit } from './kit'
 import type { PaletteMaterials } from './props'
 
 /** Square pillars on every corner and branch of the walls. They cover the wall ends and rise just above the coping. */
-export function buildPillars(mats: PaletteMaterials): THREE.Group {
+export function buildPillars(mats: PaletteMaterials, pillars: readonly PillarSpec[] = WALL_PILLARS): THREE.Group {
   const kit = new Kit()
-  for (const { x, z, size } of WALL_PILLARS) {
+  for (const { x, z, size } of pillars) {
     kit.box(mats.steelGrey, [size, WALL_TOP, size], [x, WALL_TOP / 2, z], { r: 0.015, cast: true })
     kit.box(mats.charcoal, [size + 0.05, 0.16, size + 0.05], [x, 0.08, z], { r: 0.012 })
     kit.box(mats.brassAccent, [size + 0.014, 0.018, size + 0.014], [x, 0.172, z])
@@ -21,13 +21,13 @@ export function buildPillars(mats: PaletteMaterials): THREE.Group {
  * Steel-framed windows of the north and west sides, with one row of bays from pillar to pillar.
  * The inner walls meet the outside only at a pillar, never in the middle of the glass.
  */
-export function buildWindowWalls(mats: PaletteMaterials, cafe: CafeMaterials, segments: readonly WallSegmentSpec[]): THREE.Group {
+export function buildWindowWalls(mats: PaletteMaterials, cafe: CafeMaterials, segments: readonly WallSegmentSpec[], pillars: readonly PillarSpec[] = WALL_PILLARS): THREE.Group {
   const kit = new Kit()
   for (const { from, to } of segments) {
     const alongX = from[1] === to[1]
     const line = alongX ? from[1] : from[0]
     const [start, end] = alongX ? [from[0], to[0]] : [from[1], to[1]]
-    const stops = WALL_PILLARS.filter((p) => Math.abs((alongX ? p.z : p.x) - line) < 0.01)
+    const stops = pillars.filter((p) => Math.abs((alongX ? p.z : p.x) - line) < 0.01)
       .map((p) => (alongX ? p.x : p.z))
       .filter((at) => at > start - 0.01 && at < end + 0.01)
       .sort((a, b) => a - b)

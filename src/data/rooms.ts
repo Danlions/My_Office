@@ -1,4 +1,4 @@
-import { AGENT_ROOM_ROUTES, CAFE_ROOM, CEO_DESK, LOUNGE_X, MEETING_TABLE, WAITING_ROOM, type Point2D } from './officeLayout'
+import { AGENT_ROOM_ROUTES, CAFE_ROOM, CEO_DESK, LOUNGE_X, MEETING_TABLE, WAITING_ROOM, type FloorIndex, type Point2D } from './officeLayout'
 import { MCP_SERVERS } from './mcpServers'
 
 export type RoomId =
@@ -20,11 +20,22 @@ export type RoomId =
   | 'lounge'
   | 'break-area'
   | 'lobby'
+  | 'dorm-overview'
+  | 'dorm-men'
+  | 'dorm-women'
+  | 'dorm-common'
+  | 'minimarket'
+  | 'toilet-men'
+  | 'toilet-women'
+  | 'cleaning-room'
+  | 'store-room'
 
 export interface RoomPreset {
   id: RoomId
   label: string
   summary: string
+  /** 0 is the office, 1 the dormitory above it; camera heights count from that floor */
+  floor?: FloorIndex
   cameraPos: [number, number, number]
   cameraTarget: [number, number, number]
 }
@@ -170,4 +181,74 @@ export const OFFICE_ROOMS: readonly RoomPreset[] = [
     summary: 'Area masuk kantor di depan lift.',
     ...frame([{ x: 7.5, z: -7 }]),
   },
+  {
+    id: 'dorm-overview',
+    label: 'Seluruh Lantai 2',
+    summary: 'Asrama di atas kantor: kamar laki-laki dan perempuan, ruang santai, minimarket di samping lift, toilet, cleaning service, dan gudang.',
+    floor: 1,
+    cameraPos: [26.5, 25.5, 30.0],
+    cameraTarget: [0.4, -1.3, 1.2],
+  },
+  {
+    id: 'dorm-men',
+    label: 'Asrama Laki-laki',
+    summary: 'Delapan tempat tidur dengan nama penghuninya, meja samping, lemari, dan dua meja belajar.',
+    floor: 1,
+    cameraPos: [-7.6, 13.2, 14.6],
+    cameraTarget: [-10.3, 0.6, 4.2],
+  },
+  {
+    id: 'dorm-women',
+    label: 'Asrama Perempuan',
+    summary: 'Lima tempat tidur, meja rias, lemari, dan dua meja belajar di dekat jendela.',
+    floor: 1,
+    cameraPos: [14.6, 12.4, 14.4],
+    cameraTarget: [12, 0.6, 4.2],
+  },
+  {
+    id: 'dorm-common',
+    label: 'Ruang Santai Asrama',
+    summary: 'Sofa dengan TV, meja makan, dapur kecil, mesin cuci, dan beanbag di dekat jendela.',
+    floor: 1,
+    cameraPos: [3.4, 11.6, 14.6],
+    cameraTarget: [1.8, 0.6, 4.4],
+  },
+  {
+    id: 'minimarket',
+    label: 'Minimarket',
+    summary: 'Toko kecil di samping lift dengan kulkas minuman, rak barang, dan penjaga di kasir. Agen memilih, antre, lalu membayar.',
+    floor: 1,
+    cameraPos: [14.2, 7.6, -0.6],
+    cameraTarget: [13.2, 0.8, -8.2],
+  },
+  {
+    id: 'toilet-men',
+    label: 'Toilet Laki-laki',
+    summary: 'Tiga bilik toilet, dua pancuran, dan meja wastafel.',
+    floor: 1,
+    ...frame([{ x: -4.25, z: -8.4 }], true),
+  },
+  {
+    id: 'toilet-women',
+    label: 'Toilet Perempuan',
+    summary: 'Tiga bilik toilet, dua pancuran, dan meja wastafel dengan cermin.',
+    floor: 1,
+    ...frame([{ x: 2.05, z: -8.4 }], true),
+  },
+  {
+    id: 'cleaning-room',
+    label: 'Cleaning Service',
+    summary: 'Ruang petugas kebersihan: bak cuci, rak pembersih, troli, alat pel, dan loker.',
+    floor: 1,
+    ...frame([{ x: -9.4, z: -8.4 }], true),
+  },
+  {
+    id: 'store-room',
+    label: 'Gudang',
+    summary: 'Penyimpanan stok asrama dan minimarket pada rak baja dan palet.',
+    floor: 1,
+    ...frame([{ x: -14, z: -8.4 }], true),
+  },
 ]
+
+export const FLOOR_OVERVIEWS: readonly [RoomId, RoomId] = ['overview', 'dorm-overview']

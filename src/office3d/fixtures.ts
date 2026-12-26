@@ -4,7 +4,7 @@ import { Kit } from './kit'
 import type { PaletteMaterials } from './props'
 
 /** Split air conditioner on a wall. Back at local z = 0, air blows towards +z. */
-function drawWallAc(kit: Kit, x: number, y: number, z: number, rotationY: number): void {
+export function drawWallAc(kit: Kit, x: number, y: number, z: number, rotationY: number): void {
   kit.at(x, y, z, rotationY, () => {
     kit.box('#f7f8f8', [1.02, 0.3, 0.21], [0, 0, 0.105], { r: 0.045, cast: true })
     kit.box('#e3e7e9', [0.96, 0.004, 0.17], [0, 0.151, 0.1])
@@ -31,13 +31,13 @@ function drawTowerAc(kit: Kit, x: number, z: number, rotationY: number): void {
   })
 }
 
-function drawBin(kit: Kit, x: number, z: number, color: string): void {
+export function drawBin(kit: Kit, x: number, z: number, color: string): void {
   kit.cyl(color, 0.15, 0.12, 0.38, [x, 0.19, z], { seg: 18, cast: true })
   kit.cyl('#15181c', 0.14, 0.14, 0.004, [x, 0.381, z], { seg: 18 })
   kit.ring('#d5dade', 0.15, 0.008, [x, 0.38, z], { seg: 18 })
 }
 
-function drawExtinguisher(kit: Kit, x: number, y: number, z: number, rotationY: number): void {
+export function drawExtinguisher(kit: Kit, x: number, y: number, z: number, rotationY: number): void {
   kit.at(x, y, z, rotationY, () => {
     kit.cyl('#c81e1e', 0.075, 0.075, 0.4, [0, 0.2, 0.09], { seg: 16, cast: true })
     kit.ball('#c81e1e', 0.075, [0, 0.4, 0.09], { scale: [1, 0.6, 1] })

@@ -16,6 +16,7 @@ vi.mock('./ui/OfficeCanvas', () => ({
     onSelectMcp?: (id: string | null) => void
     onSelectShelf?: (id: string) => void
     onActivityChange?: (agentId: string, activity: 'coffee') => void
+    onFloorChange?: (floor: 0 | 1, people: readonly [number, number]) => void
     hideLights?: boolean
     hideNames?: boolean
   }) => (
@@ -25,6 +26,7 @@ vi.mock('./ui/OfficeCanvas', () => ({
       <button onClick={() => props.onSelectMcp?.(MCP_SERVERS[2]!.id)}>pilih-mcp-error</button>
       <button onClick={() => props.onSelectShelf?.('03-ui-ux')}>pilih-rak-uiux</button>
       <button onClick={() => props.onActivityChange?.('00-orchestrator', 'coffee')}>orchestrator-ngopi</button>
+      <button onClick={() => props.onFloorChange?.(1, [9, 4])}>lihat-lantai-2</button>
     </div>
   ),
 }))
@@ -313,6 +315,18 @@ describe('App', () => {
     expect(screen.getByText('[My_Office] tugas kedua')).toBeTruthy()
     fireEvent.click(screen.getByRole('button', { name: 'Reset' }))
     expect(screen.queryByText('[My_Office] tugas kedua')).toBeNull()
+  })
+
+  it('tombol lantai menampilkan jumlah agen dan pilihan ruangan mengikuti lantai yang dilihat', () => {
+    render(<App source={source} />)
+    const rooms = screen.getByRole('combobox', { name: 'Pilih ruangan kamera' }) as HTMLSelectElement
+    expect(rooms.value).toBe('overview')
+    expect(screen.getByRole('button', { name: 'Lantai 1 Kantor (13 agen)' }).getAttribute('aria-pressed')).toBe('true')
+
+    fireEvent.click(screen.getByRole('button', { name: 'lihat-lantai-2' }))
+    expect(screen.getByRole('button', { name: 'Lantai 2 Asrama (4 agen)' }).getAttribute('aria-pressed')).toBe('true')
+    expect(screen.getByRole('button', { name: 'Lantai 1 Kantor (9 agen)' }).getAttribute('aria-pressed')).toBe('false')
+    expect(rooms.value).toBe('dorm-overview')
   })
 
   it('pekerjaan nyata menggantikan simulasi begitu bridge menjawab, dan bisa kembali ke simulasi', async () => {

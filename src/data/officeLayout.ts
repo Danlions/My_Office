@@ -64,6 +64,19 @@ export const OFFICE_BOUNDS = {
   maxZ: 11.5,
 } as const
 
+/** Storey height, from the floor of the office to the floor of the dormitory above it */
+export const FLOOR_HEIGHT = 3.9
+/**
+ * Both floors share one plane for walking: the upper floor lies this far east of the office, so people on
+ * different floors are never near each other. The 3D scene moves it back on top of the office.
+ */
+export const UPPER_OFFSET = 40
+
+export type FloorIndex = 0 | 1
+export function floorOf(x: number): FloorIndex {
+  return x > UPPER_OFFSET / 2 ? 1 : 0
+}
+
 /** Physical agent collision metrics (in meters) */
 export const AGENT_RADIUS = 0.32
 export const MIN_AGENT_SEPARATION = 0.78
@@ -225,6 +238,10 @@ export const LOBBY_BENCH = { x: 5.58, z: -6.35, width: 1.5, depth: 0.44 } as con
 export const LOBBY_CONSOLE = { x: 9.68, z: -6.35, width: 1.4, depth: 0.36 } as const
 /** Centre lines of the two lifts */
 export const LIFT_X: readonly number[] = [6.5, 8.7]
+/** People step in and out here; those who wait stand between the lifts, clear of both ways out */
+export const LIFT_FRONT_Z = -7.68
+export const LIFT_CAB = { width: 1.72, depth: 1.62, height: 2.5, z: LIFT_LOBBY.minZ - 0.14 - 0.81 } as const
+export const LIFT_WAITING: readonly Point2D[] = [-7.55, -6.72, -5.89, -5.06].map((z) => ({ x: 7.6, z }))
 
 /** Library: 13 shelf sections, one for the skills of every agent */
 export const LIBRARY_ROOM = { minX: -1.92, maxX: 5.1, minZ: -11.25, maxZ: -5.08 } as const
@@ -425,8 +442,8 @@ const GLASS_WALL_PILLARS: readonly Point2D[] = [
 const near = (a: number, b: number) => Math.abs(a - b) < 0.01
 
 /** True where walls of different directions meet at `point`: in a corner or in a branch. */
-function isJunction({ x, z }: Point2D): boolean {
-  const touching = ARCHITECTURAL_SEGMENTS.filter(({ from, to }) =>
+function isJunction({ x, z }: Point2D, segments: readonly WallSegmentSpec[]): boolean {
+  const touching = segments.filter(({ from, to }) =>
     near(from[1], to[1])
       ? near(from[1], z) && x > Math.min(from[0], to[0]) - 0.01 && x < Math.max(from[0], to[0]) + 0.01
       : near(from[0], x) && z > Math.min(from[1], to[1]) - 0.01 && z < Math.max(from[1], to[1]) + 0.01,
@@ -435,18 +452,22 @@ function isJunction({ x, z }: Point2D): boolean {
 }
 
 /** One pillar on every corner and branch of the walls, derived from the walls so the two always line up. */
-export const WALL_PILLARS: readonly PillarSpec[] = [
-  ...ARCHITECTURAL_SEGMENTS.flatMap(({ from, to }) => [from, to].map(([x, z]) => ({ x, z }))).filter(isJunction),
-  ...GLASS_WALL_PILLARS,
-]
-  .filter((p, i, all) => all.findIndex((q) => near(p.x, q.x) && near(p.z, q.z)) === i)
-  .map(({ x, z }) => {
-    const { minX, maxX, minZ, maxZ } = OFFICE_BOUNDS
-    const outer = near(x, minX) || near(x, maxX) || near(z, minZ) || near(z, maxZ)
-    return { x, z, outer, size: outer ? 0.42 : 0.25 }
-  })
+export function pillarsFor(segments: readonly WallSegmentSpec[], between: readonly Point2D[]): PillarSpec[] {
+  return [
+    ...segments.flatMap(({ from, to }) => [from, to].map(([x, z]) => ({ x, z }))).filter((p) => isJunction(p, segments)),
+    ...between,
+  ]
+    .filter((p, i, all) => all.findIndex((q) => near(p.x, q.x) && near(p.z, q.z)) === i)
+    .map(({ x, z }) => {
+      const { minX, maxX, minZ, maxZ } = OFFICE_BOUNDS
+      const outer = near(x, minX) || near(x, maxX) || near(z, minZ) || near(z, maxZ)
+      return { x, z, outer, size: outer ? 0.42 : 0.25 }
+    })
+}
 
-function segmentToRect(seg: WallSegmentSpec): Rect2D {
+export const WALL_PILLARS: readonly PillarSpec[] = pillarsFor(ARCHITECTURAL_SEGMENTS, GLASS_WALL_PILLARS)
+
+export function segmentToRect(seg: WallSegmentSpec): Rect2D {
   const half = (seg.thickness ?? 0.1) / 2
   return {
     id: seg.id,
@@ -457,7 +478,7 @@ function segmentToRect(seg: WallSegmentSpec): Rect2D {
   }
 }
 
-function centeredRect(id: string, x: number, z: number, width: number, depth: number): Rect2D {
+export function centeredRect(id: string, x: number, z: number, width: number, depth: number): Rect2D {
   return { id, minX: x - width / 2, maxX: x + width / 2, minZ: z - depth / 2, maxZ: z + depth / 2 }
 }
 
@@ -472,7 +493,7 @@ function buildMcpRackObstacles(): Rect2D[] {
 }
 
 /** Door leaves standing open: two thin panels at the jambs, so nobody walks through them. */
-const DOOR_LEAF_OBSTACLES: readonly Rect2D[] = DOORS.flatMap((door) => {
+export const doorLeafObstacles = (doors: readonly DoorSpec[]): Rect2D[] => doors.flatMap((door) => {
   const reach = (door.to - door.from) / 2
   const across = door.line - (door.side * reach) / 2
   return [door.from + 0.02, door.to - 0.02].map((along, i) =>
@@ -559,18 +580,18 @@ export const FURNITURE_OBSTACLES: readonly Rect2D[] = [
 export const OBSTACLE_BOXES: readonly Rect2D[] = [
   ...ARCHITECTURAL_SEGMENTS.map(segmentToRect),
   ...WALL_PILLARS.map(({ x, z, size }, i) => box(`pillar_${i + 1}`, { x, z }, size)),
-  ...DOOR_LEAF_OBSTACLES,
+  ...doorLeafObstacles(DOORS),
   ...FURNITURE_OBSTACLES,
 ]
 
 const CHAIR_HALF = 0.25
 
 /** How far a chair can slide back from its table: about half a metre, less where something stands behind it. */
-export function chairPull({ x, z, facing }: ChairSpec): number {
+export function chairPull({ x, z, facing }: ChairSpec, obstacles: readonly Rect2D[] = OBSTACLE_BOXES): number {
   const hits = (distance: number) => {
     const cx = x - Math.sin(facing) * distance
     const cz = z - Math.cos(facing) * distance
-    return OBSTACLE_BOXES.filter((o) => cx > o.minX - CHAIR_HALF && cx < o.maxX + CHAIR_HALF && cz > o.minZ - CHAIR_HALF && cz < o.maxZ + CHAIR_HALF)
+    return obstacles.filter((o) => cx > o.minX - CHAIR_HALF && cx < o.maxX + CHAIR_HALF && cz > o.minZ - CHAIR_HALF && cz < o.maxZ + CHAIR_HALF)
   }
   // The chair itself and its table do not count
   const own = new Set(hits(0))

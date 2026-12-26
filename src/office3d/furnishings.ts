@@ -53,7 +53,7 @@ export function drawBooks(kit: Kit, x0: number, x1: number, y: number, z: number
 
 export const LEAF_GREENS = ['#2f6b45', '#3b7d52', '#4c8f5f', '#28593a']
 
-function drawPlant(kit: Kit, mats: PaletteMaterials, { x, z, y = 0, kind, scale = 1 }: PlantSpec, seed: number): void {
+export function drawPlant(kit: Kit, mats: PaletteMaterials, { x, z, y = 0, kind, scale = 1 }: PlantSpec, seed: number): void {
   const s = scale
   const rand = seeded(seed + 3)
   const pot = [mats.ceramicWhite, '#4a4743', '#a65f41', '#2f4a42'][seed % 4]!
@@ -114,7 +114,7 @@ export function buildPlants(mats: PaletteMaterials, plants: readonly PlantSpec[]
   return kit.build(name)
 }
 
-function drawLaptop(kit: Kit, screen: THREE.Material, x: number, y: number, z: number, rotationY: number): void {
+export function drawLaptop(kit: Kit, screen: THREE.Material, x: number, y: number, z: number, rotationY: number): void {
   // Sits in front of someone at +z; the screen faces them
   kit.at(x, y, z, rotationY, () => {
     kit.box('#b9c0c8', [0.32, 0.014, 0.22], [0, 0.009, 0], { r: 0.005 })
@@ -313,7 +313,7 @@ function drawExecutiveChair(kit: Kit, mats: PaletteMaterials): void {
 }
 
 /** Open bookcase with real rows of books and a few objects. Front faces local +z. */
-function drawBookcase(kit: Kit, mats: PaletteMaterials, x: number, z: number, rotationY: number, w: number, h: number, seed: number): void {
+export function drawBookcase(kit: Kit, mats: PaletteMaterials, x: number, z: number, rotationY: number, w: number, h: number, seed: number): void {
   const depth = 0.32
   const shelves = 5
   const pitch = (h - 0.1) / shelves
@@ -369,6 +369,13 @@ export function drawSofa(kit: Kit, mats: PaletteMaterials, fabric: THREE.Materia
   kit.box('#c9b79a', [0.016, 0.34, 0.5], [1.269, 0.51, 0.05], { r: 0.006 })
 }
 
+/** Slumped teardrop with a seam and a top knot. */
+export function drawBeanbag(kit: Kit, color: string): void {
+  kit.lathe(color, [[0, 0.01], [0.34, 0.02], [0.45, 0.12], [0.46, 0.22], [0.4, 0.34], [0.3, 0.46], [0.2, 0.58], [0.1, 0.68], [0.035, 0.73], [0, 0.735]], [0, 0, 0.06], { seg: 22, rot: [0.16, 0, 0], cast: true })
+  kit.ball(color, 0.3, [0, 0.26, -0.12], { scale: [1.12, 0.62, 0.9], seg: 14 })
+  kit.cyl(color, 0.02, 0.035, 0.05, [0, 0.745, 0.18], { seg: 8 })
+}
+
 /** Lounge: three-seat sofa, armchairs, beanbags, a nested coffee table, and a lamp. */
 export function buildLounge(mats: PaletteMaterials): THREE.Group {
   const kit = new Kit()
@@ -390,14 +397,7 @@ export function buildLounge(mats: PaletteMaterials): THREE.Group {
   kit.lathe('#e8e4da', [[0, 0], [0.05, 0], [0.1, 0.05], [0.093, 0.05], [0, 0.015]], [cx + 0.14, 0.418, 7.6], { seg: 18 })
   for (let i = 0; i < 4; i += 1) kit.ball(['#f2a93b', '#c23b2e', '#7da63d', '#f2a93b'][i]!, 0.034, [cx + 0.14 + Math.cos(i * 1.6) * 0.04, 0.46, 7.6 + Math.sin(i * 1.6) * 0.04], { seg: 8 })
 
-  // Beanbags: slumped teardrops with a seam and a top knot
-  for (const { x, z, color, turn } of LOUNGE_BEANBAGS) {
-    kit.at(x, 0, z, turn, () => {
-      kit.lathe(color, [[0, 0.01], [0.34, 0.02], [0.45, 0.12], [0.46, 0.22], [0.4, 0.34], [0.3, 0.46], [0.2, 0.58], [0.1, 0.68], [0.035, 0.73], [0, 0.735]], [0, 0, 0.06], { seg: 22, rot: [0.16, 0, 0], cast: true })
-      kit.ball(color, 0.3, [0, 0.26, -0.12], { scale: [1.12, 0.62, 0.9], seg: 14 })
-      kit.cyl(color, 0.02, 0.035, 0.05, [0, 0.745, 0.18], { seg: 8 })
-    })
-  }
+  for (const { x, z, color, turn } of LOUNGE_BEANBAGS) kit.at(x, 0, z, turn, () => drawBeanbag(kit, color))
   drawFloorLamp(kit, mats, cx - 1.65, 5.75)
   drawSideTable(kit, mats, cx + 1.65, 6.15)
   kit.lathe(mats.ceramicWhite, [[0, 0], [0.04, 0], [0.06, 0.07], [0.052, 0.07], [0, 0.06]], [cx + 1.65, 0.533, 6.15], { seg: 14 })

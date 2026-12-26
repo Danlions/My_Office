@@ -42,7 +42,7 @@ function drawMonitorBody(kit: Kit, mats: PaletteMaterials, x: number, y: number,
   return new THREE.Vector3(x, centreY, z + 0.0015)
 }
 
-function drawKeyboard(kit: Kit, x: number, y: number, z: number, dark: boolean): void {
+export function drawKeyboard(kit: Kit, x: number, y: number, z: number, dark: boolean): void {
   const body = dark ? '#262b33' : '#d5d9de'
   const key = dark ? '#4a525e' : '#fbfbfa'
   kit.box(body, [0.43, 0.014, 0.14], [x, y + 0.008, z], { r: 0.005, rot: [0.05, 0, 0] })
@@ -64,19 +64,19 @@ function drawKeyboard(kit: Kit, x: number, y: number, z: number, dark: boolean):
   }
 }
 
-function drawMouse(kit: Kit, x: number, y: number, z: number, dark: boolean): void {
+export function drawMouse(kit: Kit, x: number, y: number, z: number, dark: boolean): void {
   kit.box('#2f3640', [0.24, 0.004, 0.2], [x, y + 0.002, z], { r: 0.0015 })
   kit.ball(dark ? '#1d2127' : '#eceef0', 0.03, [x, y + 0.008, z], { scale: [1, 0.75, 1.75], seg: 12 })
   kit.box('#8b95a1', [0.006, 0.01, 0.018], [x, y + 0.028, z - 0.022])
 }
 
-function drawMug(kit: Kit, x: number, y: number, z: number, color: string): void {
+export function drawMug(kit: Kit, x: number, y: number, z: number, color: string): void {
   kit.lathe(color, [[0, 0], [0.034, 0.002], [0.039, 0.02], [0.039, 0.09], [0.034, 0.09], [0.034, 0.078], [0, 0.078]], [x, y, z], { seg: 14 })
   kit.cyl('#3b2415', 0.033, 0.033, 0.002, [x, y + 0.079, z], { seg: 12 })
   kit.ring(color, 0.024, 0.006, [x + 0.046, y + 0.047, z], { rot: [Math.PI / 2, 0, 0], seg: 12 })
 }
 
-function drawDeskLamp(kit: Kit, mats: PaletteMaterials, x: number, y: number, z: number, side: number): void {
+export function drawDeskLamp(kit: Kit, mats: PaletteMaterials, x: number, y: number, z: number, side: number): void {
   kit.cyl(mats.charcoal, 0.065, 0.075, 0.018, [x, y + 0.009, z])
   kit.tube(mats.brassAccent, [[x, y + 0.01, z], [x + side * 0.05, y + 0.22, z - 0.01], [x - side * 0.03, y + 0.42, z + 0.05]], 0.008)
   kit.ball(mats.brassAccent, 0.014, [x + side * 0.05, y + 0.22, z - 0.01], { seg: 8 })
@@ -84,7 +84,7 @@ function drawDeskLamp(kit: Kit, mats: PaletteMaterials, x: number, y: number, z:
   kit.cyl(mats.studioLightGlow, 0.05, 0.05, 0.006, [x - side * 0.045, y + 0.388, z + 0.077], { rot: [0.3, 0, side * 0.25], seg: 12 })
 }
 
-function drawPenCup(kit: Kit, mats: PaletteMaterials, x: number, y: number, z: number): void {
+export function drawPenCup(kit: Kit, mats: PaletteMaterials, x: number, y: number, z: number): void {
   kit.cyl(mats.charcoal, 0.034, 0.03, 0.09, [x, y + 0.045, z], { seg: 12 })
   const pens = ['#2563eb', '#dc2626', '#f2c21b', '#15803d', '#e5e7eb']
   pens.forEach((color, i) => {
@@ -96,7 +96,7 @@ function drawPenCup(kit: Kit, mats: PaletteMaterials, x: number, y: number, z: n
   })
 }
 
-function drawPhone(kit: Kit, x: number, y: number, z: number): void {
+export function drawPhone(kit: Kit, x: number, y: number, z: number): void {
   kit.box('#1f242b', [0.17, 0.035, 0.18], [x, y + 0.022, z], { r: 0.012, rot: [0.18, 0, 0] })
   kit.box('#12151a', [0.045, 0.034, 0.19], [x - 0.055, y + 0.056, z], { r: 0.014, rot: [0.18, 0, 0] })
   kit.box('#7fb7a5', [0.07, 0.004, 0.035], [x + 0.03, y + 0.05, z - 0.05], { rot: [0.18, 0, 0] })
@@ -119,7 +119,7 @@ function drawPaperTray(kit: Kit, x: number, y: number, z: number): void {
   }
 }
 
-function drawNotebook(kit: Kit, x: number, y: number, z: number, cover: string, turn: number): void {
+export function drawNotebook(kit: Kit, x: number, y: number, z: number, cover: string, turn: number): void {
   kit.at(x, y, z, turn, () => {
     kit.box('#f8f6f0', [0.14, 0.013, 0.2], [0.002, 0.008, 0])
     kit.box(cover, [0.148, 0.004, 0.208], [0, 0.0165, 0], { r: 0.0015 })

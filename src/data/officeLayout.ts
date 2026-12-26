@@ -1,4 +1,4 @@
-import { MCP_SERVERS } from './mcpServers'
+import { MCP_RACK, MCP_SERVERS } from './mcpServers'
 
 export interface Rect2D {
   id: string
@@ -48,7 +48,7 @@ export interface DeskRowSpec {
 }
 
 export interface DeskBlockSpec {
-  id: 'desk-block-a' | 'desk-block-b'
+  id: 'desk-block-a' | 'desk-block-b' | 'desk-block-c'
   x: number
   z: number
   rows: readonly DeskRowSpec[]
@@ -92,9 +92,9 @@ export const DESK = {
 } as const
 
 /**
- * Two blocks of six desks: three in front and three behind, facing each other. They stand in the
+ * Three blocks of six desks: three in front and three behind, facing each other. Two stand in the
  * daylight of the west windows, with equal aisles to the storage wall and the waiting room and a
- * clear corridor along the doors of the enclosed rooms.
+ * clear corridor along the doors of the enclosed rooms; the third is south of them, at the front windows.
  */
 export const DESK_BLOCKS: readonly DeskBlockSpec[] = [
   {
@@ -121,6 +121,15 @@ export const DESK_BLOCKS: readonly DeskBlockSpec[] = [
         side: 'south',
         agentIds: ['06-video-motion', '07-konten-edukasi-motivasi', '04-dokumen'],
       },
+    ],
+  },
+  {
+    id: 'desk-block-c',
+    x: -5,
+    z: 7.9,
+    rows: [
+      { id: 'desk-block-c-north', side: 'north', agentIds: ['14-backend-bahasa', '17-windows-ops', '16-riset-akademik'] },
+      { id: 'desk-block-c-south', side: 'south', agentIds: ['13-audio-voice', '15-openmotion-game', '18-minecraft-studio'] },
     ],
   },
 ]
@@ -182,7 +191,7 @@ function buildAgentRoutes(): Record<string, AgentRoomRouteSpec> {
   return routes
 }
 
-/** Routing & workstation layout for all 13 agents of Tim Agent Iky */
+/** Routing & workstation layout for all 19 agents of Tim Agent Iky */
 export const AGENT_ROOM_ROUTES: Record<string, AgentRoomRouteSpec> = buildAgentRoutes()
 
 /** Cafe and kitchen in the south-east corner; the glass outer walls close it off on two sides */
@@ -243,9 +252,13 @@ export const LIFT_FRONT_Z = -7.68
 export const LIFT_CAB = { width: 1.72, depth: 1.62, height: 2.5, z: LIFT_LOBBY.minZ - 0.14 - 0.81 } as const
 export const LIFT_WAITING: readonly Point2D[] = [-7.55, -6.72, -5.89, -5.06].map((z) => ({ x: 7.6, z }))
 
-/** Library: 13 shelf sections, one for the skills of every agent */
+/** Security post at the quiet end of the corridor: the guard sees the lifts, the server room, and the way to the cafe */
+export const SECURITY_DESK = { x: 14.25, z: -3, depth: 0.75, length: 2 } as const
+export const SECURITY_CHAIR: ChairSpec = { x: SECURITY_DESK.x + 0.7, z: SECURITY_DESK.z, facing: -Math.PI / 2 }
+
+/** Library: 19 shelf sections, one for the skills of every agent */
 export const LIBRARY_ROOM = { minX: -1.92, maxX: 5.1, minZ: -11.25, maxZ: -5.08 } as const
-export const LIBRARY_SHELF = { width: 1.1, depth: 0.36, height: 2.5 } as const
+export const LIBRARY_SHELF = { width: 0.86, depth: 0.36, height: 2.5 } as const
 export const LIBRARY_TABLE = { x: 0.25, z: -8.3, width: 0.9, depth: 1.8 } as const
 export const LIBRARY_CHAIRS: readonly ChairSpec[] = [
   { x: LIBRARY_TABLE.x - 0.77, z: LIBRARY_TABLE.z, facing: Math.PI / 2 },
@@ -259,38 +272,40 @@ export const LIBRARY_LAMP: Point2D = { x: 2.45, z: -8.85 }
 export const LIBRARY_LADDER: Point2D = { x: 2.68, z: -10.55 }
 export const LIBRARY_KIOSK: Point2D = { x: -0.6, z: -5.7 }
 export const LIBRARY_SHELVES: readonly { x: number; z: number; rotationY: number }[] = [
-  ...[0, 1, 2, 3, 4, 5].map((i) => ({
-    x: 1.59 + rowOffsetX(i, 6, LIBRARY_SHELF.width),
+  ...Array.from({ length: 8 }, (_, i) => ({
+    x: 1.59 + rowOffsetX(i, 8, LIBRARY_SHELF.width),
     z: LIBRARY_ROOM.minZ + LIBRARY_SHELF.depth / 2,
     rotationY: 0,
   })),
-  ...[0, 1, 2, 3].map((i) => ({
+  ...Array.from({ length: 6 }, (_, i) => ({
     x: LIBRARY_ROOM.minX + LIBRARY_SHELF.depth / 2,
-    z: -9.95 + i * LIBRARY_SHELF.width,
+    z: -10.05 + i * LIBRARY_SHELF.width,
     rotationY: Math.PI / 2,
   })),
-  ...[0, 1, 2].map((i) => ({
+  ...Array.from({ length: 5 }, (_, i) => ({
     x: LIBRARY_ROOM.maxX - LIBRARY_SHELF.depth / 2,
-    z: -9.95 + i * LIBRARY_SHELF.width,
+    z: -10.05 + i * LIBRARY_SHELF.width,
     rotationY: -Math.PI / 2,
   })),
 ]
 
-/** Break area south of the desks: lounge, huddle table, table tennis, and a drinks corner */
+/** Break area at the front windows: lounge, table tennis, huddle table, and a drinks corner */
 export const LOUNGE_X = -11.7
 export const LOUNGE_BEANBAGS: readonly (Point2D & { color: string; turn: number })[] = [
   { x: LOUNGE_X - 1.35, z: 9.9, color: '#2fa84f', turn: 0.2 },
   { x: LOUNGE_X, z: 10.15, color: '#e2582a', turn: 0 },
   { x: LOUNGE_X + 1.35, z: 9.9, color: '#2d6fd6', turn: -0.2 },
 ]
-export const HUDDLE_TABLE: Point2D = { x: -4.6, z: 8.3 }
+export const HUDDLE_TABLE: Point2D = { x: 6.1, z: 8.9 }
+/** Free-standing board between the desks and the way to the cafe */
+export const WHITEBOARD: Point2D = { x: -0.95, z: 4.95 }
 export const HUDDLE_CHAIR_ANGLES: readonly number[] = [0.6, 2.17, 3.74, 5.31]
 export const HUDDLE_CHAIRS: readonly ChairSpec[] = HUDDLE_CHAIR_ANGLES.map((angle) => ({
   x: HUDDLE_TABLE.x + Math.sin(angle) * 0.8,
   z: HUDDLE_TABLE.z + Math.cos(angle) * 0.8,
   facing: angle + Math.PI,
 }))
-export const TABLE_TENNIS = { x: 2.6, z: 7.9, width: 2.74, depth: 1.525 } as const
+export const TABLE_TENNIS = { x: 1.7, z: 7.9, width: 2.74, depth: 1.525 } as const
 export const WINDOW_BENCHES: readonly Point2D[] = [
   { x: -1.6, z: 10.8 },
   { x: 4.2, z: 10.8 },
@@ -343,8 +358,8 @@ export const OFFICE_PLANTS: readonly PlantSpec[] = [
   { x: 16, z: 4.5, kind: 'fig', scale: 1.1 },
   { x: 8.6, z: 10.7, kind: 'fig', scale: 1.2 },
   { x: 15.95, z: 8.1, kind: 'palm', scale: 0.8 },
-  { x: 15.85, z: -4.25, kind: 'palm' },
-  { x: 15.85, z: -1.65, kind: 'monstera' },
+  { x: 16.1, z: -4.5, kind: 'snake' },
+  { x: 16.1, z: -1.45, kind: 'snake' },
 ]
 
 /** Every wall, glass front, and door frame is this high, inside and outside; the coping closes at WALL_TOP. */
@@ -483,13 +498,8 @@ export function centeredRect(id: string, x: number, z: number, width: number, de
 }
 
 function buildMcpRackObstacles(): Rect2D[] {
-  return MCP_SERVERS.map((server) => ({
-    id: `rack_${server.id}`,
-    minX: server.position.x - 0.46,
-    maxX: server.position.x + 0.46,
-    minZ: server.position.z - 0.4,
-    maxZ: server.position.z + 0.4,
-  }))
+  return MCP_SERVERS.map(({ id, position }) =>
+    centeredRect(`rack_${id}`, position.x, position.z, MCP_RACK.width + 0.02, MCP_RACK.depth + 0.06))
 }
 
 /** Door leaves standing open: two thin panels at the jambs, so nobody walks through them. */
@@ -554,13 +564,15 @@ export const FURNITURE_OBSTACLES: readonly Rect2D[] = [
   box('lounge_side_table', { x: LOUNGE_X + 1.65, z: 6.15 }, 0.46),
   box('huddle_table', HUDDLE_TABLE, 1.05),
   ...boxes('huddle_chair', HUDDLE_CHAIRS, 0.46),
-  centeredRect('whiteboard', HUDDLE_TABLE.x, 6, 1.75, 0.5),
+  centeredRect('whiteboard', WHITEBOARD.x, WHITEBOARD.z, 1.75, 0.5),
   centeredRect('table_tennis', TABLE_TENNIS.x, TABLE_TENNIS.z, TABLE_TENNIS.width, TABLE_TENNIS.depth),
   ...WINDOW_BENCHES.map(({ x, z }, i) => centeredRect(`window_bench_${i + 1}`, x, z, 3.3, 0.5)),
   centeredRect('vending_machine', VENDING_MACHINE.x, VENDING_MACHINE.z, 0.95, 0.8),
   centeredRect('water_dispenser', WATER_DISPENSER.x, WATER_DISPENSER.z, 0.4, 0.4),
   centeredRect('lobby_bench', LOBBY_BENCH.x, LOBBY_BENCH.z, LOBBY_BENCH.depth, LOBBY_BENCH.width),
   centeredRect('lobby_console', LOBBY_CONSOLE.x, LOBBY_CONSOLE.z, LOBBY_CONSOLE.depth, LOBBY_CONSOLE.width),
+  centeredRect('security_desk', SECURITY_DESK.x, SECURITY_DESK.z, SECURITY_DESK.depth, SECURITY_DESK.length),
+  box('security_chair', SECURITY_CHAIR, 0.56),
   centeredRect('waiting_sofa_1', WAITING_SOFAS[0]!.x, WAITING_SOFAS[0]!.z, 0.95, 2.6),
   centeredRect('waiting_sofa_2', WAITING_SOFAS[1]!.x, WAITING_SOFAS[1]!.z, 2.6, 0.95),
   ...WAITING_ARMCHAIRS.map(({ x, z }, i) => centeredRect(`waiting_armchair_${i + 1}`, x, z, 0.8, 0.8)),

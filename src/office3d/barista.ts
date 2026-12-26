@@ -32,7 +32,7 @@ const CLEAR_SECONDS = 3.4
 
 /**
  * The barista who runs the cafe: takes orders at the till, makes the coffee, and clears the places guests
- * have left, stepping out from behind the bar for the tables. Not one of the 13 agents, always on duty.
+ * have left, stepping out from behind the bar for the tables. Not one of the agents, always on duty.
  */
 export class CafeBarista {
   readonly character: AgentCharacter

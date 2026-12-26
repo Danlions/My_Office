@@ -44,6 +44,15 @@ describe('pemetaan pekerjaan ke agen kantor', () => {
     expect(routeTool('run_command', { CommandLine: 'npm test' }).agent).toBe('12-supervisor')
     expect(routeTool('Skill', { skill: 'x:wrangler' }, { wrangler: '10-release' }).agent).toBe('10-release')
     expect(routeTool('Skill', { skill: 'constructor' }, {}).agent).toBe(LEAD)
+
+    // The six agents that joined later
+    expect(agentForSubagent('windows-ops')).toBe('17-windows-ops')
+    expect(agentForSubagent('golang-backend')).toBe('14-backend-bahasa')
+    expect(routeTool('Edit', { file_path: 'a/main.go' }).agent).toBe('14-backend-bahasa')
+    expect(routeTool('Write', { file_path: 'a/steve.bbmodel' }).agent).toBe('18-minecraft-studio')
+    expect(routeTool('mcp__soundcraft__make', {}).agent).toBe('13-audio-voice')
+    expect(routeTool('mcp__openmotion__opendesign_verify', {}).agent).toBe('15-openmotion-game')
+    expect(routeTool('Skill', { skill: 'academic-review' }, { 'academic-review': '16-riset-akademik' }).agent).toBe('16-riset-akademik')
   })
 
   it('tidak pernah membawa isi prompt, perintah, atau jalur folder', () => {

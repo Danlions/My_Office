@@ -44,8 +44,8 @@ function assertZeroCollisions(nav: AgentNavigationSystem, label: string): void {
   }
 }
 
-describe('AgentNavigationSystem anti-collision & offline desk behavior (13 agen)', () => {
-  it('seluruh 13 agen offline memulai duduk di meja masing-masing tanpa tabrakan', () => {
+describe('AgentNavigationSystem anti-collision & offline desk behavior (19 agen)', () => {
+  it('seluruh 19 agen offline memulai duduk di meja masing-masing tanpa tabrakan', () => {
     const nav = new AgentNavigationSystem(AGENT_IDS)
     assertZeroCollisions(nav, 'initial-off')
 
@@ -100,9 +100,9 @@ describe('AgentNavigationSystem anti-collision & offline desk behavior (13 agen)
     }
   })
 
-  it('13 agen yang tersebar pulang bersamaan ke meja tanpa tabrakan, dan geraknya tidak tersentak', () => {
+  it('19 agen yang tersebar pulang bersamaan ke meja tanpa tabrakan, dan geraknya tidak tersentak', () => {
     const nav = new AgentNavigationSystem(AGENT_IDS)
-    const spots = IDLE_SPOTS.filter((s) => s.approach && /^(cafe-table|library-table|lounge-sofa|waiting-sofa)/.test(s.id))
+    const spots = IDLE_SPOTS.filter((s) => s.approach && /^(cafe-table|library-table|lounge-sofa|waiting-sofa|huddle)/.test(s.id))
     AGENT_IDS.forEach((id, i) => {
       const s = spots[i]!
       nav.stroll(id, { x: s.x, z: s.z, facing: s.facing, seated: true, hipY: s.hipY, approach: s.approach }, s.activity)

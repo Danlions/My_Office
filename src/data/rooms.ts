@@ -13,6 +13,12 @@ export type RoomId =
   | 'room-file-manager'
   | 'room-release'
   | 'room-security'
+  | 'room-audio'
+  | 'room-backend'
+  | 'room-openmotion'
+  | 'room-riset-akademik'
+  | 'room-windows-ops'
+  | 'room-minecraft'
   | 'server-room'
   | 'meeting'
   | 'library'
@@ -67,7 +73,7 @@ export const OFFICE_ROOMS: readonly RoomPreset[] = [
     id: 'overview',
     label: 'Seluruh Kantor',
     summary:
-      'Tampilan menyeluruh kantor loft 33m x 23m dengan ruang Orchestrator, ruang meeting, perpustakaan skill, dua blok meja kerja (masing-masing 3 depan dan 3 belakang), ruang tunggu, kafe dan dapur di ruangan kaca, area santai, 13 agen Tim Agent Iky (77 skill terverifikasi), dan Ruangan Server MCP.',
+      'Tampilan menyeluruh kantor loft 33m x 23m dengan ruang Orchestrator, ruang meeting, perpustakaan skill, tiga blok meja kerja (masing-masing 3 depan dan 3 belakang), ruang tunggu, kafe dan dapur di ruangan kaca, area santai, 19 agen Tim Agent Iky dengan 75 skill, pos satpam, dan Ruangan Server berisi 23 rak MCP.',
     cameraPos: [26.5, 25.5, 30.0],
     cameraTarget: [0, 0.7, 0.2],
   },
@@ -137,10 +143,46 @@ export const OFFICE_ROOMS: readonly RoomPreset[] = [
     ...frameDesks('11-security'),
   },
   {
+    id: 'room-audio',
+    label: 'Meja Audio & Voice (13)',
+    summary: 'Area kerja text-to-speech, transkripsi, narasi voice-over, dan sound design.',
+    ...frameDesks('13-audio-voice'),
+  },
+  {
+    id: 'room-backend',
+    label: 'Meja Backend (14)',
+    summary: 'Area kerja backend Go, Python, dan bahasa lain, database, Docker, serta migrasi data.',
+    ...frameDesks('14-backend-bahasa'),
+  },
+  {
+    id: 'room-openmotion',
+    label: 'Meja OpenMotion & Game (15)',
+    summary: 'Area kerja video motion dan game browser di OpenMotion/OpenGame.',
+    ...frameDesks('15-openmotion-game'),
+  },
+  {
+    id: 'room-riset-akademik',
+    label: 'Meja Riset Akademik (16)',
+    summary: 'Area kerja pencarian literatur ilmiah, literature review, dan penilaian karya ilmiah.',
+    ...frameDesks('16-riset-akademik'),
+  },
+  {
+    id: 'room-windows-ops',
+    label: 'Meja Windows Ops (17)',
+    summary: 'Area kerja perawatan Windows: file dan disk, aplikasi, registry, startup, dan service.',
+    ...frameDesks('17-windows-ops'),
+  },
+  {
+    id: 'room-minecraft',
+    label: 'Meja Minecraft Studio (18)',
+    summary: 'Area kerja film, parodi, skin, dan dunia bergaya Minecraft.',
+    ...frameDesks('18-minecraft-studio'),
+  },
+  {
     id: 'server-room',
-    label: 'Ruangan Server (12 Rak MCP)',
+    label: 'Ruangan Server (23 Rak MCP)',
     summary:
-      'Pusat data MCP tertutup berisi 12 rak server interaktif dalam 3 baris yang menampilkan node sehat (hijau) maupun error (merah).',
+      'Satu rak untuk tiap server MCP yang terpasang di komputer Iky. Klik rak untuk melihat aplikasi dan agen yang memakainya. Satpam berjaga di depan pintunya.',
     ...frame(MCP_SERVERS.map((server) => server.position), true),
   },
   {
@@ -153,7 +195,7 @@ export const OFFICE_ROOMS: readonly RoomPreset[] = [
   {
     id: 'library',
     label: 'Perpustakaan Skill',
-    summary: 'Tempat 77 skill tim: satu rak untuk tiap agen, sofa, meja baca, dan layar katalog. Klik rak untuk membuka daftar skill.',
+    summary: 'Tempat 75 skill tim: satu rak untuk tiap agen, sofa, meja baca, dan layar katalog. Klik rak untuk membuka daftar skill.',
     cameraPos: [2.4, 10.2, -1.2],
     cameraTarget: [1.6, 0.9, -8.9],
   },
@@ -192,7 +234,7 @@ export const OFFICE_ROOMS: readonly RoomPreset[] = [
   {
     id: 'dorm-men',
     label: 'Asrama Laki-laki',
-    summary: 'Delapan tempat tidur dengan nama penghuninya, meja samping, lemari, dan dua meja belajar.',
+    summary: 'Dua belas tempat tidur dengan nama penghuninya, meja samping, lemari, dan dua meja belajar.',
     floor: 1,
     cameraPos: [-7.6, 13.2, 14.6],
     cameraTarget: [-10.3, 0.6, 4.2],
@@ -200,7 +242,7 @@ export const OFFICE_ROOMS: readonly RoomPreset[] = [
   {
     id: 'dorm-women',
     label: 'Asrama Perempuan',
-    summary: 'Lima tempat tidur, meja rias, lemari, dan dua meja belajar di dekat jendela.',
+    summary: 'Tujuh tempat tidur, meja rias, lemari, dan dua meja belajar di dekat jendela.',
     floor: 1,
     cameraPos: [14.6, 12.4, 14.4],
     cameraTarget: [12, 0.6, 4.2],
@@ -224,21 +266,21 @@ export const OFFICE_ROOMS: readonly RoomPreset[] = [
   {
     id: 'toilet-men',
     label: 'Toilet Laki-laki',
-    summary: 'Tiga bilik toilet, dua pancuran, dan meja wastafel.',
+    summary: 'Toilet modern tanpa pintu masuk: tiga bilik dengan lampu penanda, tiga urinoar, dua pancuran, dan wastafel bercermin.',
     floor: 1,
     ...frame([{ x: -4.25, z: -8.4 }], true),
   },
   {
     id: 'toilet-women',
     label: 'Toilet Perempuan',
-    summary: 'Tiga bilik toilet, dua pancuran, dan meja wastafel dengan cermin.',
+    summary: 'Toilet modern tanpa pintu masuk: tiga bilik dengan lampu penanda, dua pancuran, wastafel, meja rias, dan meja ganti bayi.',
     floor: 1,
     ...frame([{ x: 2.05, z: -8.4 }], true),
   },
   {
     id: 'cleaning-room',
     label: 'Cleaning Service',
-    summary: 'Ruang petugas kebersihan: bak cuci, rak pembersih, troli, alat pel, dan loker.',
+    summary: 'Ruang petugas kebersihan: bak cuci, rak pembersih, troli, alat pel, loker, dan kursi istirahat. Petugasnya mengepel dan mengelap di kedua lantai.',
     floor: 1,
     ...frame([{ x: -9.4, z: -8.4 }], true),
   },

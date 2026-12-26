@@ -55,7 +55,7 @@ describe('AgentPopup', () => {
     const skillsList = screen.getByTestId('agent-skills-list')
     expect(skillsList.querySelectorAll('[data-skill-id]').length).toBe(videoMotion.skills!.length)
     expect(screen.getByText('hyperframes')).toBeTruthy()
-    expect(screen.getByText('remotion-video-creation')).toBeTruthy()
+    expect(screen.getByText('remotion')).toBeTruthy()
 
     const skillsBtn = screen.getByRole('button', { name: /Skill Agen/i })
     expect(skillsBtn.getAttribute('aria-expanded')).toBe('true')
@@ -94,7 +94,7 @@ describe('AgentPopup', () => {
       </LanguageProvider>,
     )
     fireEvent.click(screen.getByRole('button', { name: 'switch-en' }))
-    expect(screen.getByRole('button', { name: /Agent Skills \(6\)/i })).toBeTruthy()
+    expect(screen.getByRole('button', { name: /Agent Skills \(5\)/i })).toBeTruthy()
     expect(screen.getByText(/Audits input handling, XSS\/SSRF defenses/i)).toBeTruthy()
   })
 })

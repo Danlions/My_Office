@@ -51,7 +51,7 @@ describe('i18n ID/EN completeness', () => {
         expect(node.label.length).toBeGreaterThan(0)
         expect(node.detail.length).toBeGreaterThan(0)
       }
-      expect(enAgent.skills?.length ?? 0).toBeGreaterThanOrEqual(4)
+      expect(enAgent.skills?.length ?? 0).toBeGreaterThanOrEqual(2)
       for (const skill of enAgent.skills ?? []) {
         const origSkill = agent.skills?.find((s) => s.id === skill.id)
         expect(origSkill).toBeTruthy()

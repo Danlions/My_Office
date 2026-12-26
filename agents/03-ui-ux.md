@@ -9,11 +9,8 @@ tools:
   - write_file
   - edit_file
 skills:
-  - uiux-design-system
-  - antislop-ui
-  - antislop-human
-  - antislop-layoutmobile
-  - figma
+  - ui-ux-design
+  - antislop
   - a11y-debugging
 ---
 
@@ -48,9 +45,6 @@ Software & Web, 3D & Animasi, Dokumen (gaya slide)
 ## Skill Terverifikasi
 | Skill | Sumber | Fungsi |
 |---|---|---|
-| `uiux-design-system` | `skills` | Arsitektur design token 3-lapis, skala spasi, dan spesifikasi komponen |
-| `antislop-ui` | `skills` | Filter anti-slop visual agar antarmuka berkarakter dan terarah |
-| `antislop-human` | `skills` | Verifikasi kontras WCAG AA, fokus keyboard, dan affordance interaksi |
-| `antislop-layoutmobile` | `skills` | Tata letak responsif phone-ke-desktop tanpa overflow dan tap >= 44px |
-| `figma` | `skills` | Pemetaan desain Figma ke spesifikasi layar dan komponen |
-| `a11y-debugging` | `plugin/chrome-devtools-plugin` | Audit aksesibilitas HTML semantik, ARIA, dan navigasi keyboard |
+| `ui-ux-design` | `skills` | Alur pengguna, design token, tata letak responsif, dan spesifikasi komponen |
+| `antislop` | `skills` | Menyaring tampilan yang generik agar antarmuka berkarakter dan mudah dibaca |
+| `a11y-debugging` | `skills` | Audit aksesibilitas HTML semantik, ARIA, dan navigasi keyboard |

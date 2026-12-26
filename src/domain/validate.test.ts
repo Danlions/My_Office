@@ -45,9 +45,9 @@ describe('validateAgents', () => {
     const sharedA = makeAgent('alpha')
     sharedA.skills = [{ id: 'git-workflow', name: 'Git Workflow', source: 'skills', summary: 'Alur Git' }]
     const sharedB = makeAgent('beta')
-    sharedB.skills = [{ id: 'git-workflow', name: 'Git Workflow', source: 'skills', summary: 'Duplikat lintas agen' }]
+    sharedB.skills = [{ id: 'git-workflow', name: 'Git Workflow', source: 'skills', summary: 'Keterangan lain' }]
     expect(validateAgents([sharedA, sharedB])).toEqual([
-      'agen beta: skill git-workflow tumpang tindih dengan agen alpha',
+      'agen beta: keterangan skill git-workflow berbeda dari agen lain',
     ])
   })
   it('menolak specFile kosong atau jalur tidak aman bila disediakan', () => {

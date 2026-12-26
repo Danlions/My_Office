@@ -14,7 +14,6 @@ skills:
   - typescript-patterns
   - api-design
   - supabase
-  - postgres-patterns
   - systematic-debugging
 ---
 
@@ -52,6 +51,5 @@ Security (wajib sebelum rilis), Supervisor, Release
 | `react-patterns` | `skills` | Pola React 18/19, hooks, state management, dan komposisi bersih |
 | `typescript-patterns` | `skills` | Tipe ketat, kontrak domain eksplisit, dan arsitektur TypeScript |
 | `api-design` | `skills` | Desain endpoint REST, validasi payload, paginasi, dan kode status |
-| `supabase` | `plugin/supabase` | Integrasi database, auth, storage, dan edge functions Supabase |
-| `postgres-patterns` | `skills` | Desain skema PostgreSQL, indeks, dan optimasi query |
-| `systematic-debugging` | `plugin/superpowers` | Investigasi akar masalah bug secara sistematis sebelum patch |
+| `supabase` | `skills` | Integrasi database, auth, storage, dan edge functions Supabase |
+| `systematic-debugging` | `skills` | Investigasi akar masalah bug secara sistematis sebelum patch |

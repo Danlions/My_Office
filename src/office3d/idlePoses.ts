@@ -6,6 +6,8 @@ import { tennisSwing } from './tableTennis'
 export interface IdlePose {
   pose: Pose
   prop: HandPropKind | null
+  /** Turns the prop in the hand, on top of the way it is normally held */
+  tilt?: { pitch: number; roll: number }
 }
 
 type Arms = Pick<Pose, 'shoulderL' | 'shoulderR' | 'elbowL' | 'elbowR'>

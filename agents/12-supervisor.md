@@ -12,9 +12,8 @@ skills:
   - verification-before-completion
   - verification-loop
   - requesting-code-review
+  - code-review
   - e2e-testing
-  - react-testing
-  - video-check
 ---
 
 # Supervisor
@@ -48,9 +47,8 @@ Orchestrator (melapor), semua agent
 ## Skill Terverifikasi
 | Skill | Sumber | Fungsi |
 |---|---|---|
-| `verification-before-completion` | `plugin/superpowers` | Gerbang bukti nyata sebelum menyatakan pekerjaan selesai |
+| `verification-before-completion` | `skills` | Gerbang bukti nyata sebelum menyatakan pekerjaan selesai |
 | `verification-loop` | `skills` | Siklus pemeriksaan menyeluruh tes, build, dan regresi |
-| `requesting-code-review` | `plugin/superpowers` | Review terstruktur kualitas implementasi terhadap spesifikasi |
+| `requesting-code-review` | `skills` | Review terstruktur kualitas implementasi terhadap spesifikasi |
+| `code-review` | `skills` | Memeriksa perubahan kode untuk mencari bug sebelum diloloskan |
 | `e2e-testing` | `skills` | Pengujian alur ujung-ke-ujung di browser dengan Playwright |
-| `react-testing` | `skills` | Pengujian komponen React dan interaksi pengguna dengan Vitest/RTL |
-| `video-check` | `skills` | Inspeksi kualitas render video, frame, dan sinkronisasi subtitle |

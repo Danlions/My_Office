@@ -32,6 +32,7 @@ import { AgentCharacter, disposeCharacterSharedResources } from './agentCharacte
 import { AgentNavigationSystem } from './agentNavigation'
 import { CafeBarista } from './barista'
 import { CafeTableware } from './cafeTableware'
+import { Cleaner } from './cleaner'
 import { createMonitorCanvas, drawMonitor } from './monitorTexture'
 import { resolveTimeMode, type OfficeTheme, type TimeMode } from './timeMode'
 import { buildCafeBarIsland, buildCafeGlazing, buildCafeSeating, buildKitchen, createCafeMaterials } from './cafe'
@@ -46,6 +47,7 @@ import {
 } from './furnishings'
 import { OfficeDoors } from './doors'
 import { buildFixtures } from './fixtures'
+import { SecurityGuard } from './guard'
 import { disposeHandProps } from './handProps'
 import { disposeKitResources, type Placement } from './kit'
 import { buildLibrary } from './library'
@@ -64,6 +66,7 @@ import {
   type PaletteMaterials,
 } from './props'
 import type { SeatSet } from './seats'
+import { buildSecurityPost } from './security'
 import { Shopkeeper } from './shopkeeper'
 import { TennisBall } from './tableTennis'
 import {
@@ -179,6 +182,9 @@ export class OfficeScene {
   private readonly barista: CafeBarista
   private readonly tableware = new CafeTableware()
   private readonly shopkeeper: Shopkeeper
+  private readonly cleaner: Cleaner
+  private readonly guard: SecurityGuard
+  private guardMug!: THREE.Object3D
   private lift!: LiftView
   private upperStorey!: UpperStorey
   private readonly cut = new THREE.Plane(new THREE.Vector3(0, -1, 0), OFFICE_CUT)
@@ -238,6 +244,8 @@ export class OfficeScene {
     this.navigation = new AgentNavigationSystem(options.agents.map((a) => a.id), { idleLife: true })
     this.barista = new CafeBarista(this.navigation)
     this.shopkeeper = new Shopkeeper(this.navigation)
+    this.cleaner = new Cleaner(this.navigation)
+    this.guard = new SecurityGuard(this.navigation)
 
     this.renderer = new THREE.WebGLRenderer({
       antialias: true,
@@ -338,7 +346,7 @@ export class OfficeScene {
     this.doors = new OfficeDoors(this.mats, this.wallMat, this.wallCapMat, this.locale)
     this.scene.add(this.doors.group, this.tennisBall.mesh, this.barista.character.group, this.tableware.group)
     this.buildCorporateOffice()
-    this.scene.add(this.shopkeeper.character.group)
+    this.scene.add(this.shopkeeper.character.group, this.cleaner.character.group, this.guard.character.group)
     options.agents.forEach((agent, index) => {
       this.buildAgentDeskAndCharacter(agent, index)
     })
@@ -406,9 +414,15 @@ export class OfficeScene {
         this.people = people
         this.onFloorChange?.(this.floor, people)
       }
-      const agents = this.navigation.getAllAgents()
+      // Everybody who opens doors and pulls out chairs
+      const agents = [...this.navigation.getAllAgents(), this.cleaner.motion, this.guard.motion]
       this.lift.update(this.navigation.lifts.cars)
       this.shopkeeper.update(elapsed, delta, reducedMotion)
+      for (const staff of [this.cleaner, this.guard]) {
+        staff.update(elapsed, delta, reducedMotion)
+        staff.character.group.visible = this.floor === 1 || staff.motion.y < OFFICE_CUT - 0.2
+      }
+      this.guardMug.visible = !this.guard.drinking
       this.upperStorey.update(agents, delta, reducedMotion)
       this.barista.update(elapsed, delta, reducedMotion)
       this.tableware.update(this.navigation.cafe)
@@ -612,6 +626,8 @@ export class OfficeScene {
     for (const { character } of this.characters.values()) character.dispose()
     this.barista.character.dispose()
     this.shopkeeper.character.dispose()
+    this.cleaner.character.dispose()
+    this.guard.character.dispose()
     this.doors.dispose()
     this.upperStorey.dispose()
     disposeHandProps()
@@ -933,8 +949,9 @@ export class OfficeScene {
 
     this.addFloorZone('library_rug', 3, 3.4, 3.35, -7.35, 0.006, new THREE.MeshStandardMaterial({ map: rugTexture('#7a3b46', [5, 3]), roughness: 0.94 }))
 
-    // 6. Work area: one carpet under both desk blocks, clear of the corridor along the rooms
+    // 6. Work area: one carpet under the two northern desk blocks, one under the third, clear of the corridor along the rooms
     this.addFloorZone('work_carpet', 13.6, 5.8, -6.5, 1.2, 0.005, new THREE.MeshStandardMaterial({ map: rugTexture('#7d8c93', [14, 6]), roughness: 0.96 }))
+    this.addFloorZone('work_carpet_south', 6.7, 5.6, -5, 7.9, 0.005, new THREE.MeshStandardMaterial({ map: rugTexture('#7d8c93', [7, 6]), roughness: 0.96 }))
     // 7. Break area (S): lounge rug, huddle rug, and a sports floor under the table tennis
     this.addFloorZone('lounge_rami', 6.8, 5.6, LOUNGE_X, 7.8, 0.006, new THREE.MeshStandardMaterial({ map: rugTexture('#b59f5f', [6, 5]), roughness: 0.94 }))
     this.addFloorZone('huddle_rug', 3.6, 3.2, HUDDLE_TABLE.x, HUDDLE_TABLE.z, 0.006, new THREE.MeshStandardMaterial({ map: rugTexture('#6f7f86', [4, 3]), roughness: 0.94 }))
@@ -1006,7 +1023,7 @@ export class OfficeScene {
     const ledStrips: THREE.Group[] = []
     for (const server of MCP_SERVERS) {
       const status = this.mcpStatuses[server.id] ?? server.initialStatus
-      const rack = buildMcpServerRack(this.mats, server.id, status)
+      const rack = buildMcpServerRack(this.mats, server.id, server.name, status)
       rack.group.position.set(server.position.x, 0, server.position.z)
       rack.group.rotation.y = server.rotationY
       this.scene.add(rack.group)
@@ -1043,6 +1060,9 @@ export class OfficeScene {
     this.scene.add(buildLounge(this.mats))
     this.scene.add(buildWaitingRoom(this.mats))
     this.scene.add(buildFixtures(this.mats))
+    const security = buildSecurityPost(this.mats)
+    this.addFurnished(security)
+    this.guardMug = security.mug
 
     // 8. CAFE & KITCHEN in the glass room (SE: 8..16, -1..11)
     const seating = buildCafeSeating(this.mats, cafe)

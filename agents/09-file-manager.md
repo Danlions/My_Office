@@ -12,8 +12,8 @@ skills:
   - docs-governance
   - module-governance
   - codebase-onboarding
-  - gdrive
-  - artifacts
+  - domain-modeling
+  - code-tour
 ---
 
 # File & Folder Manager
@@ -50,5 +50,5 @@ Semua agent, Release (struktur sebelum commit)
 | `docs-governance` | `skills` | Tata kelola struktur dokumentasi, versi, dan indeks keputusan |
 | `module-governance` | `skills` | Penataan batas direktori dan konvensi penamaan modul proyek |
 | `codebase-onboarding` | `skills` | Pemetaan struktur repositori, titik masuk, dan peta arsip proyek |
-| `gdrive` | `plugin/gdrive` | Pengorganisasian dan pencadangan folder aset proyek di Google Drive |
-| `artifacts` | `plugin/cloudflare` | Penyimpanan artefak rilis dan arsip versi proyek berbasis Git |
+| `domain-modeling` | `skills` | Menyusun istilah, batas, dan hubungan antar bagian proyek |
+| `code-tour` | `skills` | Membuat tur berurutan untuk mengenal isi repositori |

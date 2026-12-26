@@ -65,21 +65,24 @@ function drawSkillShelf(kit: Kit, mats: PaletteMaterials, art: THREE.Material, i
   if (index % 2) {
     kit.lathe(mats.ceramicWhite, [[0, 0], [0.05, 0], [0.075, 0.09], [0.04, 0.17], [0.045, 0.19], [0, 0.12]], [inner / 2 - 0.17, 1.854, 0.03], { seg: 16 })
   }
-  drawBooks(kit, -inner / 2 + 0.02, 0.05, 1.454, 0.06, 0.28, index * 5 + 9)
+  drawBooks(kit, -inner / 2 + 0.02, 0.02, 1.454, 0.06, 0.28, index * 5 + 9)
   for (let b = 0; b < 4; b += 1) {
-    kit.box(BOOK_COLORS[(index + b * 3) % BOOK_COLORS.length]!, [0.25 - b * 0.015, 0.035, 0.18], [0.28, 1.472 + b * 0.036, 0.04], { rot: [0, b * 0.09 - 0.12, 0] })
+    kit.box(BOOK_COLORS[(index + b * 3) % BOOK_COLORS.length]!, [0.25 - b * 0.015, 0.035, 0.18], [0.22, 1.472 + b * 0.036, 0.04], { rot: [0, b * 0.09 - 0.12, 0] })
   }
 
   // Skill volumes: cloth-bound books in the agent's colour with the skill name on the spine
   const spineFrom = SHELF_ATLAS.titleH / SHELF_ATLAS.cellH
-  const pitch = inner / volumes
+  const slots = Math.max(SHELF_ATLAS.minSlots, volumes)
+  const pitch = inner / slots
   for (let v = 0; v < volumes; v += 1) {
     const x = -inner / 2 + (v + 0.5) * pitch
     const bookH = 0.37 + (v % 3) * 0.013
     kit.box(accent, [pitch - 0.012, bookH, 0.23], [x, 0.994 + bookH / 2, 0.035], { r: 0.006, cast: true })
     kit.box('#f3ead6', [pitch - 0.03, 0.012, 0.2], [x, 0.994 + bookH, 0.03])
-    kit.add(atlasPlane(pitch - 0.02, bookH - 0.012, index, spineFrom, 1, v / volumes, (v + 1) / volumes), art, [x, 0.994 + bookH / 2, 0.1515])
+    kit.add(atlasPlane(pitch - 0.02, bookH - 0.012, index, spineFrom, 1, v / slots, (v + 1) / slots), art, [x, 0.994 + bookH / 2, 0.1515])
   }
+
+  if (slots > volumes) drawBooks(kit, -inner / 2 + volumes * pitch + 0.02, inner / 2 - 0.02, 0.994, 0.06, 0.32, index * 13 + 1)
 
   // Lit title plate on the crown
   kit.box('#16211c', [inner, 0.17, 0.05], [0, h - 0.16, face - 0.03], { r: 0.008 })

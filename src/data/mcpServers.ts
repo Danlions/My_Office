@@ -1,279 +1,191 @@
-import type { McpHealthStatus, McpServerNode } from '../domain/types'
+import type { DeskPosition, McpApp, McpHealthStatus, McpServerNode } from '../domain/types'
 
-export const MCP_SERVERS: readonly McpServerNode[] = [
-  // Server Room: 3 rows x 4 racks, all facing south toward the camera
-  {
-    id: 'mcp-filesystem',
-    name: 'MCP Filesystem & Assets',
-    category: 'Storage & Media',
-    endpoint: 'mcp://fs-local-assets:7410',
-    initialStatus: 'healthy',
-    latencyMs: 12,
-    healthyLatencyMs: 12,
-    errorLatencyMs: null,
-    uptime: '99.98%',
-    healthyUptime: '99.98%',
-    errorUptime: '88.40%',
-    summary:
-      'Menyediakan akses baca/tulis cepat ke aset video, template laporan, pustaka 3D, dan berkas lokal studio.',
-    errorCode: 'ERR_FS_IO_LOCK_504',
-    diagnostic: 'Koneksi stdio & cache SSD lokal sehat; throughput baca 420 MB/s tanpa galat I/O.',
-    healthyDiagnostic: 'Koneksi stdio & cache SSD lokal sehat; throughput baca 420 MB/s tanpa galat I/O.',
-    errorDiagnostic: 'Simulasi gangguan I/O: mount direktori aset terkunci (timeout baca/tulis); perlu restart node MCP.',
-    position: { x: 12, z: -10.7 },
-    rotationY: 0,
-  },
-  {
-    id: 'mcp-git-ci',
-    name: 'MCP Git & Deploy Bridge',
-    category: 'Version Control & CI/CD',
-    endpoint: 'mcp://git-cicd-gateway:7412',
-    initialStatus: 'healthy',
-    latencyMs: 24,
-    healthyLatencyMs: 24,
-    errorLatencyMs: 1850,
-    uptime: '99.92%',
-    healthyUptime: '99.92%',
-    errorUptime: '89.70%',
-    summary:
-      'Menghubungkan agen Release ke repositori GitHub, branch PR, tag rilis, serta pipeline build produksi.',
-    errorCode: 'ERR_GIT_RUNNER_502',
-    diagnostic: 'Webhook repositori & runner CI/CD aktif; 0 antrean build tersendat.',
-    healthyDiagnostic: 'Webhook repositori & runner CI/CD aktif; 0 antrean build tersendat.',
-    errorDiagnostic: 'Simulasi gangguan gateway: runner CI/CD gagal merespons webhook repositori; restart node diperlukan.',
-    position: { x: 13.1, z: -10.7 },
-    rotationY: 0,
-  },
-  {
-    id: 'mcp-render-gpu',
-    name: 'MCP Video Render & GPU',
-    category: 'Media Transcoding',
-    endpoint: 'mcp://gpu-encoder-node-02:7420',
-    initialStatus: 'error',
-    latencyMs: null,
-    healthyLatencyMs: 29,
-    errorLatencyMs: null,
-    uptime: '84.10%',
-    healthyUptime: '99.45%',
-    errorUptime: '84.10%',
-    summary:
-      'Node akselerasi GPU untuk batch color grading LUT, render motion graphic, kinetic typography, dan transcoding.',
-    errorCode: 'ERR_VRAM_OOM_503',
-    diagnostic:
-      'Worker encoder mengalami kehabisan memori VRAM saat antrean render 4K; perlu restart node atau pembersihan cache GPU.',
-    healthyDiagnostic:
-      'Cache VRAM GPU bersih dan worker encoder pulih; pipeline LUT & motion graphic siap memproses antrean.',
-    errorDiagnostic:
-      'Worker encoder mengalami kehabisan memori VRAM saat antrean render 4K; perlu restart node atau pembersihan cache GPU.',
-    position: { x: 14.2, z: -10.7 },
-    rotationY: 0,
-  },
-  {
-    id: 'mcp-browser-research',
-    name: 'MCP Web Research & Trends',
-    category: 'Research & Reference',
-    endpoint: 'mcp://web-trend-index:7415',
-    initialStatus: 'healthy',
-    latencyMs: 38,
-    healthyLatencyMs: 38,
-    errorLatencyMs: null,
-    uptime: '99.85%',
-    healthyUptime: '99.85%',
-    errorUptime: '87.20%',
-    summary:
-      'Mengumpulkan referensi tren video online/lokal, literatur riset, serta verifikasi sumber untuk Researcher.',
-    errorCode: 'ERR_CRAWLER_RATE_429',
-    diagnostic: 'Indeks tren dan crawler sandbox berjalan normal dengan pembatasan domain aman.',
-    healthyDiagnostic: 'Indeks tren dan crawler sandbox berjalan normal dengan pembatasan domain aman.',
-    errorDiagnostic: 'Simulasi gangguan crawler: kuota indeks tren terlampaui dan antrean riset tertahan; restart node untuk memulihkan.',
-    position: { x: 15.3, z: -10.7 },
-    rotationY: 0,
-  },
-  {
-    id: 'mcp-design-hub',
-    name: 'MCP Design & 3D Asset Hub',
-    category: 'Creative & Components',
-    endpoint: 'mcp://design-canva-3d:7418',
-    initialStatus: 'healthy',
-    latencyMs: 19,
-    healthyLatencyMs: 19,
-    errorLatencyMs: 1640,
-    uptime: '99.95%',
-    healthyUptime: '99.95%',
-    errorUptime: '90.10%',
-    summary:
-      'Menyelaraskan komponen UI/UX, template Canva, token desain, serta paket mesh 3D PBR bagi tim Desain & 3D.',
-    errorCode: 'ERR_ASSET_SYNC_500',
-    diagnostic: 'Sinkronisasi pustaka komponen dan validasi tekstur selesai dalam < 20ms.',
-    healthyDiagnostic: 'Sinkronisasi pustaka komponen dan validasi tekstur selesai dalam < 20ms.',
-    errorDiagnostic: 'Simulasi gangguan sinkronisasi: cache aset 3D & template Canva tidak konsisten; perlu restart node.',
-    position: { x: 12, z: -8.9 },
-    rotationY: 0,
-  },
-  {
-    id: 'mcp-security-scanner',
-    name: 'MCP Security & SAST Daemon',
-    category: 'Security & Compliance',
-    endpoint: 'mcp://sec-sast-daemon:7425',
-    initialStatus: 'error',
-    latencyMs: 1420,
-    healthyLatencyMs: 22,
-    errorLatencyMs: 1420,
-    uptime: '91.40%',
-    healthyUptime: '99.78%',
-    errorUptime: '91.40%',
-    summary:
-      'Memindai kerentanan kode, kebocoran rahasia, header CSP, serta kebijakan RLS untuk Tim Security.',
-    errorCode: 'ERR_TLS_HANDSHAKE_495',
-    diagnostic:
-      'Sertifikat mTLS internal daemon pemindai kedaluwarsa; rotasi sertifikat diperlukan agar pemindaian otomatis pulih.',
-    healthyDiagnostic:
-      'Sertifikat mTLS telah dirotasi dan daemon pemindai SAST/CSP kembali aktif memantau seluruh hasil kerja.',
-    errorDiagnostic:
-      'Sertifikat mTLS internal daemon pemindai kedaluwarsa; rotasi sertifikat diperlukan agar pemindaian otomatis pulih.',
-    position: { x: 13.1, z: -8.9 },
-    rotationY: 0,
-  },
+/** Slim racks in three rows facing the door and the camera: 8, 8 and 7 */
+const RACKS_PER_ROW = 8
+export const MCP_RACK = { width: 0.6, depth: 0.74, pitch: 0.66 } as const
+const rackAt = (index: number): DeskPosition => ({
+  x: 11.2 + (index % RACKS_PER_ROW) * MCP_RACK.pitch,
+  z: -10.7 + Math.floor(index / RACKS_PER_ROW) * 1.8,
+})
 
-  {
-    id: 'mcp-supabase-db',
-    name: 'MCP Supabase & Postgres',
-    category: 'Database & Auth',
-    endpoint: 'mcp://supabase-pg-pool:7430',
-    initialStatus: 'healthy',
-    latencyMs: 16,
-    healthyLatencyMs: 16,
-    errorLatencyMs: null,
-    uptime: '99.96%',
-    healthyUptime: '99.96%',
-    errorUptime: '89.10%',
-    summary:
-      'Mengelola koneksi PostgreSQL, migrasi skema, kebijakan RLS, dan endpoint Supabase untuk tim Software & Web.',
-    errorCode: 'ERR_PG_POOL_EXHAUSTED',
-    diagnostic: 'Connection pool sehat (4/40 aktif); replikasi dan indeks query optimal.',
-    healthyDiagnostic: 'Connection pool sehat (4/40 aktif); replikasi dan indeks query optimal.',
-    errorDiagnostic: 'Simulasi pool koneksi penuh; perlu restart node agar koneksi idle dibersihkan.',
-    position: { x: 14.2, z: -8.9 },
-    rotationY: 0,
-  },
-  {
-    id: 'mcp-iot-mqtt',
-    name: 'MCP IoT MQTT & LoRa Broker',
-    category: 'IoT Telemetry',
-    endpoint: 'mcp://mqtt-lora-broker:7432',
-    initialStatus: 'healthy',
-    latencyMs: 14,
-    healthyLatencyMs: 14,
-    errorLatencyMs: null,
-    uptime: '99.91%',
-    healthyUptime: '99.91%',
-    errorUptime: '86.50%',
-    summary:
-      'Menerima paket telemetri sensor ESP32, gateway LoRa, serta perintah aktuator secara real-time.',
-    errorCode: 'ERR_MQTT_KEEPALIVE_TIMEOUT',
-    diagnostic: 'Broker MQTT aktif menerima 120 msg/detik dari node lapangan tanpa packet loss.',
-    healthyDiagnostic: 'Broker MQTT aktif menerima 120 msg/detik dari node lapangan tanpa packet loss.',
-    errorDiagnostic: 'Gateway LoRa kehilangan heartbeat keepalive; restart broker diperlukan.',
-    position: { x: 15.3, z: -8.9 },
-    rotationY: 0,
-  },
-  {
-    id: 'mcp-workspace-docs',
-    name: 'MCP Google Workspace & Docs',
-    category: 'Documents & Slides',
-    endpoint: 'mcp://gworkspace-bridge:7435',
-    initialStatus: 'healthy',
-    latencyMs: 31,
-    healthyLatencyMs: 31,
-    errorLatencyMs: null,
-    uptime: '99.89%',
-    healthyUptime: '99.89%',
-    errorUptime: '90.40%',
-    summary:
-      'Sinkronisasi dokumen laporan, Google Docs, Sheets, Slides, dan arsip Drive untuk tim Dokumen & File Manager.',
-    errorCode: 'ERR_GDRIVE_QUOTA_403',
-    diagnostic: 'Sinkronisasi Docs/Slides/Drive berjalan lancar dengan latency 31ms.',
-    healthyDiagnostic: 'Sinkronisasi Docs/Slides/Drive berjalan lancar dengan latency 31ms.',
-    errorDiagnostic: 'Token sinkronisasi Drive perlu refresh ulang; restart node untuk memulihkan.',
-    position: { x: 12, z: -7.1 },
-    rotationY: 0,
-  },
-  {
-    id: 'mcp-cloudflare-edge',
-    name: 'MCP Cloudflare Workers Edge',
-    category: 'Edge Hosting',
-    endpoint: 'mcp://cf-workers-edge:7438',
-    initialStatus: 'healthy',
-    latencyMs: 18,
-    healthyLatencyMs: 18,
-    errorLatencyMs: null,
-    uptime: '99.99%',
-    healthyUptime: '99.99%',
-    errorUptime: '92.00%',
-    summary:
-      'Mengelola deploy production ke Cloudflare Workers, DNS, rute preview, dan status kesehatan edge.',
-    errorCode: 'ERR_CF_DEPLOY_502',
-    diagnostic: 'Edge PoP Jakarta & Singapura merespons dalam 18ms dengan status 200 OK.',
-    healthyDiagnostic: 'Edge PoP Jakarta & Singapura merespons dalam 18ms dengan status 200 OK.',
-    errorDiagnostic: 'Upload bundle edge gagal saat verifikasi hash; restart node diperlukan.',
-    position: { x: 13.1, z: -7.1 },
-    rotationY: 0,
-  },
-  {
-    id: 'mcp-playwright-qa',
-    name: 'MCP Playwright & Test Runner',
-    category: 'QA & Verification',
-    endpoint: 'mcp://playwright-qa-grid:7440',
-    initialStatus: 'error',
-    latencyMs: null,
-    healthyLatencyMs: 42,
-    errorLatencyMs: null,
-    uptime: '86.20%',
-    healthyUptime: '99.60%',
-    errorUptime: '86.20%',
-    summary:
-      'Menjalankan uji otomatis Vitest, E2E browser Playwright, serta pemeriksaan aksesibilitas untuk Supervisor.',
-    errorCode: 'ERR_BROWSER_CRASH_500',
-    diagnostic:
-      'Worker browser headless berhenti karena sesi orphan menumpuk; perlu restart node QA.',
-    healthyDiagnostic:
-      'Grid Playwright bersih dan siap menjalankan verifikasi UI/E2E otomatis.',
-    errorDiagnostic:
-      'Worker browser headless berhenti karena sesi orphan menumpuk; perlu restart node QA.',
-    position: { x: 14.2, z: -7.1 },
-    rotationY: 0,
-  },
-  {
-    id: 'mcp-context7-docs',
-    name: 'MCP Context7 & Knowledge',
-    category: 'Library Docs',
-    endpoint: 'mcp://context7-index:7445',
-    initialStatus: 'healthy',
-    latencyMs: 25,
-    healthyLatencyMs: 25,
-    errorLatencyMs: null,
-    uptime: '99.94%',
-    healthyUptime: '99.94%',
-    errorUptime: '91.20%',
-    summary:
-      'Menyediakan referensi API terbaru React, Three.js, Vite, dan library teknis secara instan bagi seluruh agen.',
-    errorCode: 'ERR_INDEX_STALE_503',
-    diagnostic: 'Indeks dokumentasi versi terbaru tercache lokal dan siap diakses.',
-    healthyDiagnostic: 'Indeks dokumentasi versi terbaru tercache lokal dan siap diakses.',
-    errorDiagnostic: 'Cache indeks dokumentasi usang; restart node untuk sinkronisasi ulang.',
-    position: { x: 15.3, z: -7.1 },
-    rotationY: 0,
-  },
-] as const
-
-export function getInitialMcpStatuses(): Record<string, McpHealthStatus> {
-  const map: Record<string, McpHealthStatus> = {}
-  for (const server of MCP_SERVERS) {
-    map[server.id] = server.initialStatus
-  }
-  return map
+interface McpEntry {
+  name: string
+  category: string
+  summary: string
+  apps?: readonly McpApp[]
+  /** Agents whose own spec file names this server */
+  inSpec?: readonly string[]
+  /** Agents this office pairs with the server by the kind of work; the spec files do not say so */
+  paired?: readonly string[]
 }
 
+const EVERYWHERE: readonly McpApp[] = [{ name: 'Claude Code' }, { name: 'OpenCode' }, { name: 'agy' }]
+
+/**
+ * MCP servers installed on Iky's computer, read on 2026-12-26: names and apps only, no settings and no keys.
+ * Whether they connect was not checked, and descriptions that rest on the name alone say so.
+ */
+const ENTRIES: readonly McpEntry[] = [
+  {
+    name: 'bbmodel',
+    category: 'Model 3D',
+    summary: 'Membaca, membuat, dan mengekspor file model Blockbench (.bbmodel).',
+    paired: ['05-3d-animasi', '18-minecraft-studio'],
+  },
+  {
+    name: 'blender',
+    category: 'Model 3D',
+    summary: 'Menghubungkan agen ke Blender: scene, objek, dan render.',
+    inSpec: ['05-3d-animasi', '18-minecraft-studio'],
+  },
+  {
+    name: 'blockbench',
+    category: 'Model 3D',
+    summary: 'Menghubungkan agen ke aplikasi Blockbench untuk model balok dan skin.',
+    inSpec: ['18-minecraft-studio'],
+    paired: ['05-3d-animasi'],
+  },
+  {
+    name: 'bonedry',
+    category: 'Belum dicatat',
+    summary: 'Fungsinya belum dicatat di daftar tim, jadi tidak ditebak di sini.',
+  },
+  {
+    name: 'browse',
+    category: 'Web',
+    summary: 'Menurut namanya, dipakai untuk membuka halaman web. Fungsi rincinya belum dicatat di daftar tim.',
+    paired: ['08-researcher-rekomendasi'],
+  },
+  {
+    name: 'cadcraft',
+    category: 'Desain teknik',
+    summary: 'Menurut namanya, dipakai untuk gambar atau model CAD. Fungsi rincinya belum dicatat di daftar tim.',
+    paired: ['01-iot-mekatronika'],
+  },
+  {
+    name: 'canva',
+    category: 'Desain',
+    summary: 'Membuat, membuka, dan mengekspor desain di Canva.',
+    inSpec: ['07-konten-edukasi-motivasi'],
+  },
+  {
+    name: 'context7',
+    category: 'Dokumentasi',
+    summary: 'Mengambil dokumentasi pustaka kode versi terbaru.',
+    paired: ['02-software-web', '14-backend-bahasa'],
+  },
+  {
+    name: 'craft-anything',
+    category: 'Belum dicatat',
+    summary: 'Fungsinya belum dicatat di daftar tim, jadi tidak ditebak di sini.',
+  },
+  {
+    name: 'deckcraft',
+    category: 'Dokumen',
+    summary: 'Menurut namanya, dipakai untuk membuat slide presentasi. Fungsi rincinya belum dicatat di daftar tim.',
+    paired: ['04-dokumen'],
+  },
+  {
+    name: 'figcraft',
+    category: 'Desain',
+    summary: 'Menurut namanya, dipakai untuk gambar atau figur. Fungsi rincinya belum dicatat di daftar tim.',
+    paired: ['03-ui-ux'],
+  },
+  {
+    name: 'filmcraft',
+    category: 'Video',
+    summary: 'Menurut namanya, dipakai untuk produksi film atau video. Fungsi rincinya belum dicatat di daftar tim.',
+    paired: ['06-video-motion'],
+  },
+  {
+    name: 'github',
+    category: 'Kode & rilis',
+    summary: 'Membaca dan mengelola repositori, issue, dan pull request di GitHub.',
+    paired: ['10-release'],
+  },
+  {
+    name: 'gridcraft',
+    category: 'Dokumen',
+    summary: 'Menurut namanya, dipakai untuk tabel atau susunan grid. Fungsi rincinya belum dicatat di daftar tim.',
+    paired: ['04-dokumen'],
+  },
+  {
+    name: 'hullyeah',
+    category: 'Belum dicatat',
+    summary: 'Fungsinya belum dicatat di daftar tim, jadi tidak ditebak di sini.',
+  },
+  {
+    name: 'jolteon',
+    category: 'Model 3D',
+    summary: 'Dipakai agen 3D & Animasi bersama skill jolteon. Fungsi rincinya belum dicatat di daftar tim.',
+    inSpec: ['05-3d-animasi'],
+  },
+  {
+    name: 'openmotion',
+    category: 'Video & game',
+    summary: 'Membuka dan mengubah proyek video, desain, dan game di studio OpenMotion.',
+    inSpec: ['15-openmotion-game'],
+  },
+  {
+    name: 'pdfcraft',
+    category: 'Dokumen',
+    summary: 'Menurut namanya, dipakai untuk membuat atau mengolah PDF. Fungsi rincinya belum dicatat di daftar tim.',
+    paired: ['04-dokumen'],
+  },
+  {
+    name: 'playwright',
+    category: 'Pengujian',
+    summary: 'Mengendalikan browser untuk menguji alur aplikasi.',
+    apps: [{ name: 'agy' }],
+    inSpec: ['12-supervisor'],
+  },
+  {
+    name: 'sculta',
+    category: 'Model 3D',
+    summary: 'Membuat model 3D dari skrip dan mengekspornya ke GLB, STEP, STL, atau 3MF.',
+    paired: ['05-3d-animasi'],
+  },
+  {
+    name: 'sequential-thinking',
+    category: 'Perencanaan',
+    summary: 'Membantu memecah masalah menjadi langkah berurutan.',
+    paired: ['00-orchestrator'],
+  },
+  {
+    name: 'soundcraft',
+    category: 'Audio',
+    summary: 'Menurut namanya, dipakai untuk suara atau musik. Fungsi rincinya belum dicatat di daftar tim.',
+    paired: ['13-audio-voice'],
+  },
+  {
+    name: 'whatsapp',
+    category: 'Komunikasi',
+    summary: 'Menghubungkan agen ke WhatsApp.',
+    apps: [{ name: 'Claude Code' }, { name: 'OpenCode' }, { name: 'agy', off: true }],
+  },
+]
+
+export const MCP_SERVERS: readonly McpServerNode[] = ENTRIES.map((entry, index) => ({
+  id: `mcp-${entry.name}`,
+  name: entry.name,
+  category: entry.category,
+  summary: entry.summary,
+  apps: entry.apps ?? EVERYWHERE,
+  agents: [
+    ...(entry.inSpec ?? []).map((id) => ({ id, source: 'spec' as const })),
+    ...(entry.paired ?? []).map((id) => ({ id, source: 'design' as const })),
+  ],
+  initialStatus: 'healthy',
+  position: rackAt(index),
+  rotationY: 0,
+}))
+
+export const mcpServersOf = (agentId: string): McpServerNode[] =>
+  MCP_SERVERS.filter((server) => server.agents.some((link) => link.id === agentId))
+
+export function getInitialMcpStatuses(): Record<string, McpHealthStatus> {
+  return Object.fromEntries(MCP_SERVERS.map((s) => [s.id, s.initialStatus]))
+}
 
 export function validateMcpServers(servers: readonly McpServerNode[]): string[] {
   const errors: string[] = []
@@ -282,8 +194,8 @@ export function validateMcpServers(servers: readonly McpServerNode[]): string[] 
     if (!server.id) errors.push('MCP server missing id')
     if (ids.has(server.id)) errors.push(`Duplicate MCP server id: ${server.id}`)
     ids.add(server.id)
-    if (!server.name) errors.push(`MCP server ${server.id} missing name`)
-    if (!server.endpoint) errors.push(`MCP server ${server.id} missing endpoint`)
+    if (!server.name || !server.summary) errors.push(`MCP server ${server.id} missing name or summary`)
+    if (!server.apps.length) errors.push(`MCP server ${server.id} is not installed anywhere`)
   }
   return errors
 }

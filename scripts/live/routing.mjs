@@ -6,21 +6,28 @@ export const LEAD = '00-orchestrator'
 export const OFFICE_AGENT_IDS = [
   LEAD, '01-iot-mekatronika', '02-software-web', '03-ui-ux', '04-dokumen', '05-3d-animasi', '06-video-motion',
   '07-konten-edukasi-motivasi', '08-researcher-rekomendasi', '09-file-manager', '10-release', '11-security', '12-supervisor',
+  '13-audio-voice', '14-backend-bahasa', '15-openmotion-game', '16-riset-akademik', '17-windows-ops', '18-minecraft-studio',
 ]
-const [, IOT, WEB, UX, DOCS, ANIM, VIDEO, CONTENT, RESEARCH, FILES, RELEASE, SECURITY, SUPERVISOR] = OFFICE_AGENT_IDS
+const [, IOT, WEB, UX, DOCS, ANIM, VIDEO, CONTENT, RESEARCH, FILES, RELEASE, SECURITY, SUPERVISOR, AUDIO, BACKEND, GAME, ACADEMIC, WINDOWS, MINECRAFT] = OFFICE_AGENT_IDS
 
 const SUBAGENT_KEYWORDS = [
+  [/minecraft|blockbench/, MINECRAFT],
+  [/openmotion|opengame|\bgames?\b/, GAME],
+  [/academic|akademik|literature|pubmed/, ACADEMIC],
   [/secur|pentest|audit/, SECURITY],
   [/review|test|verif|qa\b|supervis/, SUPERVISOR],
   [/explor|research|search|scout|fetch|guide|riset/, RESEARCH],
   [/ui-?ux|design|a11y/, UX],
+  [/audio|voice|suara|sound|speech/, AUDIO],
   [/video|remotion|motion/, VIDEO],
   [/3d|blender|three/, ANIM],
   [/iot|firmware|embedded/, IOT],
   [/deploy|release|ci-?cd/, RELEASE],
   [/docs?\b|dokumen|writer/, DOCS],
   [/konten|content|copywrit/, CONTENT],
-  [/front-?end|back-?end|web|develop|code|build|react|typescript/, WEB],
+  [/windows/, WINDOWS],
+  [/back-?end|golang|fastapi|database/, BACKEND],
+  [/front-?end|web|develop|code|build|react|typescript/, WEB],
   [/^plan/, LEAD],
 ]
 
@@ -36,8 +43,11 @@ const FILE_RULES = [
   [/\.(test|spec)\.\w+$/, SUPERVISOR],
   [/(^|\/)(\.github\/|dockerfile$|wrangler\.|vercel\.json$)/, RELEASE],
   [/\.(ino|cpp|cc|c|h|hpp)$|platformio\.ini$/, IOT],
+  [/\.(go|py|java|kt|cs|php|rs|sql)$/, BACKEND],
+  [/\.(bbmodel|mcfunction|mcmeta|mcworld|schem)$/, MINECRAFT],
+  [/\.(mp3|wav|ogg|flac|m4a)$/, AUDIO],
   [/\.(css|scss|less|svg|fig)$/, UX],
-  [/\.(glb|gltf|blend|obj|fbx|stl|bbmodel|glsl)$|(^|\/)[^/]*(3d|three)[^/]*\/[^/]+$/, ANIM],
+  [/\.(glb|gltf|blend|obj|fbx|stl|glsl)$|(^|\/)[^/]*(3d|three)[^/]*\/[^/]+$/, ANIM],
   [/\.(mp4|mov|webm|srt|vtt)$|(^|\/)(remotion|video)[^/]*\//, VIDEO],
   [/\.(md|mdx|docx?|pptx?|xlsx?|pdf|txt)$/, DOCS],
   [/\.\w+$/, WEB],
@@ -49,18 +59,28 @@ const COMMAND_RULES = [
   [/\b(vitest|jest|pytest|playwright|eslint|tsc)\b|\b(npm|pnpm|yarn|bun|cargo|go)\s+(run\s+)?(test|lint)\b/, SUPERVISOR, 'test'],
   [/\b(ffmpeg|remotion|hyperframes)\b/, VIDEO, 'render'],
   [/\bblender\b/, ANIM, 'render'],
+  [/\b(winget|choco|scoop|sc\.exe|get-service|get-appxpackage)\b/, WINDOWS, 'tidy'],
+  [/\b(docker|psql|uvicorn)\b|\bgo\s+(build|run)\b/, BACKEND, 'build'],
   [/\b(platformio|pio|arduino-cli|esptool(\.py)?|idf\.py)\b/, IOT, 'flash'],
   [/\b(npm|pnpm|yarn|bun)\s+(run\s+)?(build|dev|start|install|ci|add)\b|\bvite\b/, WEB, 'build'],
   [/^\s*(mv|cp|mkdir|move|copy|move-item|copy-item|new-item)\b/, FILES, 'tidy'],
 ]
 
 const MCP_RULES = [
-  [/figma|canva/, UX],
+  [/canva/, CONTENT],
+  [/figma|figcraft/, UX],
+  [/blockbench|bbmodel/, MINECRAFT],
+  [/openmotion|opendesign/, GAME],
+  [/elevenlabs|soundcraft/, AUDIO],
+  [/github/, RELEASE],
+  [/cadcraft/, IOT],
+  [/context7/, WEB],
   [/supabase|vercel|cloudflare/, WEB],
-  [/blender|blockbench|bbmodel|meshy|sculta/, ANIM],
+  [/blender|meshy|sculta|jolteon/, ANIM],
   [/playwright|chrome|browser/, SUPERVISOR],
-  [/google|gdrive|docs|notion/, DOCS],
-  [/hyperframes|motion|elevenlabs/, VIDEO],
+  [/google|gdrive|docs|notion|deckcraft|pdfcraft|gridcraft/, DOCS],
+  [/hyperframes|motion|filmcraft/, VIDEO],
+  [/browse/, RESEARCH],
 ]
 
 const EDIT = /^(edit|multiedit|write|notebookedit|patch|apply_patch|edit_file|write_file|write_to_file|(multi_)?replace_file_content)$/

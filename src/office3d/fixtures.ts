@@ -138,7 +138,7 @@ export function buildFixtures(mats: PaletteMaterials): THREE.Group {
   drawTableTennis(kit)
   for (const { x, z, color } of BINS) drawBin(kit, x, z, color)
   drawExtinguisher(kit, 2.9, 0.35, -4.92, 0)
-  drawExtinguisher(kit, 13.2, 0.35, -4.9, 0)
+  drawExtinguisher(kit, 12.7, 0.35, -4.9, 0)
 
   // Coat stand in the lead's room
   kit.at(-9.6, 0, -9.6, 0, () => {

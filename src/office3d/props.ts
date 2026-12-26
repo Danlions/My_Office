@@ -1,5 +1,6 @@
 import * as THREE from 'three'
 import { RoundedBoxGeometry } from 'three/examples/jsm/geometries/RoundedBoxGeometry.js'
+import { MCP_RACK } from '../data/mcpServers'
 import type { McpHealthStatus } from '../domain/types'
 import {
   acousticWoodTexture,
@@ -12,6 +13,7 @@ import {
   timelineScreenTexture,
   wallClockTexture,
   whiteboardTexture,
+  rackLabelTexture,
 } from './textures'
 
 const roundedGeomCache = new Map<string, THREE.BufferGeometry>()
@@ -462,20 +464,23 @@ export interface McpRackHandle {
 export function buildMcpServerRack(
   mats: PaletteMaterials,
   mcpId: string,
+  label: string,
   initialStatus: McpHealthStatus,
 ): McpRackHandle {
   const group = new THREE.Group()
   group.name = `mcp_rack_${mcpId}`
 
-  const frame = makeRoundedMesh(0.88, 2.08, 0.74, mats.charcoal, 0.03, true, true)
+  const { width, depth } = MCP_RACK
+
+  const frame = makeRoundedMesh(width, 2.08, depth, mats.charcoal, 0.03, true, true)
   frame.position.y = 1.04
   group.add(frame)
 
   // Status light around the top edge, visible from the overview camera; the lid itself stays dark
   const beaconMesh = makeRoundedMesh(
-    0.9,
+    width + 0.02,
     0.05,
-    0.76,
+    depth + 0.02,
     initialStatus === 'healthy' ? mats.ledGreen : mats.ledRed,
     0.02,
     false,
@@ -483,18 +488,27 @@ export function buildMcpServerRack(
   )
   beaconMesh.position.set(0, 2.1, 0)
   group.add(beaconMesh)
-  const lid = makeRoundedMesh(0.82, 0.05, 0.68, mats.charcoal, 0.012, false, false)
+  const lid = makeRoundedMesh(width - 0.06, 0.05, depth - 0.06, mats.charcoal, 0.012, false, false)
   lid.position.set(0, 2.112, 0)
   group.add(lid)
 
+  // The server name, on the front and on the lid where the overview camera sees it
+  const plate = new THREE.MeshBasicMaterial({ map: rackLabelTexture(label) })
+  const front = new THREE.Mesh(new THREE.PlaneGeometry(width - 0.06, (width - 0.06) / 4), plate)
+  front.position.set(0, 1.955, depth / 2 + 0.004)
+  const top = new THREE.Mesh(front.geometry, plate)
+  top.rotation.x = -Math.PI / 2
+  top.position.set(0, 2.14, 0.16)
+  group.add(front, top)
+
   const ledMeshes: THREE.Mesh[] = []
   for (let u = 0; u < 5; u += 1) {
-    const blade = makeRoundedMesh(0.74, 0.22, 0.04, mats.steelGrey, 0.01, false, false)
+    const blade = makeRoundedMesh(width - 0.1, 0.22, 0.04, mats.steelGrey, 0.01, false, false)
     blade.position.set(0, 0.36 + u * 0.34, 0.37)
     group.add(blade)
 
     const led = makeRoundedMesh(
-      0.22,
+      0.16,
       0.035,
       0.02,
       initialStatus === 'healthy' ? mats.ledGreen : mats.ledRed,
@@ -502,14 +516,14 @@ export function buildMcpServerRack(
       false,
       false,
     )
-    led.position.set(-0.2, 0.36 + u * 0.34, 0.395)
+    led.position.set(-0.13, 0.36 + u * 0.34, 0.395)
     group.add(led)
     ledMeshes.push(led)
   }
 
   // Lightweight single raycast hitbox for fast picking
   const hitbox = new THREE.Mesh(
-    getRoundedBoxGeometry(0.98, 2.25, 0.86, 0.02),
+    getRoundedBoxGeometry(width + 0.04, 2.25, 0.86, 0.02),
     mats.hitboxInvisible,
   )
   hitbox.position.y = 1.12
@@ -748,7 +762,7 @@ export function buildWallProps(mats: PaletteMaterials): THREE.Group {
     new THREE.CircleGeometry(0.34, 20),
     new THREE.MeshStandardMaterial({ map: wallClockTexture(), roughness: 0.3 }),
   )
-  clockDisc.position.set(14.2, 2.48, -4.88)
+  clockDisc.position.set(12.86, 2.3, -4.88)
   group.add(clockDisc)
 
   // Framed architectural art on the CEO Room east wall, facing west
@@ -998,7 +1012,7 @@ export function buildLEDStrip(mats: PaletteMaterials, rackHeight = 2.1, ledCount
   const group = new THREE.Group()
   group.name = 'led_strip'
 
-  const strip = makeRoundedMesh(0.55, 0.04, 0.02, mats.charcoal, 0.01, false, false)
+  const strip = makeRoundedMesh(0.44, 0.04, 0.02, mats.charcoal, 0.01, false, false)
   strip.position.set(0, 0.2, 0.395)
   group.add(strip)
 
@@ -1009,7 +1023,7 @@ export function buildLEDStrip(mats: PaletteMaterials, rackHeight = 2.1, ledCount
 
   for (let i = 0; i < ledCount; i += 1) {
     const led = new THREE.Mesh(ledGeo, i % 2 === 0 ? ledMatGreen : ledMatAmber)
-    led.position.set(0.3, 0.3 + (i * (rackHeight - 0.4)) / (ledCount - 1), 0.4)
+    led.position.set(0.21, 0.3 + (i * (rackHeight - 0.4)) / (ledCount - 1), 0.4)
     group.add(led)
     ledMeshes.push(led)
   }

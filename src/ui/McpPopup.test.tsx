@@ -6,53 +6,45 @@ import { McpPopup } from './McpPopup'
 
 afterEach(cleanup)
 
+const server = (name: string) => MCP_SERVERS.find((s) => s.name === name)!
+
 describe('McpPopup', () => {
-  it('menampilkan detail MCP error dengan kode error, tanda segitiga Detail Info, dan tombol Restart', () => {
-    const errorMcp = MCP_SERVERS.find((s) => s.initialStatus === 'error')!
-    const onToggle = vi.fn()
+  it('menampilkan aplikasi, agen terkait beserta asal hubungannya, dan jujur bahwa sambungan belum diperiksa', () => {
+    const onOpenAgent = vi.fn()
     const onClose = vi.fn()
+    render(<McpPopup server={server('blockbench')} status="healthy" onToggleStatus={vi.fn()} onOpenAgent={onOpenAgent} onClose={onClose} />)
 
-    render(
-      <McpPopup
-        server={errorMcp}
-        status="error"
-        onToggleStatus={onToggle}
-        onClose={onClose}
-      />,
-    )
+    expect(screen.getByRole('dialog', { name: 'Inspektor Server blockbench' })).toBeTruthy()
+    expect(screen.getByTestId('mcp-status-badge').textContent).toContain('Terpasang')
+    for (const app of ['Claude Code', 'OpenCode', 'agy']) expect(screen.getByText(app)).toBeTruthy()
+    expect(screen.getByText('disebut di file agen')).toBeTruthy()
+    expect(screen.getByText('pasangan di kantor ini')).toBeTruthy()
+    expect(screen.getByText(/belum diperiksa/)).toBeTruthy()
 
-    expect(screen.getByRole('dialog', { name: `Inspektor Server ${errorMcp.name}` })).toBeTruthy()
-    expect(screen.getByTestId('mcp-status-badge').textContent).toContain('Error')
-    expect(screen.getByText(errorMcp.errorCode!)).toBeTruthy()
+    fireEvent.click(screen.getByRole('button', { name: 'Buka detail Minecraft Studio' }))
+    expect(onOpenAgent).toHaveBeenCalledWith('18-minecraft-studio')
 
     const detailBtn = screen.getByRole('button', { name: /Detail Info/i })
-    expect(detailBtn.querySelector('[data-icon="caretDown"]')).toBeTruthy()
     fireEvent.click(detailBtn)
     expect(detailBtn.querySelector('[data-icon="caretRight"]')).toBeTruthy()
-    expect(screen.queryByText(errorMcp.errorCode!)).toBeNull()
-
-    fireEvent.click(screen.getByRole('button', { name: 'Restart & Pulihkan MCP' }))
-    expect(onToggle).toHaveBeenCalledWith(errorMcp.id)
+    expect(screen.queryByText('OpenCode')).toBeNull()
 
     fireEvent.click(screen.getByRole('button', { name: 'Tutup' }))
     expect(onClose).toHaveBeenCalledTimes(1)
   })
 
-  it('menampilkan status MCP bagus/sehat dan tombol simulasi error', () => {
-    const healthyMcp = MCP_SERVERS.find((s) => s.initialStatus === 'healthy')!
+  it('menandai aplikasi yang mematikan server dan server tanpa agen', () => {
+    render(<McpPopup server={server('whatsapp')} status="healthy" onToggleStatus={vi.fn()} onClose={() => {}} />)
+    expect(screen.getByText('agy (dimatikan)')).toBeTruthy()
+    expect(screen.getByText('Belum dihubungkan ke agen mana pun.')).toBeTruthy()
+  })
+
+  it('gangguan selalu disebut simulasi dan bisa dipulihkan', () => {
     const onToggle = vi.fn()
-
-    render(
-      <McpPopup
-        server={healthyMcp}
-        status="healthy"
-        onToggleStatus={onToggle}
-        onClose={() => {}}
-      />,
-    )
-
-    expect(screen.getByTestId('mcp-status-badge').textContent).toContain('Bagus')
-    fireEvent.click(screen.getByRole('button', { name: 'Simulasi Error MCP' }))
-    expect(onToggle).toHaveBeenCalledWith(healthyMcp.id)
+    render(<McpPopup server={server('github')} status="error" onToggleStatus={onToggle} onClose={() => {}} />)
+    expect(screen.getByTestId('mcp-status-badge').textContent).toContain('simulasi')
+    expect(screen.getByText(/Server aslinya tidak disentuh/)).toBeTruthy()
+    fireEvent.click(screen.getByRole('button', { name: 'Pulihkan' }))
+    expect(onToggle).toHaveBeenCalledWith('mcp-github')
   })
 })

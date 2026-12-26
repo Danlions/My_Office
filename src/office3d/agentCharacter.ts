@@ -34,6 +34,16 @@ const TEAM_APPEARANCES: Record<string, AgentAppearance> = {
     pants: '#23272e',
     accent: '#d4a656',
   },
+  cleaner: {
+    shirt: '#2a9d8f',
+    pants: '#2b3440',
+    accent: '#f6c945',
+  },
+  guard: {
+    shirt: '#eef1f4',
+    pants: '#1b2a41',
+    accent: '#d4a656',
+  },
   shopkeeper: {
     shirt: '#f6c945',
     pants: '#2a3038',
@@ -89,6 +99,36 @@ const TEAM_APPEARANCES: Record<string, AgentAppearance> = {
     pants: '#18181b',
     accent: '#fca5a5',
   },
+  'room-audio': {
+    shirt: '#a21caf',
+    pants: '#2a2230',
+    accent: '#f0abfc',
+  },
+  'room-backend': {
+    shirt: '#0e7490',
+    pants: '#1f2937',
+    accent: '#67e8f9',
+  },
+  'room-openmotion': {
+    shirt: '#e11d48',
+    pants: '#262b36',
+    accent: '#fda4af',
+  },
+  'room-riset-akademik': {
+    shirt: '#4d7c0f',
+    pants: '#3a3327',
+    accent: '#bef264',
+  },
+  'room-windows-ops': {
+    shirt: '#0284c7',
+    pants: '#1e293b',
+    accent: '#7dd3fc',
+  },
+  'room-minecraft': {
+    shirt: '#5b8c2a',
+    pants: '#3b2f25',
+    accent: '#8b5e3c',
+  },
 }
 
 type HairStyle = 'side-part' | 'crop' | 'quiff' | 'bob' | 'bun' | 'long' | 'curly' | 'hijab'
@@ -104,6 +144,10 @@ export interface PersonalLook {
   beard?: boolean
   /** Colour of a cafe apron worn over the outfit */
   apron?: string
+  /** Soft cap, or a stiff peaked one that comes with a uniform */
+  cap?: string
+  /** Badge, shoulder straps, and a radio cord instead of the ID card */
+  uniform?: boolean
 }
 
 /** Everyone gets their own silhouette, so agents can be told apart without reading the name tag. */
@@ -121,6 +165,12 @@ const PERSONAL_LOOKS: readonly PersonalLook[] = [
   { hairStyle: 'quiff', hair: '#1e1a1a', skin: '#e2b294', outfit: 'polo' },
   { hairStyle: 'crop', hair: '#141518', skin: '#a9714c', outfit: 'suit', beard: true },
   { hairStyle: 'hijab', hair: '#3f4a78', skin: '#e8bd9b', outfit: 'suit' },
+  { hairStyle: 'long', hair: '#1f1a1c', skin: '#d8a27d', outfit: 'cardigan', headset: true },
+  { hairStyle: 'curly', hair: '#15161a', skin: '#b07a55', outfit: 'shirt', glasses: true, beard: true },
+  { hairStyle: 'quiff', hair: '#5a3a22', skin: '#e6b792', outfit: 'hoodie' },
+  { hairStyle: 'bob', hair: '#20181a', skin: '#e2b08c', outfit: 'vest', glasses: true },
+  { hairStyle: 'side-part', hair: '#24211f', skin: '#c58f68', outfit: 'polo' },
+  { hairStyle: 'crop', hair: '#3b2416', skin: '#dba67f', outfit: 'hoodie', headset: true },
 ]
 
 /** Where the palms rest while typing, relative to the feet: over the keyboard on the desk. */
@@ -309,6 +359,17 @@ function sculptTorso(b: BodySculptor, look: AgentAppearance, person: PersonalLoo
     b.part(BONE.hips, person.apron, new THREE.LatheGeometry(skirt, 18, -1.25, 2.5), [0, 0, 0], [0, 0, 0], [1, 1, 0.86])
     b.box(BONE.hips, shade(person.apron, -0.05), [0, 0.84, 0.157], [0.17, 0.09, 0.008], [-0.1, 0, 0], 0.003)
     b.box(BONE.spine, accent, [0.055, 1.235, 0.128], [0.05, 0.016, 0.006], [-0.08, 0.25, 0], 0.002)
+  } else if (person.uniform) {
+    // Badge and name plate, shoulder straps, and a cord to the radio on the shoulder
+    b.ball(BONE.spine, accent, [0.075, 1.29, 0.116], [0.022, 0.027, 0.008], 10)
+    b.box(BONE.spine, pants, [-0.075, 1.29, 0.114], [0.06, 0.018, 0.008], [-0.1, -0.35, 0], 0.003)
+    for (const side of [-1, 1]) {
+      b.box(BONE.spine, pants, [side * 0.135, 1.425, 0], [0.095, 0.014, 0.052], [0, 0, side * -0.42], 0.005)
+      b.ball(BONE.spine, accent, [side * 0.12, 1.443, 0], [0.008, 0.006, 0.008], 6)
+    }
+    b.tube(BONE.spine, '#20242b', [[-0.13, 1.4, 0.06], [-0.1, 1.28, 0.125], [-0.13, 1.1, 0.1]], 0.005)
+    b.box(BONE.spine, '#20242b', [-0.135, 1.375, 0.075], [0.035, 0.05, 0.022], [-0.3, -0.4, 0], 0.005)
+    b.box(BONE.hips, '#20242b', [0.14, 0.96, 0.05], [0.03, 0.09, 0.06], [0, 0, 0], 0.008)
   } else if (person.outfit !== 'suit') {
     // Lanyard with the team-coloured ID card
     for (const side of [-1, 1]) b.tube(BONE.spine, accent, [[side * 0.05, 1.44, 0.055], [side * 0.045, 1.36, 0.128], [0.006 * side, 1.22, 0.135]], 0.0045)
@@ -392,6 +453,25 @@ function sculptHead(b: BodySculptor, person: PersonalLook, accent: string): void
     b.box(h, shade(hair, 0.03), [0, HEAD_Y - 0.052, 0.109], [0.054, 0.0085, 0.009], [0, 0, 0], 0.004)
   }
   sculptHair(b, hairStyle, hair)
+  if (person.cap) {
+    const { cap } = person
+    const crown = HEAD_Y + 0.075
+    if (person.uniform) {
+      // Stiff cap: band, wide flat top, badge
+      b.part(h, shade(cap, -0.04), new THREE.CylinderGeometry(0.129, 0.127, 0.045, 24), [0, crown, -0.002], [-0.06, 0, 0], [1, 1, 1.07])
+      b.part(h, cap, new THREE.CylinderGeometry(0.158, 0.129, 0.05, 24), [0, crown + 0.047, -0.002], [-0.06, 0, 0], [1, 1, 1.07])
+      b.ball(h, cap, [0, crown + 0.071, -0.004], [0.158, 0.022, 0.169], 20, [-0.06, 0, 0])
+      b.part(h, accent, new THREE.CylinderGeometry(0.131, 0.131, 0.008, 24), [0, crown + 0.02, -0.002], [-0.06, 0, 0], [1, 1, 1.07])
+      b.ball(h, accent, [0, crown + 0.045, 0.149], [0.02, 0.024, 0.008], 10)
+    } else {
+      const dome = new THREE.SphereGeometry(1, 22, 10, 0, Math.PI * 2, 0, Math.PI / 2)
+      b.part(h, cap, dome, [0, crown - 0.02, -0.003], [-0.08, 0, 0], [0.128, 0.108, 0.137])
+      b.ball(h, accent, [0, crown + 0.088, -0.01], [0.012, 0.008, 0.012], 8)
+      b.box(h, accent, [0, crown + 0.03, 0.128], [0.06, 0.036, 0.006], [-0.32, 0, 0], 0.003)
+    }
+    const visor = person.uniform ? '#2a313b' : shade(cap, -0.05)
+    b.ball(h, visor, [0, crown - 0.012, person.uniform ? 0.136 : 0.14], [0.092, 0.006, person.uniform ? 0.042 : 0.075], 16, [person.uniform ? 0.26 : 0.16, 0, 0])
+  }
 
   if (person.glasses) {
     for (const side of [-1, 1]) {
@@ -663,7 +743,7 @@ export class AgentCharacter {
     this.applyPose(this.walkWeight > 0.002 ? this.mixWalk(override !== null || carrying) : this.pose)
     this.lids.visible = this.pose.recline > 1.35
     this.props.show(carrying ? nav.target.carry! : (idle?.prop ?? null))
-    this.props.follow()
+    this.props.follow(idle?.tilt)
   }
 
   private isIdle(nav: CharacterMotion): boolean {

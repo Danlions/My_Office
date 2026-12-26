@@ -1,7 +1,7 @@
 import * as THREE from 'three'
 import { Kit } from './kit'
 
-export type HandPropKind = 'mug' | 'cup' | 'can' | 'phone' | 'book' | 'pen' | 'paddle' | 'bag' | 'bread'
+export type HandPropKind = 'mug' | 'cup' | 'can' | 'phone' | 'book' | 'pen' | 'paddle' | 'bag' | 'bread' | 'mop' | 'cloth' | 'radio'
 
 interface PropSpec {
   /** Offset from the palm (or from the middle of both palms), in the agent's own space */
@@ -10,6 +10,9 @@ interface PropSpec {
   bothHands?: boolean
   draw: (kit: Kit) => void
 }
+
+/** From the hand that holds a mop down to the floor it cleans */
+export const MOP_REACH = 1.03
 
 /** Origins sit where the hand holds the object; +z points away from the agent. */
 const SPECS: Record<HandPropKind, PropSpec> = {
@@ -82,6 +85,36 @@ const SPECS: Record<HandPropKind, PropSpec> = {
       kit.box('#e8b13c', [0.02, 0.08, 0.07], [-0.02, 0.12, 0.03], { rot: [0.2, 0, 0] })
     },
   },
+  mop: {
+    // Held near the top; the head hangs one MOP_REACH below the hand
+    offset: [0, 0, 0],
+    pitch: 0,
+    draw: (kit) => {
+      kit.cyl('#d8a562', 0.013, 0.013, MOP_REACH + 0.27, [0, 0.27 - (MOP_REACH + 0.27) / 2, 0], { seg: 8, cast: true })
+      kit.cyl('#2d7dd2', 0.018, 0.018, 0.09, [0, 0.24, 0], { seg: 10 })
+      kit.cyl('#2d7dd2', 0.022, 0.03, 0.08, [0, -MOP_REACH + 0.09, 0], { seg: 10 })
+      kit.box('#2d7dd2', [0.34, 0.022, 0.1], [0, -MOP_REACH + 0.045, 0], { r: 0.008, cast: true })
+      for (let i = 0; i < 9; i += 1) kit.ball(i % 2 ? '#f4f1ea' : '#dfe9ee', 1, [-0.16 + i * 0.04, -MOP_REACH + 0.022, 0], { scale: [0.026, 0.024, 0.082], seg: 7 })
+    },
+  },
+  cloth: {
+    offset: [0, -0.03, 0.02],
+    pitch: 0,
+    draw: (kit) => {
+      kit.box('#f6c945', [0.13, 0.018, 0.12], [0, 0, 0], { r: 0.008 })
+      kit.box('#f9da7c', [0.09, 0.014, 0.1], [0.02, 0.014, -0.01], { r: 0.006, rot: [0.05, 0.3, 0.08] })
+    },
+  },
+  radio: {
+    offset: [0, 0.03, 0.03],
+    pitch: -0.25,
+    draw: (kit) => {
+      kit.box('#1b1e24', [0.055, 0.12, 0.034], [0, 0, 0], { r: 0.008 })
+      kit.cyl('#1b1e24', 0.006, 0.008, 0.11, [0.016, 0.11, 0], { seg: 8 })
+      for (let i = 0; i < 4; i += 1) kit.box('#4b5560', [0.036, 0.005, 0.002], [0, 0.025 - i * 0.012, -0.018])
+      kit.ball('#22c55e', 0.004, [-0.017, 0.05, -0.016], { seg: 6 })
+    },
+  },
   bread: {
     offset: [0, 0.03, 0.03],
     pitch: 0.2,
@@ -141,7 +174,7 @@ export class HandProps {
   }
 
   /** Call after the arms have been posed. */
-  follow(): void {
+  follow(tilt?: { pitch: number; roll: number }): void {
     if (!this.current) return
     const { offset, pitch, bothHands } = SPECS[this.current]
     const prop = this.made.get(this.current)!
@@ -153,7 +186,7 @@ export class HandProps {
       this.palmPos.add(this.owner.worldToLocal(this.palms.left.getWorldPosition(this.otherPos))).multiplyScalar(0.5)
     }
     prop.position.set(this.palmPos.x + offset[0], this.palmPos.y + offset[1], this.palmPos.z + offset[2])
-    prop.rotation.x = pitch
+    prop.rotation.set(pitch + (tilt?.pitch ?? 0), 0, tilt?.roll ?? 0)
   }
 }
 

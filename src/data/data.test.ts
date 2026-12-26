@@ -51,15 +51,15 @@ function parseYamlFrontmatter(markdown: string): Record<string, string | string[
   return out
 }
 
-describe('data agen Tim Agent Iky (13 agen), ruangan & server MCP', () => {
+describe('data agen Tim Agent Iky (19 agen), ruangan & server MCP', () => {
   it('AGENTS valid dan AGENTS[0] tetap 00-orchestrator', () => {
     expect(validateAgents(AGENTS)).toEqual([])
     expect(AGENTS[0]?.id).toBe('00-orchestrator')
   })
 
-  it('memuat 13 agen Tim Agent Iky dan 10 definisi tim yang valid', () => {
-    expect(AGENTS.length).toBe(13)
-    expect(TEAM_DEFINITIONS).toHaveLength(10)
+  it('memuat 19 agen Tim Agent Iky dan 16 definisi tim yang valid', () => {
+    expect(AGENTS.length).toBe(19)
+    expect(TEAM_DEFINITIONS).toHaveLength(16)
 
     for (const team of TEAM_DEFINITIONS) {
       const members = AGENTS.filter((a) => a.teamId === team.id)
@@ -71,12 +71,12 @@ describe('data agen Tim Agent Iky (13 agen), ruangan & server MCP', () => {
     expect(AGENTS.filter((a) => a.teamId === 'room-video')).toHaveLength(2)
   })
 
-  it('SCENARIO valid untuk seluruh 13 agen', () => {
+  it('SCENARIO valid untuk seluruh 19 agen', () => {
     expect(validateScenario(SCENARIO, AGENTS)).toEqual([])
   })
 
   it('OFFICE_ROOMS mencakup overview, seluruh ruang tim, fasilitas korporat, dan Ruangan Server MCP', () => {
-    expect(OFFICE_ROOMS).toHaveLength(27)
+    expect(OFFICE_ROOMS).toHaveLength(33)
     expect(OFFICE_ROOMS.filter((r) => r.floor === 1).map((r) => r.id)).toEqual([
       'dorm-overview', 'dorm-men', 'dorm-women', 'dorm-common', 'minimarket', 'toilet-men', 'toilet-women', 'cleaning-room', 'store-room',
     ])
@@ -116,8 +116,8 @@ describe('data agen Tim Agent Iky (13 agen), ruangan & server MCP', () => {
     }
   })
 
-  it('meja kerja terbagi dua blok, masing-masing 3 depan dan 3 belakang, tanpa agen ganda', () => {
-    expect(DESK_BLOCKS).toHaveLength(2)
+  it('meja kerja terbagi tiga blok, masing-masing 3 depan dan 3 belakang, tanpa agen ganda', () => {
+    expect(DESK_BLOCKS).toHaveLength(3)
     for (const block of DESK_BLOCKS) {
       expect(block.rows.map((row) => row.side).sort()).toEqual(['north', 'south'])
       for (const row of block.rows) expect(row.agentIds).toHaveLength(3)
@@ -195,16 +195,22 @@ describe('data agen Tim Agent Iky (13 agen), ruangan & server MCP', () => {
     expect(clashes).toEqual([])
   })
 
-  it('MCP_SERVERS valid dan memuat 12 rak server MCP yang bagus (healthy) maupun error', () => {
-    expect(MCP_SERVERS).toHaveLength(12)
+  it('MCP_SERVERS memuat 23 server yang terpasang, dan hanya menunjuk agen yang ada', () => {
+    expect(MCP_SERVERS).toHaveLength(23)
     expect(validateMcpServers(MCP_SERVERS)).toEqual([])
-    const healthy = MCP_SERVERS.filter((s) => s.initialStatus === 'healthy')
-    const errors = MCP_SERVERS.filter((s) => s.initialStatus === 'error')
-    expect(healthy.length).toBeGreaterThanOrEqual(8)
-    expect(errors.length).toBeGreaterThanOrEqual(3)
+    const agentIds = new Set(AGENTS.map((agent) => agent.id))
+    for (const server of MCP_SERVERS) {
+      expect(server.initialStatus, server.id).toBe('healthy')
+      for (const link of server.agents) expect(agentIds.has(link.id), `${server.id}: ${link.id}`).toBe(true)
+    }
+    // Only what the agent files say counts as `spec`
+    const inSpec = MCP_SERVERS.flatMap((server) => server.agents.filter((l) => l.source === 'spec').map((l) => `${l.id.slice(0, 2)} ${server.name}`))
+    expect(inSpec.sort()).toEqual(['05 blender', '05 jolteon', '07 canva', '12 playwright', '15 openmotion', '18 blender', '18 blockbench'])
+    // Nothing from the settings of the computer ends up in this public file
+    expect(JSON.stringify(MCP_SERVERS)).not.toMatch(/https?:|[A-Z]:\\\\|token|key/i)
   })
 
-  it('setiap agen memiliki skill unik non-tumpang tindih, file spesifikasi agents/<id>.md valid, dan sinkron dengan AGENTS.md', () => {
+  it('setiap agen memiliki skill sendiri, file spesifikasi agents/<id>.md valid, dan sinkron dengan AGENTS.md', () => {
     const specFiles = import.meta.glob<string>('../../agents/*.md', {
       query: '?raw',
       import: 'default',
@@ -224,13 +230,9 @@ describe('data agen Tim Agent Iky (13 agen), ruangan & server MCP', () => {
     for (const agent of AGENTS) {
       const expectedSpec = `agents/${agent.id}.md`
       expect(agent.specFile, `specFile untuk ${agent.id}`).toBe(expectedSpec)
-      expect(agent.skills?.length ?? 0, `jumlah skill ${agent.id}`).toBeGreaterThanOrEqual(4)
+      expect(agent.skills?.length ?? 0, `jumlah skill ${agent.id}`).toBeGreaterThanOrEqual(2)
 
       for (const skill of agent.skills ?? []) {
-        expect(
-          globalSkills.has(skill.id),
-          `skill ${skill.id} duplikat antara ${globalSkills.get(skill.id)} dan ${agent.id}`,
-        ).toBe(false)
         globalSkills.set(skill.id, agent.id)
       }
 
@@ -274,6 +276,6 @@ describe('data agen Tim Agent Iky (13 agen), ruangan & server MCP', () => {
       expect(content).toContain('## Skill Terverifikasi')
     }
 
-    expect(globalSkills.size).toBe(77)
+    expect(globalSkills.size).toBe(75)
   })
 })

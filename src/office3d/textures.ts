@@ -626,6 +626,87 @@ export function toiletSignTexture(kind: 'men' | 'women'): THREE.CanvasTexture {
   })
 }
 
+/** Board above the entrance: the figure, the word, and the wing in both languages. */
+export function toiletBoardTexture(kind: 'men' | 'women'): THREE.CanvasTexture {
+  return getOrCreateTexture(`toilet-board-${kind}`, 768, 192, (ctx) => {
+    ctx.fillStyle = kind === 'men' ? '#1f4e79' : '#a63d63'
+    ctx.fillRect(0, 0, 768, 192)
+    ctx.drawImage(toiletSignTexture(kind).image as HTMLCanvasElement, 70, 6, 135, 180)
+    ctx.fillStyle = '#ffffff'
+    ctx.font = '800 92px system-ui, sans-serif'
+    ctx.fillText('TOILET', 236, 104)
+    ctx.font = '500 44px system-ui, sans-serif'
+    ctx.fillText(kind === 'men' ? 'Laki-laki / Men' : 'Perempuan / Women', 240, 158)
+  })
+}
+
+/** Four camera pictures on one screen: lift lobby, corridor, server room, and cafe. */
+export function cctvTexture(): THREE.CanvasTexture {
+  return getOrCreateTexture('cctv', 768, 448, (ctx) => {
+    ctx.fillStyle = '#070a0d'
+    ctx.fillRect(0, 0, 768, 448)
+    const names = ['CAM 1  LOBI LIFT', 'CAM 2  KORIDOR', 'CAM 3  RUANG SERVER', 'CAM 4  KAFE']
+    names.forEach((name, i) => {
+      ctx.save()
+      ctx.translate(4 + (i % 2) * 382, 4 + Math.floor(i / 2) * 222)
+      ctx.beginPath()
+      ctx.rect(0, 0, 378, 218)
+      ctx.clip()
+      // A room in perspective: back wall, floor, side walls
+      ctx.fillStyle = '#56666a'
+      ctx.fillRect(0, 0, 378, 218)
+      ctx.fillStyle = '#7f9092'
+      ctx.fillRect(90, 30, 198, 80)
+      ctx.fillStyle = '#39474b'
+      ctx.beginPath()
+      ctx.moveTo(90, 110)
+      ctx.lineTo(288, 110)
+      ctx.lineTo(420, 218)
+      ctx.lineTo(-42, 218)
+      ctx.fill()
+      ctx.fillStyle = '#23303a'
+      if (i === 0) for (const x of [118, 196]) ctx.fillRect(x, 42, 62, 68)
+      if (i === 1) {
+        for (const x of [20, 316]) ctx.fillRect(x, 46, 44, 124)
+        ctx.fillRect(166, 52, 46, 58)
+      }
+      if (i === 2) for (let r = 0; r < 5; r += 1) ctx.fillRect(98 + r * 37, 44, 30, 78)
+      if (i === 3) for (const [x, y] of [[92, 132], [188, 122], [270, 146]] as const) {
+        ctx.beginPath()
+        ctx.ellipse(x, y, 34, 11, 0, 0, Math.PI * 2)
+        ctx.fill()
+      }
+      if (i === 2) for (let r = 0; r < 25; r += 1) {
+        ctx.fillStyle = r % 4 ? '#5eead4' : '#fbbf24'
+        ctx.fillRect(102 + (r % 5) * 37, 52 + Math.floor(r / 5) * 13, 5, 4)
+      }
+      // Somebody passing by
+      if (i !== 2) {
+        const [x, y] = [[250, 98], [236, 112], [140, 96]][[0, 1, 3].indexOf(i)]!
+        ctx.fillStyle = '#d6dedd'
+        ctx.beginPath()
+        ctx.arc(x!, y! - 24, 8, 0, Math.PI * 2)
+        ctx.fill()
+        ctx.fillRect(x! - 9, y! - 15, 18, 28)
+        ctx.fillRect(x! - 7, y! + 12, 5, 24)
+        ctx.fillRect(x! + 2, y! + 12, 5, 24)
+      }
+      ctx.fillStyle = 'rgba(0, 0, 0, 0.09)'
+      for (let y = 0; y < 218; y += 5) ctx.fillRect(0, y, 378, 2)
+      ctx.fillStyle = '#e9fbf6'
+      ctx.font = '600 17px ui-monospace, monospace'
+      ctx.textAlign = 'left'
+      ctx.textBaseline = 'alphabetic'
+      ctx.fillText(name, 12, 206)
+      ctx.fillStyle = '#ef4444'
+      ctx.beginPath()
+      ctx.arc(356, 18, 6, 0, Math.PI * 2)
+      ctx.fill()
+      ctx.restore()
+    })
+  })
+}
+
 /** Network map: nodes joined by lines, for the walls around the server room. */
 export function networkMapTexture(): THREE.CanvasTexture {
   return getOrCreateTexture('network-map', 512, 320, (ctx) => {
@@ -886,12 +967,12 @@ export interface ShelfArt {
   volumes: readonly string[]
 }
 
-/** Size of one shelf cell in the atlas: a title strip above a row of readable spines. */
-export const SHELF_ATLAS = { cols: 4, rows: 4, cellW: 512, cellH: 288, titleH: 64 } as const
+/** Size of one shelf cell in the atlas: a title strip above a row of readable spines, at most a quarter of the shelf wide. */
+export const SHELF_ATLAS = { cols: 4, rows: 5, cellW: 512, cellH: 288, titleH: 64, minSlots: 4 } as const
 
 /** One texture for all library shelves: every cell holds a section title and its skill volumes. */
 export function skillShelfAtlasTexture(shelves: readonly ShelfArt[]): THREE.CanvasTexture {
-  const { cols, rows, cellW, cellH, titleH } = SHELF_ATLAS
+  const { cols, rows, cellW, cellH, titleH, minSlots } = SHELF_ATLAS
   return getOrCreateTexture('skill-shelf-atlas', cols * cellW, rows * cellH, (ctx) => {
     shelves.forEach(({ title, accent, volumes }, i) => {
       const x = (i % cols) * cellW
@@ -910,7 +991,7 @@ export function skillShelfAtlasTexture(shelves: readonly ShelfArt[]): THREE.Canv
       } while (size > 14 && ctx.measureText(title).width > cellW - 48)
       ctx.fillText(title, x + 30, y + titleH / 2 + 1)
 
-      const spine = cellW / volumes.length
+      const spine = cellW / Math.max(minSlots, volumes.length)
       const h = cellH - titleH
       volumes.forEach((name, v) => {
         const sx = x + v * spine
@@ -970,4 +1051,20 @@ export function disposeCachedTextures(): void {
     texture.dispose()
   }
   textureCache.clear()
+}
+
+/** Name plate of a server rack: light text on a dark strip, shrunk to fit long names. */
+export function rackLabelTexture(label: string): THREE.CanvasTexture {
+  return getOrCreateTexture(`rack-label-${label}`, 384, 96, (ctx) => {
+    ctx.fillStyle = '#0f1720'
+    ctx.fillRect(0, 0, 384, 96)
+    ctx.fillStyle = '#e8f0f4'
+    ctx.textAlign = 'center'
+    ctx.textBaseline = 'middle'
+    const font = (px: number) => `700 ${px}px "Segoe UI", system-ui, sans-serif`
+    ctx.font = font(60)
+    const width = ctx.measureText(label)?.width ?? 0
+    ctx.font = font(width > 356 ? Math.floor((60 * 356) / width) : 60)
+    ctx.fillText(label, 192, 51)
+  })
 }

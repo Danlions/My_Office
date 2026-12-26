@@ -9,12 +9,9 @@ tools:
   - write_file
   - edit_file
 skills:
-  - uiux-slides
   - frontend-slides
-  - google-workspace-ops
-  - gdocs
-  - gslides
-  - gsheets
+  - ui-ux-design
+  - google-workspace
 ---
 
 # Dokumen
@@ -48,9 +45,6 @@ Researcher (sumber), Supervisor, File Manager (penyimpanan)
 ## Skill Terverifikasi
 | Skill | Sumber | Fungsi |
 |---|---|---|
-| `uiux-slides` | `skills` | Penyusunan deck presentasi strategis dan grafik terstruktur |
 | `frontend-slides` | `skills` | Pembuatan slide interaktif berbasis web/HTML yang rapi |
-| `google-workspace-ops` | `skills` | Alur kerja dokumen terpadu lintas Docs, Sheets, dan Slides |
-| `gdocs` | `plugin/gdocs` | Penulisan dan pemformatan dokumen laporan/proposal Google Docs |
-| `gslides` | `plugin/gslides` | Pembuatan dan pembaruan deck presentasi Google Slides |
-| `gsheets` | `plugin/gsheets` | Penyusunan tabel metrik, rekap data, dan pelaporan Google Sheets |
+| `ui-ux-design` | `skills` | Alur pengguna, design token, tata letak responsif, dan spesifikasi komponen |
+| `google-workspace` | `skills` | Menulis dan merapikan dokumen, tabel, dan slide di Google Workspace |

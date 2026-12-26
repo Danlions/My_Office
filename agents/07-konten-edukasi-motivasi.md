@@ -14,7 +14,6 @@ skills:
   - explainer-video
   - seo
   - canva-instagram-post
-  - prompt-optimizer
 ---
 
 # Konten Edukasi & Motivasi
@@ -52,5 +51,4 @@ Researcher (fakta dan tren), Video & Motion (produksi), Supervisor
 | `antislop-copywriting` | `skills` | Copywriting tajam bebas klise AI, buzzword, dan kalimat generik |
 | `explainer-video` | `skills` | Struktur naskah video penjelasan singkat dengan hook dan alur scene |
 | `seo` | `skills` | Optimasi judul, kata kunci, dan deskripsi konten agar mudah ditemukan |
-| `canva-instagram-post` | `plugin/canva` | Penyusunan materi visual feed/carousel/story edukasi di Canva |
-| `prompt-optimizer` | `skills` | Perumusan prompt kreatif yang presisi untuk riset dan draf konten |
+| `canva-instagram-post` | `skills` | Penyusunan materi visual feed/carousel/story edukasi di Canva |

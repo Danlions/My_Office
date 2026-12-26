@@ -9,12 +9,11 @@ tools:
   - search_web
   - write_file
 skills:
-  - research-ops
+  - current-state-research
   - deep-research
   - exa-search
   - market-research
   - video-breakdown
-  - scientific-db-openalex-database
 ---
 
 # Researcher & Rekomendasi
@@ -48,9 +47,8 @@ Semua agent (pemasok referensi), Supervisor
 ## Skill Terverifikasi
 | Skill | Sumber | Fungsi |
 |---|---|---|
-| `research-ops` | `skills` | Alur kerja riset berbasis bukti terkini dengan sitasi jelas |
+| `current-state-research` | `skills` | Memeriksa keadaan terbaru suatu topik dengan sumber bertanggal |
 | `deep-research` | `skills` | Investigasi mendalam multi-sumber untuk perbandingan teknis dan tren |
 | `exa-search` | `skills` | Pencarian neural untuk referensi web, repositori, dan studi kasus |
 | `market-research` | `skills` | Analisis tren pasar, kompetitor, dan preferensi audiens |
 | `video-breakdown` | `skills` | Bedah referensi video tren shot-by-shot untuk tim konten dan video |
-| `scientific-db-openalex-database` | `skills` | Pencarian literatur ilmiah dan paper terverifikasi via OpenAlex |

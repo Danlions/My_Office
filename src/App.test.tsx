@@ -23,7 +23,7 @@ vi.mock('./ui/OfficeCanvas', () => ({
     <div data-testid="mock-canvas" data-hide-lights={String(Boolean(props.hideLights))} data-hide-names={String(Boolean(props.hideNames))}>
       <button onClick={() => props.onSelectAgent('00-orchestrator')}>pilih-monitor</button>
       <button onClick={() => props.onSelectAgent('06-video-motion')}>pilih-video-motion</button>
-      <button onClick={() => props.onSelectMcp?.(MCP_SERVERS[2]!.id)}>pilih-mcp-error</button>
+      <button onClick={() => props.onSelectMcp?.(MCP_SERVERS[2]!.id)}>pilih-mcp</button>
       <button onClick={() => props.onSelectShelf?.('03-ui-ux')}>pilih-rak-uiux</button>
       <button onClick={() => props.onActivityChange?.('00-orchestrator', 'coffee')}>orchestrator-ngopi</button>
       <button onClick={() => props.onFloorChange?.(1, [9, 4])}>lihat-lantai-2</button>
@@ -220,16 +220,18 @@ describe('App', () => {
     expect(screen.queryByRole('dialog', { name: 'Panel pengaturan kantor' })).toBeNull()
   })
 
-  it('klik rak server MCP membuka inspektor MCP dan memungkinkan restart node error menjadi bagus', () => {
+  it('klik rak server MCP membuka inspektor, menyimulasikan gangguan, dan memulihkannya', () => {
     render(<App source={source} controls={source} />)
-    fireEvent.click(screen.getByRole('button', { name: 'pilih-mcp-error' }))
+    fireEvent.click(screen.getByRole('button', { name: 'pilih-mcp' }))
 
-    const errorMcp = MCP_SERVERS[2]!
-    expect(screen.getByRole('dialog', { name: `Inspektor Server ${errorMcp.name}` })).toBeTruthy()
-    expect(screen.getByTestId('mcp-status-badge').textContent).toContain('Error')
+    const server = MCP_SERVERS[2]!
+    expect(screen.getByRole('dialog', { name: `Inspektor Server ${server.name}` })).toBeTruthy()
+    expect(screen.getByTestId('mcp-status-badge').textContent).toContain('Terpasang')
+    fireEvent.click(screen.getByRole('button', { name: 'Simulasikan gangguan' }))
+    expect(screen.getByTestId('mcp-status-badge').textContent).toContain('Gangguan')
 
-    fireEvent.click(screen.getByRole('button', { name: 'Restart & Pulihkan MCP' }))
-    expect(screen.getByTestId('mcp-status-badge').textContent).toContain('Bagus')
+    fireEvent.click(screen.getByRole('button', { name: 'Pulihkan' }))
+    expect(screen.getByTestId('mcp-status-badge').textContent).toContain('Terpasang')
   })
 
   it('berpindah antar agen mereset state panel lipat AgentPopup secara bersih', () => {
@@ -244,7 +246,7 @@ describe('App', () => {
 
     // Berpindah ke Video & Motion harus membuka Skill Agen kembali dari awal
     fireEvent.click(screen.getByRole('button', { name: 'pilih-video-motion' }))
-    const vmSkillsBtn = screen.getByRole('button', { name: /Skill Agen \(7\)/i })
+    const vmSkillsBtn = screen.getByRole('button', { name: /Skill Agen \(4\)/i })
     expect(vmSkillsBtn.getAttribute('aria-expanded')).toBe('true')
   })
 
@@ -321,7 +323,7 @@ describe('App', () => {
     render(<App source={source} />)
     const rooms = screen.getByRole('combobox', { name: 'Pilih ruangan kamera' }) as HTMLSelectElement
     expect(rooms.value).toBe('overview')
-    expect(screen.getByRole('button', { name: 'Lantai 1 Kantor (13 agen)' }).getAttribute('aria-pressed')).toBe('true')
+    expect(screen.getByRole('button', { name: 'Lantai 1 Kantor (19 agen)' }).getAttribute('aria-pressed')).toBe('true')
 
     fireEvent.click(screen.getByRole('button', { name: 'lihat-lantai-2' }))
     expect(screen.getByRole('button', { name: 'Lantai 2 Asrama (4 agen)' }).getAttribute('aria-pressed')).toBe('true')

@@ -5,7 +5,6 @@ import { AGENTS } from '../data/agents'
 import { DESK } from '../data/officeLayout'
 import { AgentCharacter, solveArm } from './agentCharacter'
 import { AgentNavigationSystem } from './agentNavigation'
-import { tennisBallAt, tennisSwing } from './tableTennis'
 
 function boneY(character: AgentCharacter, name: string): THREE.Vector3 {
   character.group.updateMatrixWorld(true)
@@ -69,7 +68,7 @@ describe('AgentCharacter', () => {
     const state = nav.getAgent(id)!
     const shown = () => character.group.children.filter((o) => o.name.startsWith('prop_') && o.visible).map((o) => o.name)
 
-    for (const [activity, prop] of [['coffee', 'prop_mug'], ['read', 'prop_book'], ['tennis', 'prop_paddle'], ['window', undefined]] as const) {
+    for (const [activity, prop] of [['coffee', 'prop_mug'], ['read', 'prop_book'], ['window', undefined]] as const) {
       character.syncFromNav({ ...state, arrived: true, walking: false, seated: false, activity }, 0, true)
       expect(shown()).toEqual(prop ? [prop] : [])
       if (prop) {
@@ -81,15 +80,6 @@ describe('AgentCharacter', () => {
     }
     character.syncFromNav({ ...state, arrived: true, status: 'working', activity: null }, 1, true)
     expect(shown()).toEqual([])
-  })
-
-  it('bola tenis meja memantul di meja dan dipukul bergantian', () => {
-    const steps = Array.from({ length: 340 }, (_, i) => i * 0.005)
-    const ys = steps.map((time) => tennisBallAt(time).y)
-    expect(Math.min(...ys)).toBeGreaterThan(0.77)
-    const ballAtHit = (side: 'west' | 'east') => tennisBallAt(steps.find((time) => tennisSwing(time, side) > 0.99)!).x
-    expect(ballAtHit('west')).toBeLessThan(-1.37)
-    expect(ballAtHit('east')).toBeGreaterThan(1.37)
   })
 
   it('solveArm menempatkan telapak tepat di target yang terjangkau', () => {

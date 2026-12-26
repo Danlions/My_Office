@@ -38,7 +38,7 @@ const MAX_UPSTAIRS = 5
 const UPSTAIRS_CHANCE = 0.4
 const ALL_SPOTS: readonly IdleSpot[] = [...IDLE_SPOTS, ...UPPER_SPOTS]
 
-/** Relative popularity, so a coffee is more common than a match of table tennis. */
+/** Relative popularity, so a coffee is more common than a visit to the TV corner. */
 const WEIGHTS: Record<IdleActivity, number> = {
   rest: 0,
   stretch: 0,
@@ -55,7 +55,6 @@ const WEIGHTS: Record<IdleActivity, number> = {
   sketch: 1.6,
   window: 1.1,
   water: 1.8,
-  tennis: 2.6,
   lift: 0,
   sleep: 6,
   shop: 1.5,
@@ -73,7 +72,6 @@ const SECONDS: Partial<Record<IdleActivity, readonly [number, number]>> = {
   browse: [9, 18],
   window: [10, 20],
   chat: [14, 28],
-  tennis: [22, 38],
   sleep: [45, 90],
   shop: [7, 13],
   eat: [20, 32],
@@ -93,7 +91,7 @@ function isCafeSeat(spot: IdleSpot): boolean {
 
 /**
  * Gives agents without a task an ordinary office day: a while at the desk, then coffee, a book,
- * a chat, a match of table tennis, or a trip to the dormitory upstairs. Each spot holds one agent; pair spots are taken by two.
+ * a chat, or a trip to the dormitory upstairs. Each spot holds one agent; pair spots are taken by two.
  */
 export class IdleLife {
   private readonly people = new Map<string, FreeTime>()

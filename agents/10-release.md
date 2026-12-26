@@ -10,7 +10,6 @@ tools:
   - run_command
 skills:
   - git-workflow
-  - finishing-a-development-branch
   - deployment-patterns
   - deployments-cicd
   - wrangler
@@ -49,8 +48,7 @@ Security, Supervisor, File Manager
 | Skill | Sumber | Fungsi |
 |---|---|---|
 | `git-workflow` | `skills` | Branching, commit konvensional bahasa Inggris, tagging, dan rollback |
-| `finishing-a-development-branch` | `plugin/superpowers` | Verifikasi akhir dan penggabungan branch sebelum rilis |
 | `deployment-patterns` | `skills` | Strategi rilis produksi, health check, dan checklist kesiapan deploy |
-| `deployments-cicd` | `plugin/vercel-plugin` | Otomasi pipeline CI/CD, preview deploy, dan promosi produksi |
-| `wrangler` | `plugin/cloudflare` | Build dan deploy aplikasi ke Cloudflare Workers / Pages |
-| `env-vars` | `plugin/vercel-plugin` | Pengelolaan variabel lingkungan dan secret deploy secara aman |
+| `deployments-cicd` | `skills` | Otomasi pipeline CI/CD, preview deploy, dan promosi produksi |
+| `wrangler` | `skills` | Build dan deploy aplikasi ke Cloudflare Workers / Pages |
+| `env-vars` | `skills` | Pengelolaan variabel lingkungan dan secret deploy secara aman |

@@ -9,6 +9,7 @@ import {
   MENS_TOILET,
   MINIMARKET,
   STORE_ROOM,
+  TOILET_ENTRANCES,
   UPPER_DOORS,
   UPPER_PILLARS,
   UPPER_PLANTS,
@@ -28,6 +29,7 @@ import { buildPlants } from './furnishings'
 import { Kit } from './kit'
 import { buildMinimarket } from './minimarket'
 import { buildWall, type PaletteMaterials } from './props'
+import { buildCameras } from './security'
 import {
   concreteFloorTexture,
   herringboneFloorTexture,
@@ -35,11 +37,10 @@ import {
   pantryTileTexture,
   roomDirectoryTexture,
   rugTexture,
-  toiletSignTexture,
   wallArtTexture,
   woodFloorTexture,
 } from './textures'
-import { Toilets, buildCleaningRoom, buildStoreRoom } from './upperServices'
+import { Toilets, buildCleaningRoom, buildStoreRoom, drawStoneWall } from './upperServices'
 import {
   TURN,
   drawCladding,
@@ -70,11 +71,12 @@ export class UpperStorey {
     this.group.position.y = FLOOR_HEIGHT
     this.doors = new OfficeDoors(mats, wallMat, capMat, locale, UPPER_DOORS)
     this.dormitory = buildDormitory(mats, cafe)
-    this.toilets = new Toilets(mats, cafe)
+    this.toilets = new Toilets(mats, cafe, wallMat, capMat)
     const walls = UPPER_SEGMENTS.filter((seg) => seg.kind !== 'glass' && !LIFT_WALLS.includes(seg.id))
     const glass = UPPER_SEGMENTS.filter((seg) => seg.kind === 'glass')
     buildLamps(this.lamps, glow)
     this.group.add(
+      buildCameras(1),
       buildSlab(mats),
       buildFloors(),
       ...walls.map((seg) => buildWall(seg.from, seg.to, WALL_HEIGHT, wallMat, capMat, seg.thickness ?? 0.15, seg.id)),
@@ -102,6 +104,7 @@ export class UpperStorey {
   }
 
   update(agents: readonly ManagedAgentNavState[], delta: number, still: boolean): void {
+    // Agents and the staff who walk among them
     const here = agents.filter((agent) => floorOf(agent.x) === 1)
     const people: Point2D[] = here.map(({ x, z }) => ({ x: x - UPPER_OFFSET, z }))
     this.doors.update(people, delta, still)
@@ -112,6 +115,7 @@ export class UpperStorey {
 
   dispose(): void {
     this.doors.dispose()
+    this.toilets.dispose()
   }
 }
 
@@ -156,8 +160,8 @@ function buildFloors(): THREE.Group {
   lay(LIFT_LOBBY, 0.003, { map: marbleFloorTexture([2.4, 1.7]), roughness: 0.24, metalness: 0.03 })
   lay(STORE_ROOM, 0.003, { map: concreteFloorTexture([3, 4]), roughness: 0.6 })
   lay(CLEANING_ROOM, 0.003, { map: pantryTileTexture([4, 6]), roughness: 0.4 })
-  lay(MENS_TOILET, 0.003, { map: pantryTileTexture([6, 6]), color: '#c3d6df', roughness: 0.3 })
-  lay(WOMENS_TOILET, 0.003, { map: pantryTileTexture([6, 6]), color: '#edd3da', roughness: 0.3 })
+  lay(MENS_TOILET, 0.003, { map: marbleFloorTexture([2.6, 2.6]), color: '#8f9ba2', roughness: 0.16, metalness: 0.04 })
+  lay(WOMENS_TOILET, 0.003, { map: marbleFloorTexture([2.6, 2.6]), color: '#ecdccd', roughness: 0.16, metalness: 0.04 })
   lay(MINIMARKET, 0.003, { map: marbleFloorTexture([3.4, 3.4]), color: '#f7f7f2', roughness: 0.2, metalness: 0.03 })
   lay(MENS_DORM, 0.003, { map: woodFloorTexture([12, 6]), roughness: 0.52 })
   lay(COMMON_ROOM, 0.003, { map: herringboneFloorTexture([6, 7]), roughness: 0.48 })
@@ -181,11 +185,13 @@ function buildLamps(group: THREE.Group, glow: THREE.Material): void {
   }
   bar(-14, -7.2, 2.6, 0.16)
   bar(-9.4, -7.4, 2, 0.16)
-  bar(-4.6, -8.6, 3.4, 0.14)
-  bar(1.7, -8.6, 3.4, 0.14)
+  bar(-4.2, -8.6, 3.4, 0.14)
+  bar(2, -8.6, 3.4, 0.14)
+  bar(-5.9, -5.75, 1.6, 0.12)
+  bar(3.7, -5.75, 1.6, 0.12)
   bar(7.6, -6.5, 0.18, 2)
   for (const x of [12.9, 15.3]) bar(x, -8.6, 0.16, 3.6)
-  for (const x of [-12, -4, 3.4, 12]) bar(x, -3.6, 3, 0.12)
+  for (const x of [-12.5, -2.3, 7.6, 12.6]) bar(x, -3.6, 3, 0.12)
   for (const x of [-13.4, -7.4]) for (const z of [0.9, 7.4]) bar(x, z, 3, 0.14)
   bar(12, 1.4, 3, 0.14)
   bar(12, 7.6, 3, 0.14)
@@ -215,8 +221,6 @@ function buildDecor(mats: PaletteMaterials, glow: THREE.Material): THREE.Group {
   const men: Finish = { panel: '#3d5564', stile: '#4c6676', rail: mats.walnut, height: 1.02 }
   const women: Finish = { panel: '#cfa3ab', stile: '#dcb8bf', rail: mats.oak, height: 1.02 }
   const common: Finish = { panel: '#7f9a86', stile: '#93ac99', rail: mats.oak, height: 1.02 }
-  const mensTile: Finish = { panel: '#b9ced8', stile: '#dbe7ec', rail: mats.brassAccent, height: 2.46 }
-  const womensTile: Finish = { panel: '#eccfd6', stile: '#f8e8ec', rail: mats.brassAccent, height: 2.46 }
   const utility: Finish = { panel: '#9fb4b0', stile: '#b5c7c3', rail: mats.metal, height: 1.5 }
   const store: Finish = { panel: '#8b949b', stile: '#a0a8ae', rail: '#d9722b', height: 1.1 }
   const shop: Finish = { panel: '#e9ecec', stile: '#f7f8f8', rail: '#c2382b', height: 1.02 }
@@ -226,7 +230,6 @@ function buildDecor(mats: PaletteMaterials, glow: THREE.Material): THREE.Group {
     const alongX = facing === 'south' || facing === 'north'
     kit.at(alongX ? middle : line, 0, alongX ? line : middle, TURN[facing], () => {
       if (finish) drawPanelling(kit, mats, b - a, finish)
-      if (finish && finish.height > 2) for (let y = 0.4; y < 2.3; y += 0.3) kit.box(finish.stile, [b - a, 0.012, 0.016], [0, y, 0.008])
       draw?.(b - a)
     })
   }
@@ -238,20 +241,13 @@ function buildDecor(mats: PaletteMaterials, glow: THREE.Material): THREE.Group {
   face('south', -4.925, -13.06, -11.62, corridor, () => frame(0, 0.94, 0.7, 7))
   face('south', -4.925, -11.18, -10.34, corridor, () => sconce(0))
   face('south', -4.925, -8.46, -7.62, corridor, () => sconce(0))
-  const pictogram = (kind: 'men' | 'women', x: number) => {
-    const sign = new THREE.MeshStandardMaterial({ map: toiletSignTexture(kind), roughness: 0.4 })
-    kit.box(mats.brassAccent, [0.5, 0.65, 0.03], [x, 1.98, 0.02], { r: 0.01, cast: true })
-    kit.add(new THREE.PlaneGeometry(0.45, 0.6), sign, [x, 1.98, 0.037])
-  }
-  face('south', -4.925, -7.18, -5.14, corridor, () => {
-    pictogram('men', 0.62)
-    frame(-0.42, 0.94, 0.7, 2)
+  face('south', -4.925, -4.52, -1.32, corridor, () => {
+    frame(-0.62, 1.2, 0.9, 9)
+    frame(0.86, 0.94, 0.7, 2)
   })
-  face('south', -4.925, -3.26, -1.32, corridor, () => frame(0, 1.2, 0.9, 9))
-  face('south', -4.925, -0.88, 0.46, corridor, () => pictogram('women', 0.3))
-  face('south', -4.925, 2.34, 4.98, corridor, () => {
-    frame(0, 1.36, 1.02, 5)
-    for (const side of [-1, 1]) sconce(side * 1.02)
+  face('south', -4.925, -0.88, 2.32, corridor, () => {
+    frame(-0.5, 1.36, 1.02, 5)
+    sconce(0.62)
   })
   // --- Corridor, side of the dormitories ---
   face('north', -2.275, -16.28, -11.29, corridor, () => {
@@ -262,11 +258,11 @@ function buildDecor(mats: PaletteMaterials, glow: THREE.Material): THREE.Group {
     drawSignPlate(kit, mats, 'ASRAMA TIM IKY', 0, 2.1, 2.9)
     for (const side of [-1, 1]) frame(side * 2, 0.9, 0.68, side < 0 ? 0 : 6)
   })
-  face('north', -2.275, 7.72, 11.06, corridor, () => {
+  face('north', -2.275, 7.72, 11.66, corridor, () => {
     kit.at(-0.7, 0, 0, 0, () => drawNoticeBoard(kit, mats))
     frame(0.85, 0.94, 0.7, 8)
   })
-  face('north', -2.275, 12.94, 16.28, corridor, () => {
+  face('north', -2.275, 13.74, 16.28, corridor, () => {
     frame(-0.62, 0.94, 0.7, 10)
     frame(0.62, 0.94, 0.7, 11)
   })
@@ -274,11 +270,11 @@ function buildDecor(mats: PaletteMaterials, glow: THREE.Material): THREE.Group {
   // --- Lift lobby ---
   const directory = roomDirectoryTexture()
   const screen = new THREE.MeshStandardMaterial({ map: directory, emissiveMap: directory, emissive: new THREE.Color('#ffffff'), emissiveIntensity: 0.4, roughness: 0.3 })
-  face('east', 5.3, -8.18, -5.22, lobby, () => {
-    kit.box(mats.charcoal, [1.02, 1.3, 0.045], [-0.1, 1.9, 0.024], { r: 0.012, cast: true })
-    kit.add(new THREE.PlaneGeometry(0.94, 1.22), screen, [-0.1, 1.9, 0.048])
-    for (const side of [-1, 1]) sconce(-0.1 + side * 0.9)
+  face('east', 5.3, -8.18, -6.69, lobby, () => {
+    kit.box(mats.charcoal, [1.02, 1.3, 0.045], [-0.04, 1.9, 0.024], { r: 0.012, cast: true })
+    kit.add(new THREE.PlaneGeometry(0.94, 1.22), screen, [-0.04, 1.9, 0.048])
   })
+  face('east', 5.3, -6.41, -5.22, lobby, () => sconce(0))
 
   // --- Dormitories ---
   face('south', -2.125, -16.28, -11.29, men, () => {
@@ -294,11 +290,11 @@ function buildDecor(mats: PaletteMaterials, glow: THREE.Material): THREE.Group {
     frame(2.2, 1.36, 1.02, 9)
     for (const x of [-length / 2 + 1.2, length / 2 - 1.1]) sconce(x)
   })
-  face('south', -2.125, 7.72, 11.06, women, () => {
+  face('south', -2.125, 7.72, 11.66, women, () => {
     frame(-0.75, 0.94, 0.7, 8, 2.05)
     frame(0.6, 0.94, 0.7, 10, 2.05)
   })
-  face('south', -2.125, 12.94, 16.28, women, () => frame(-0.6, 1.2, 0.9, 11, 2.05))
+  face('south', -2.125, 13.74, 16.28, women, () => frame(-0.6, 1.2, 0.9, 11, 2.05))
   face('east', 7.575, -1.98, 11.28, women, () => {
     frame(4.0, 1.2, 0.9, 4)
     frame(-3.3, 1.2, 0.9, 0)
@@ -320,16 +316,29 @@ function buildDecor(mats: PaletteMaterials, glow: THREE.Material): THREE.Group {
   face('west', 7.425, 9.92, 11.28, common, () => frame(0, 0.94, 0.7, 5))
 
   // --- Toilets ---
-  for (const [room, tile] of [[MENS_TOILET, mensTile], [WOMENS_TOILET, womensTile]] as const) {
-    const mens = room === MENS_TOILET
-    const [left, right] = [room.minX + 0.075, room.maxX - (mens ? 0.075 : 0.1)]
-    face('south', -11.4, room.minX + 0.22, room.maxX - 0.22, tile)
-    face('east', left, -11.28, -5.22, tile, mens ? () => drawTowels(kit, mats, '#9fc0cf', -1.7) : undefined)
-    face('west', right, -11.28, mens ? -5.22 : -8.62, tile)
-    if (!mens) face('west', right, -8.18, -5.22, tile, () => drawTowels(kit, mats, '#ecc7d1', 0.1))
-    const door = mens ? [-5.14, -3.26] : [0.46, 2.34]
-    face('north', -5.075, room.minX + 0.22, door[0]!, tile)
-    face('north', -5.075, door[1]!, room.maxX - 0.22, tile)
+  const slate = ['#67737a', '#5d696f', '#3f494e'] as const
+  const sand = ['#dccbbb', '#d3c0ae', '#b39f8c'] as const
+  for (const { wing, from, to, screen } of TOILET_ENTRANCES) {
+    const mens = wing === 'men'
+    const room = mens ? MENS_TOILET : WOMENS_TOILET
+    const stone = (facing: Facing, line: number, a: number, b: number) => face(facing, line, a, b, null, (length) => drawStoneWall(kit, mats, glow, length, mens ? slate : sand))
+    const left = room.minX + 0.075
+    const right = room.maxX - (mens ? 0.075 : 0.1)
+    stone('south', -11.4, room.minX + 0.22, room.maxX - 0.22)
+    if (mens) {
+      stone('east', left, -11.28, screen.z - 0.14)
+      stone('east', left, screen.z + 0.14, -5.14)
+      stone('west', right, -11.28, -5.14)
+      stone('north', -5.075, to + 0.06, room.maxX - 0.14)
+      stone('north', screen.z - 0.075, screen.from + 0.14, screen.to - 0.03)
+    } else {
+      stone('east', left, -11.28, -5.14)
+      stone('west', right, -11.28, -8.62)
+      stone('west', right, -8.18, screen.z - 0.14)
+      stone('west', right, screen.z + 0.14, -5.14)
+      stone('north', -5.075, room.minX + 0.14, from - 0.06)
+      stone('north', screen.z - 0.075, screen.from + 0.03, screen.to - 0.14)
+    }
   }
 
   // --- Storage and cleaning service ---
@@ -378,9 +387,9 @@ function buildDecor(mats: PaletteMaterials, glow: THREE.Material): THREE.Group {
   drawWallAc(kit, 7.575, 2.8, 4.6, Math.PI / 2)
   drawWallAc(kit, -3.925, 2.8, 0.1, Math.PI / 2)
   drawWallAc(kit, 10.1, 2.85, -9.9, Math.PI / 2)
-  drawBin(kit, 4.7, -4.65, '#4a525b')
+  drawBin(kit, 2.1, -4.66, '#4a525b')
   drawBin(kit, -3.7, 4.75, '#2f6b57')
-  drawExtinguisher(kit, 4.72, 0.35, -4.92, 0)
+  drawExtinguisher(kit, -4.4, 0.35, -4.92, 0)
   drawExtinguisher(kit, 15.9, 0.35, -2.28, Math.PI)
   return kit.build('upper_decor')
 }
@@ -397,12 +406,6 @@ function drawShelf(kit: Kit, mats: PaletteMaterials, seed: number): void {
     kit.lathe(mats.ceramicWhite, [[0, 0], [0.05, 0], [0.065, 0.09], [0, 0.08]], [x, y + 0.018, 0.1], { seg: 14 })
     for (let i = 0; i < 12; i += 1) kit.leaf(['#2f6b45', '#4c8f5f'][i % 2]!, 0.16, 0.09, [x, y + 0.1, 0.1], 1 + (i % 3) * 0.35, i * 2.4)
   }
-}
-
-function drawTowels(kit: Kit, mats: PaletteMaterials, color: string, x: number): void {
-  kit.cyl(mats.brassAccent, 0.012, 0.012, 1.7, [x, 1.62, 0.08], { rot: [0, 0, Math.PI / 2], seg: 10 })
-  for (const side of [-1, 1]) kit.box(mats.brassAccent, [0.03, 0.03, 0.08], [x + side * 0.8, 1.62, 0.04])
-  for (let i = 0; i < 4; i += 1) kit.box(i % 2 ? '#ffffff' : color, [0.32, 0.72, 0.045], [x - 0.6 + i * 0.4, 1.28, 0.08], { r: 0.018, cast: true })
 }
 
 function drawKeyCabinet(kit: Kit, mats: PaletteMaterials): void {

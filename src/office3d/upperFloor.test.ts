@@ -8,6 +8,7 @@ import {
   MARKET_QUEUE_SPOTS,
   MENS_TOILET,
   MINIMARKET,
+  TOILET_ENTRANCES,
   UPPER_DOORS,
   UPPER_OBSTACLES,
   UPPER_SPOTS,
@@ -36,6 +37,19 @@ describe('denah lantai 2', () => {
       const hit = findIntersectingObstacle(floor.x, floor.z, AGENT_RADIUS, FLOOR_OBSTACLES[1])
       expect(hit, `${s.id} terhalang ${hit?.id}`).toBeNull()
       expect(buildAgentPath(liftFront(0, 1), floor).at(-1), s.id).toEqual({ x: floor.x, z: floor.z })
+    }
+  })
+
+  it('toilet tanpa pintu masuk: portal selebar 2 meter, isinya tertutup dinding penyekat', () => {
+    expect(UPPER_DOORS.some((door) => door.id.includes('toilet'))).toBe(false)
+    for (const { from, to, screen, wing } of TOILET_ENTRANCES) {
+      expect(to - from).toBeGreaterThanOrEqual(2)
+      const room = wing === 'men' ? MENS_TOILET : WOMENS_TOILET
+      const middle = (from + to) / 2
+      expect(findIntersectingObstacle(middle, -5, AGENT_RADIUS, UPPER_OBSTACLES)).toBeNull()
+      // Straight in from the corridor nobody sees the cubicles
+      for (const x of [from, middle, to]) expect(x > screen.from && x < screen.to).toBe(true)
+      expect(screen.z).toBeGreaterThan(room.minZ + 3)
     }
   })
 

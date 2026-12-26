@@ -3,7 +3,6 @@ import {
   CAFE_TABLE_CHAIRS,
   CAFE_WINDOW_CHAIRS,
   HUDDLE_CHAIRS,
-  HUDDLE_TABLE,
   LIBRARY_ARMCHAIR,
   LIBRARY_CHAIRS,
   LIBRARY_SOFA,
@@ -11,11 +10,11 @@ import {
   LOUNGE_X,
   MEETING_SEATS,
   OBSTACLE_BOXES,
-  TABLE_TENNIS,
   VENDING_MACHINE,
   WAITING_ARMCHAIRS,
   WAITING_SOFAS,
   WATER_DISPENSER,
+  WHITEBOARD,
   WINDOW_BENCHES,
   chairPull,
   type ChairSpec,
@@ -40,7 +39,6 @@ export type IdleActivity =
   | 'sketch'
   | 'window'
   | 'water'
-  | 'tennis'
   | 'lift'
   | 'sleep'
   | 'shop'
@@ -66,7 +64,6 @@ export const IDLE_ACTIVITY_LABELS: Record<IdleActivity, { id: string; en: string
   sketch: { id: 'Corat-coret ide', en: 'Sketching ideas' },
   window: { id: 'Melihat ke luar', en: 'Enjoying the view' },
   water: { id: 'Minum air', en: 'Drinking water' },
-  tennis: { id: 'Main tenis meja', en: 'Playing table tennis' },
   lift: { id: 'Naik lift', en: 'Taking the lift' },
   sleep: { id: 'Tidur', en: 'Sleeping' },
   shop: { id: 'Belanja', en: 'Shopping' },
@@ -182,7 +179,7 @@ export const IDLE_SPOTS: readonly IdleSpot[] = [
   // A quick talk across the meeting table
   chairSpot('meeting-north', MEETING_SEATS[2]!, 'chat', CHAIR_HIP, 'meeting'),
   chairSpot('meeting-south', MEETING_SEATS[8]!, 'chat', CHAIR_HIP, 'meeting'),
-  { id: 'whiteboard', activity: 'sketch', x: HUDDLE_TABLE.x - 0.45, z: 6.66, facing: Math.PI },
+  { id: 'whiteboard', activity: 'sketch', x: WHITEBOARD.x - 0.66, z: WHITEBOARD.z - 0.45, facing: Math.PI / 2 },
   ...WINDOW_BENCHES.map(({ x, z }, i): IdleSpot => ({
     id: `bench-${i}`,
     activity: 'phone',
@@ -192,15 +189,13 @@ export const IDLE_SPOTS: readonly IdleSpot[] = [
     hipY: 0.53,
     approach: { x: x + 0.35, z: z - 0.7 },
   })),
-  { id: 'window-south', activity: 'window', x: -7.4, z: 10.75, facing: 0 },
+  { id: 'window-south', activity: 'window', x: -6.7, z: 10.75, facing: 0 },
   { id: 'window-west', activity: 'window', x: -15.75, z: -4.1, facing: -Math.PI / 2 },
-  { id: 'window-south-east', activity: 'window', x: 6.4, z: 9.6, facing: 0 },
-  { id: 'tennis-w', activity: 'tennis', pair: 'tennis', x: TABLE_TENNIS.x - 1.85, z: TABLE_TENNIS.z, facing: Math.PI / 2 },
-  { id: 'tennis-e', activity: 'tennis', pair: 'tennis', x: TABLE_TENNIS.x + 1.85, z: TABLE_TENNIS.z, facing: -Math.PI / 2 },
+  { id: 'window-south-east', activity: 'window', x: 0.25, z: 10.7, facing: 0 },
   { id: 'chat-corridor-w', activity: 'chat', pair: 'chat-corridor', x: -4.1, z: -3.4, facing: Math.PI / 2 },
   { id: 'chat-corridor-e', activity: 'chat', pair: 'chat-corridor', x: -3.1, z: -3.4, facing: -Math.PI / 2 },
   { id: 'chat-aisle-w', activity: 'chat', pair: 'chat-aisle', x: 1, z: 3.3, facing: Math.PI / 2 },
   { id: 'chat-aisle-e', activity: 'chat', pair: 'chat-aisle', x: 2, z: 3.3, facing: -Math.PI / 2 },
-  { id: 'chat-server-w', activity: 'chat', pair: 'chat-server', x: 12.9, z: -2.9, facing: Math.PI / 2 },
-  { id: 'chat-server-e', activity: 'chat', pair: 'chat-server', x: 13.9, z: -2.9, facing: -Math.PI / 2 },
+  { id: 'chat-server-w', activity: 'chat', pair: 'chat-server', x: 8.8, z: -1.85, facing: Math.PI / 2 },
+  { id: 'chat-server-e', activity: 'chat', pair: 'chat-server', x: 9.8, z: -1.85, facing: -Math.PI / 2 },
 ]

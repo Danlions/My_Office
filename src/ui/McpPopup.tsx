@@ -1,37 +1,29 @@
 import { useState } from 'react'
 import { soundEngine } from '../audio/soundEngine'
+import { AGENTS } from '../data/agents'
 import type { McpHealthStatus, McpServerNode } from '../domain/types'
 import { useLanguage } from '../i18n/LanguageContext'
-import { localizeMcpServer } from '../i18n/translations'
+import { localizeAgent, localizeMcpServer } from '../i18n/translations'
 import { Icon, IconButton } from './Icon'
 
 interface McpPopupProps {
   server: McpServerNode
   status: McpHealthStatus
   onToggleStatus: (mcpId: string) => void
+  onOpenAgent?: (agentId: string) => void
   onClose: () => void
 }
 
-export function McpPopup({ server, status, onToggleStatus, onClose }: McpPopupProps) {
+export function McpPopup({ server, status, onToggleStatus, onOpenAgent, onClose }: McpPopupProps) {
   const { locale, t } = useLanguage()
   const localized = localizeMcpServer(server, locale)
   const [detailOpen, setDetailOpen] = useState(true)
 
   const isHealthy = status === 'healthy'
-  const activeLatency = isHealthy
-    ? (server.healthyLatencyMs ?? (server.initialStatus === 'healthy' ? server.latencyMs : 22) ?? 18)
-    : (server.errorLatencyMs !== undefined
-        ? server.errorLatencyMs
-        : server.initialStatus === 'error'
-          ? server.latencyMs
-          : null)
-  const latencyLabel = activeLatency === null ? t.mcpTimeout : `${activeLatency} ms`
-  const uptimeLabel = isHealthy
-    ? (server.healthyUptime ?? server.uptime)
-    : (server.errorUptime ?? server.uptime)
-  const diagnosticText = isHealthy
-    ? (localized.healthyDiagnostic ?? localized.diagnostic)
-    : (localized.errorDiagnostic ?? localized.diagnostic)
+  const linked = server.agents.flatMap(({ id, source }) => {
+    const agent = AGENTS.find((a) => a.id === id)
+    return agent ? [{ id, source, name: localizeAgent(agent, locale).name }] : []
+  })
 
   return (
     <aside role="dialog" aria-label={t.mcpPopupAria(localized.name)} className="agent-popup mcp-popup">
@@ -39,7 +31,7 @@ export function McpPopup({ server, status, onToggleStatus, onClose }: McpPopupPr
         <div>
           <span className="agent-popup__team">{localized.category}</span>
           <h2 className="agent-popup__name">{localized.name}</h2>
-          <p className="agent-popup__role">{server.endpoint}</p>
+          <p className="agent-popup__role">MCP server</p>
         </div>
         <IconButton
           icon="close"
@@ -95,24 +87,44 @@ export function McpPopup({ server, status, onToggleStatus, onClose }: McpPopupPr
         {detailOpen && (
           <div className="detail-disclosure__body">
             <p className="agent-popup__summary">{localized.summary}</p>
-            <dl className="mcp-metrics-grid">
-              <div className="mcp-metric-card">
-                <dt>{t.mcpLatencyLabel}</dt>
-                <dd>{latencyLabel}</dd>
-              </div>
-              <div className="mcp-metric-card">
-                <dt>{t.mcpUptimeLabel}</dt>
-                <dd>{uptimeLabel}</dd>
-              </div>
-              {!isHealthy && (
-                <div className="mcp-metric-card mcp-metric-card--err">
-                  <dt>{t.mcpErrorCodeLabel}</dt>
-                  <dd>{server.errorCode ?? 'ERR_MCP_UNREACHABLE'}</dd>
-                </div>
-              )}
+            <dl className="mcp-facts">
+              <dt>{t.mcpInstalledIn}</dt>
+              <dd className="mcp-facts__chips">
+                {server.apps.map((app) => (
+                  <span key={app.name} className={`mcp-app${app.off ? ' mcp-app--off' : ''}`}>
+                    {app.name}
+                    {app.off && ` (${t.mcpOff})`}
+                  </span>
+                ))}
+              </dd>
+              <dt>{t.mcpUsedBy}</dt>
+              <dd>
+                {linked.length === 0 ? (
+                  t.mcpUsedByNobody
+                ) : (
+                  <ul className="mcp-links">
+                    {linked.map(({ id, source, name }) => (
+                      <li key={id}>
+                        <button
+                          type="button"
+                          className="mcp-link"
+                          aria-label={t.mcpOpenAgent(name)}
+                          onClick={() => {
+                            soundEngine.playClick()
+                            onOpenAgent?.(id)
+                          }}
+                        >
+                          {id.slice(0, 2)} {name}
+                        </button>
+                        <span className="mcp-links__source">{t.mcpLinkSource[source]}</span>
+                      </li>
+                    ))}
+                  </ul>
+                )}
+              </dd>
             </dl>
             <p className={`mcp-diagnostic ${isHealthy ? 'mcp-diagnostic--ok' : 'mcp-diagnostic--err'}`}>
-              <strong>{t.mcpDiagnosticLabel}:</strong> {diagnosticText}
+              {isHealthy ? t.mcpNotChecked : t.mcpFaultNote}
             </p>
           </div>
         )}

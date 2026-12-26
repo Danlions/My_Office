@@ -466,12 +466,12 @@ function createState(id: string, slotIndex: number, target: CharacterPoseTarget)
 export class AgentNavigationSystem {
   private readonly agents = new Map<string, ManagedAgentNavState>()
   private readonly orderedIds: string[] = []
-  /** The barista: walks among the agents, but has no tasks and no free time */
+  /** Barista, shopkeeper, cleaner, and guard: they walk among the agents, but have no tasks and no free time */
   private readonly staff: ManagedAgentNavState[] = []
   readonly cafe = new CafeService()
   readonly market = new MarketService()
   readonly lifts = new LiftService({
-    agent: (id) => this.agents.get(id)!,
+    agent: (id) => this.agents.get(id) ?? this.staff.find((a) => a.id === id)!,
     walk: (agent) => this.planRoute(agent),
     arrive: (agent) => this.setTarget(agent, agent.target),
   })
@@ -516,7 +516,7 @@ export class AgentNavigationSystem {
   }
 
   /** Everybody who takes up room */
-  private everyone(): readonly ManagedAgentNavState[] {
+  everyone(): readonly ManagedAgentNavState[] {
     return [...this.getAllAgents(), ...this.staff]
   }
 
@@ -607,9 +607,10 @@ export class AgentNavigationSystem {
   /** Step the multi-agent movement & anti-collision physics simulation forward by `delta` seconds. */
   step(delta: number, reducedMotion = false): void {
     if (reducedMotion) {
-      this.lifts.reset(this.agents.values())
-      for (const id of this.orderedIds) {
-        const a = this.agents.get(id)!
+      // Staff behind a counter stay where they are; whoever is on the way somewhere is there at once
+      const moving = [...this.getAllAgents(), ...this.staff.filter((a) => a.lift || a.dock !== 'docked')]
+      this.lifts.reset(moving)
+      for (const a of moving) {
         a.x = a.target.x
         a.z = a.target.z
         a.facing = a.target.facing
@@ -648,7 +649,8 @@ export class AgentNavigationSystem {
   private stepDock(a: ManagedAgentNavState, list: readonly ManagedAgentNavState[], dt: number): boolean {
     if (a.dock === 'none') return false
     if (a.dock === 'docked') {
-      if (this.staff.includes(a)) return true
+      // Behind a counter the staff turn by themselves
+      if (this.staff.includes(a) && !a.seated && !a.target.seated) return true
       const left = turnTowards(a, a.target.facing, dt, 0.75)
       // Whoever walked up to the seat turns round first, then sits down
       if (a.target.forwards) a.seated = a.target.seated && (a.seated || Math.abs(left) < 0.35)

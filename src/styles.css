@@ -926,36 +926,86 @@ button:disabled,
   background: #b91c1c;
 }
 
-.mcp-metrics-grid {
+.mcp-facts {
   margin: 10px 0 0;
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(110px, 1fr));
-  gap: 8px;
+  font-size: 13px;
 }
 
-.mcp-metric-card {
-  margin: 0;
-  padding: 8px 10px;
-  border-radius: 8px;
-  background: var(--bg-elevated);
-  border: 1px solid var(--border-subtle);
-}
-
-.mcp-metric-card--err {
-  background: var(--danger-bg);
-  border-color: var(--danger);
-}
-
-.mcp-metric-card dt {
-  font-size: 11px;
+.mcp-facts dt {
+  margin-top: 8px;
+  font-size: 12px;
   color: var(--text-secondary);
 }
 
-.mcp-metric-card dd {
-  margin: 2px 0 0;
+.mcp-facts dd {
+  margin: 4px 0 0;
+}
+
+.mcp-facts__chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.mcp-app {
+  padding: 3px 9px;
+  border-radius: 8px;
+  background: var(--bg-elevated);
+  border: 1px solid var(--border-subtle);
+  font-weight: 600;
+}
+
+.mcp-app--off {
+  border-style: dashed;
+  color: var(--text-secondary);
+}
+
+.mcp-links {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  display: grid;
+  gap: 6px;
+}
+
+.mcp-links li {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 4px 8px;
+}
+
+.mcp-link {
+  min-height: 32px;
+  padding: 4px 10px;
+  border-radius: 8px;
+  border: 1px solid var(--border-subtle);
+  background: var(--bg-elevated);
+  color: var(--text-primary);
+  font: inherit;
+  font-size: 13px;
+  font-weight: 600;
+  text-align: left;
+  cursor: pointer;
+}
+
+.mcp-link:hover {
+  border-color: var(--text-secondary);
+}
+
+.mcp-links__source {
+  font-size: 12px;
+  color: var(--text-secondary);
+}
+
+.agent-mcp {
+  margin-top: 12px;
+}
+
+.agent-mcp__heading {
+  margin: 0 0 6px;
   font-size: 13px;
   font-weight: 700;
-  color: var(--text-primary);
 }
 
 .mcp-diagnostic {

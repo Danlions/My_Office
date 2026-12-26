@@ -1,6 +1,6 @@
 ---
 name: 11-security
-description: Spesialis audit keamanan: deteksi rahasia bocor, aturan akses RLS/auth/CORS, audit dependensi, dan konfigurasi deploy aman.
+description: Spesialis audit keamanan untuk deteksi rahasia bocor, aturan akses RLS/auth/CORS, audit dependensi, dan konfigurasi deploy aman.
 mode: subagent
 team: Security
 room: room-security
@@ -10,11 +10,10 @@ tools:
   - write_file
 skills:
   - security-review
-  - client-side-security
   - auth
+  - client-side-security
   - firebase-security-rules-auditor
   - cloudflare-one
-  - cookie-debugging
 ---
 
 # Security
@@ -49,8 +48,7 @@ Software & Web, IoT & Mekatronika, Release, Supervisor
 | Skill | Sumber | Fungsi |
 |---|---|---|
 | `security-review` | `skills` | Checklist audit keamanan menyeluruh: secret, input, XSS, CSRF, dan header |
-| `client-side-security` | `plugin/vercel-plugin` | Proteksi CSP, iframe sandbox, sanitasi DOM, dan keamanan sisi klien |
-| `auth` | `plugin/vercel-plugin` | Pemeriksaan otentikasi, sesi, hash kata sandi, dan kontrol akses |
-| `firebase-security-rules-auditor` | `plugin/firebase` | Audit aturan keamanan database dan kontrol izin akses data |
-| `cloudflare-one` | `plugin/cloudflare` | Kebijakan akses zero-trust dan pengamanan endpoint jaringan |
-| `cookie-debugging` | `plugin/chrome-devtools-plugin` | Verifikasi atribut cookie aman (`HttpOnly`, `SameSite`, `Secure`) |
+| `auth` | `skills` | Pemeriksaan otentikasi, sesi, hash kata sandi, dan kontrol akses |
+| `client-side-security` | `skills` | Proteksi CSP, iframe sandbox, sanitasi DOM, dan keamanan sisi klien |
+| `firebase-security-rules-auditor` | `skills` | Audit aturan keamanan database dan kontrol izin akses data |
+| `cloudflare-one` | `skills` | Kebijakan akses zero-trust dan pengamanan endpoint jaringan |

@@ -33,7 +33,7 @@ export function SkillLibraryPanel({ agents, shelfId, onSelectShelf, onOpenAgent,
       }),
     [agents, locale],
   )
-  const total = shelves.reduce((sum, shelf) => sum + shelf.skills.length, 0)
+  const total = new Set(shelves.flatMap((shelf) => shelf.skills.map((skill) => skill.id))).size
   const needle = query.trim().toLowerCase()
   const visible = shelves
     .filter((shelf) => shelfId === null || shelf.id === shelfId)
@@ -44,7 +44,7 @@ export function SkillLibraryPanel({ agents, shelfId, onSelectShelf, onOpenAgent,
         : shelf.skills,
     }))
     .filter((shelf) => shelf.skills.length > 0)
-  const found = visible.reduce((sum, shelf) => sum + shelf.skills.length, 0)
+  const found = new Set(visible.flatMap((shelf) => shelf.skills.map((skill) => skill.id))).size
 
   return (
     <aside role="dialog" aria-label={t.libraryTitle} className="settings-panel library-panel">

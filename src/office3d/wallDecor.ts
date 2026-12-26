@@ -62,7 +62,7 @@ export function buildWallDecor(mats: PaletteMaterials, glow: THREE.Material): TH
     frame(0.28, 1.36, 1.02, 7)
     drawSconce(kit, mats, glow, 1.18, 2)
   })
-  face('south', -4.9, 12.14, 16.28, { ...server, panel: '#28323c', height: 1.02 }, () => drawNetworkMap(kit, mats, 1.27, 1.95, 1.3, 0.82))
+  face('south', -4.9, 12.14, 16.28, { ...server, panel: '#28323c', height: 1.02 }, () => drawNetworkMap(kit, mats, 1.35, 1.98, 1.3, 0.82))
   // Desk side of the waiting room
   face('west', 2.525, -0.85, 4.05, corridor, () => drawGreenWall(kit, mats, 0.72, 1.98, 2.5, 1.35))
 

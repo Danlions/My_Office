@@ -5,7 +5,7 @@ const SPEC_FILE_RE = /^agents\/[a-z0-9-]+\.md$/
 export function validateAgents(agents: Agent[]): string[] {
   const errors: string[] = []
   const agentIds = new Set<string>()
-  const globalSkillOwners = new Map<string, string>()
+  const summaries = new Map<string, string>()
 
   for (const agent of agents) {
     if (agentIds.has(agent.id)) errors.push(`id agen ganda: ${agent.id}`)
@@ -45,12 +45,10 @@ export function validateAgents(agents: Agent[]): string[] {
         if (skillIds.has(sid)) {
           errors.push(`agen ${agent.id}: id skill ganda: ${sid}`)
         } else {
-          const existingOwner = globalSkillOwners.get(sid)
-          if (existingOwner && existingOwner !== agent.id) {
-            errors.push(`agen ${agent.id}: skill ${sid} tumpang tindih dengan agen ${existingOwner}`)
-          } else {
-            globalSkillOwners.set(sid, agent.id)
-          }
+          // Agents may share a skill, but then it has to be described the same way
+          const known = summaries.get(sid)
+          if (known !== undefined && known !== skill.summary) errors.push(`agen ${agent.id}: keterangan skill ${sid} berbeda dari agen lain`)
+          summaries.set(sid, skill.summary)
         }
         skillIds.add(sid)
         if (!skill.name.trim() || !skill.source.trim() || !skill.summary.trim()) {

@@ -10,13 +10,10 @@ tools:
   - edit_file
   - run_command
 skills:
-  - threejs-fundamentals
-  - threejs-geometry
-  - threejs-materials
-  - threejs-lighting
-  - threejs-animation
-  - threejs-asset-pipeline
+  - threejs
   - blender-motion-state-inspection
+  - sand3d
+  - jolteon
 ---
 
 # 3D & Animasi
@@ -50,10 +47,7 @@ Software & Web (integrasi web), Video & Motion (render), Supervisor
 ## Skill Terverifikasi
 | Skill | Sumber | Fungsi |
 |---|---|---|
-| `threejs-fundamentals` | `skills` | Arsitektur scene graph, kamera, dan render loop Three.js |
-| `threejs-geometry` | `skills` | Geometri prosedural, instancing, dan optimasi poligon |
-| `threejs-materials` | `skills` | Material PBR, kaca transparan, dan tekstur kanvas prosedural |
-| `threejs-lighting` | `skills` | Pencahayaan fisik, shadow map, dan mode siang/malam |
-| `threejs-animation` | `skills` | Animasi karakter, keyframe, dan transisi kamera halus |
-| `threejs-asset-pipeline` | `skills` | Pipeline ekspor/optimasi aset glTF/GLB untuk web |
+| `threejs` | `skills` | Scene, geometri, material, cahaya, animasi, dan aset GLB untuk web |
 | `blender-motion-state-inspection` | `skills` | Inspeksi rig, kontak lantai, dan arah hadap karakter 3D |
+| `sand3d` | `skills` | Alat bantu untuk pekerjaan model 3D |
+| `jolteon` | `skills` | Alat bantu pekerjaan 3D, dipakai bersama MCP jolteon |

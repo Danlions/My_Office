@@ -597,6 +597,7 @@ function OfficeAppContent({ source, controls, live }: AppProps) {
                 agent={selectedAgent}
                 state={selectedState}
                 activityLabel={selectedActivity && IDLE_ACTIVITY_LABELS[selectedActivity][locale]}
+                onOpenMcp={handleSelectMcp}
                 onClose={() => setSelectedAgentId(null)}
               />
             )}
@@ -606,6 +607,7 @@ function OfficeAppContent({ source, controls, live }: AppProps) {
                 server={selectedMcp}
                 status={selectedMcpStatus}
                 onToggleStatus={handleToggleMcpStatus}
+                onOpenAgent={handleSelectAgent}
                 onClose={() => setSelectedMcpId(null)}
               />
             )}

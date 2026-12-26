@@ -56,23 +56,26 @@ export interface Agent {
 
 export type McpHealthStatus = 'healthy' | 'error'
 
+/** A coding app that has the server in its settings */
+export interface McpApp {
+  name: string
+  off?: boolean
+}
+
+/** `spec`: the agent's own file names the server; `design`: paired by this office only */
+export interface McpAgentLink {
+  id: string
+  source: 'spec' | 'design'
+}
+
 export interface McpServerNode {
   id: string
   name: string
   category: string
-  endpoint: string
-  initialStatus: McpHealthStatus
-  latencyMs: number | null
-  healthyLatencyMs?: number
-  errorLatencyMs?: number | null
-  uptime: string
-  healthyUptime?: string
-  errorUptime?: string
   summary: string
-  errorCode?: string
-  diagnostic: string
-  healthyDiagnostic?: string
-  errorDiagnostic?: string
+  apps: readonly McpApp[]
+  agents: readonly McpAgentLink[]
+  initialStatus: McpHealthStatus
   position: DeskPosition
   rotationY: number
 }

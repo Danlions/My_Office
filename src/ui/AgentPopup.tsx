@@ -1,5 +1,6 @@
 import { useState } from 'react'
 import { soundEngine } from '../audio/soundEngine'
+import { mcpServersOf } from '../data/mcpServers'
 import { getLocalizedStatusDisplay } from '../domain/statusPresentation'
 import type { Agent, AgentState, NodeKind } from '../domain/types'
 import { useLanguage } from '../i18n/LanguageContext'
@@ -12,12 +13,13 @@ interface AgentPopupProps {
   state: AgentState
   /** What the agent does in its free time, already localized */
   activityLabel?: string | null
+  onOpenMcp?: (mcpId: string) => void
   onClose: () => void
 }
 
 const KIND_ORDER: NodeKind[] = ['software', 'process', 'artifact', 'handoff']
 
-export function AgentPopup({ agent, state, activityLabel, onClose }: AgentPopupProps) {
+export function AgentPopup({ agent, state, activityLabel, onOpenMcp, onClose }: AgentPopupProps) {
   const { locale, t } = useLanguage()
   const localizedAgent = localizeAgent(agent, locale)
   const display = getLocalizedStatusDisplay(state.status, locale)
@@ -28,6 +30,7 @@ export function AgentPopup({ agent, state, activityLabel, onClose }: AgentPopupP
   const [meshOpen, setMeshOpen] = useState(true)
   const [nodeListOpen, setNodeListOpen] = useState(false)
   const skills = localizedAgent.skills ?? []
+  const servers = mcpServersOf(agent.id)
 
   return (
     <aside role="dialog" aria-label={t.popupAria(localizedAgent.name)} className="agent-popup">
@@ -130,6 +133,32 @@ export function AgentPopup({ agent, state, activityLabel, onClose }: AgentPopupP
               ))}
             </ul>
           )}
+        </section>
+      )}
+
+      {servers.length > 0 && (
+        <section className="agent-mcp" aria-label={t.detailMcpHeading(servers.length)}>
+          <h3 className="agent-mcp__heading">{t.detailMcpHeading(servers.length)}</h3>
+          <ul className="mcp-links">
+            {servers.map((server) => (
+              <li key={server.id}>
+                <button
+                  type="button"
+                  className="mcp-link"
+                  aria-label={t.mcpOpenRack(server.name)}
+                  onClick={() => {
+                    soundEngine.playClick()
+                    onOpenMcp?.(server.id)
+                  }}
+                >
+                  {server.name}
+                </button>
+                <span className="mcp-links__source">
+                  {t.mcpLinkSource[server.agents.find((link) => link.id === agent.id)!.source]}
+                </span>
+              </li>
+            ))}
+          </ul>
         </section>
       )}
 

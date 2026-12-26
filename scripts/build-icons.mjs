@@ -56,7 +56,6 @@ const ICONS = {
   soundOn: 'speaker-high-bold',
   stretch: 'person-arms-spread-bold',
   sunset: 'sun-horizon-bold',
-  tennis: 'racquet-bold',
   toilet: 'toilet-bold',
   tv: 'television-bold',
   user: 'user-focus-bold',

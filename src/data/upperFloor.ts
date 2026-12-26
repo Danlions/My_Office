@@ -44,12 +44,27 @@ export const COMMON_ROOM = { minX: -4, maxX: 7.5, minZ: DORM_FRONT, maxZ: 11.5 }
 export const UPPER_DOORS: readonly DoorSpec[] = [
   { id: 'door_store', wall: 'x', line: FRONT, from: -14.8, to: -13.2, side: 1, style: 'steel', label: { id: 'Gudang', en: 'Storage' } },
   { id: 'door_cleaning', wall: 'x', line: FRONT, from: -10.2, to: -8.6, side: 1, style: 'steel', label: { id: 'Cleaning Service', en: 'Cleaning Service' } },
-  { id: 'door_toilet_men', wall: 'x', line: FRONT, from: -5, to: -3.4, side: 1, style: 'oak', label: { id: 'Toilet Laki-laki', en: "Men's Toilet" } },
-  { id: 'door_toilet_women', wall: 'x', line: FRONT, from: 0.6, to: 2.2, side: 1, style: 'oak', label: { id: 'Toilet Perempuan', en: "Women's Toilet" } },
   { id: 'door_market', wall: 'x', line: FRONT, from: 10.7, to: 12.3, side: 1, style: 'glass', label: { id: 'Minimarket', en: 'Minimarket' } },
   { id: 'door_dorm_men', wall: 'x', line: DORM_FRONT, from: -11.15, to: -9.55, side: -1, style: 'walnut', label: { id: 'Asrama Laki-laki', en: "Men's Dormitory" } },
-  { id: 'door_dorm_women', wall: 'x', line: DORM_FRONT, from: 11.2, to: 12.8, side: -1, style: 'walnut', label: { id: 'Asrama Perempuan', en: "Women's Dormitory" } },
+  { id: 'door_dorm_women', wall: 'x', line: DORM_FRONT, from: 11.9, to: 13.5, side: -1, style: 'walnut', label: { id: 'Asrama Perempuan', en: "Women's Dormitory" } },
 ]
+
+/**
+ * The toilets have no entrance doors, as in a shopping mall: a wide portal leads to a screen wall that keeps
+ * the room out of sight, and one walks in around the free end of the screen.
+ */
+export interface ToiletEntranceSpec {
+  wing: Wing
+  /** The open portal in the front wall */
+  from: number
+  to: number
+  screen: { from: number; to: number; z: number }
+}
+export const TOILET_ENTRANCES: readonly ToiletEntranceSpec[] = [
+  { wing: 'men', from: -6.9, to: -4.9, screen: { from: -7.4, to: -4.55, z: -6.55 } },
+  { wing: 'women', from: 2.7, to: 4.7, screen: { from: 2.35, to: 5.2, z: -6.55 } },
+]
+const [MEN_IN, WOMEN_IN] = TOILET_ENTRANCES as [ToiletEntranceSpec, ToiletEntranceSpec]
 
 const wall = (id: string, from: [number, number], to: [number, number], thickness = 0.15): WallSegmentSpec => ({ id, from, to, thickness, kind: 'wall' })
 
@@ -70,11 +85,12 @@ export const UPPER_SEGMENTS: readonly WallSegmentSpec[] = [
   wall('cleaning_front_1', [-11.4, FRONT], [-10.2, FRONT]),
   wall('cleaning_front_2', [-8.6, FRONT], [-7.4, FRONT]),
   wall('cleaning_toilet', [-7.4, NORTH], [-7.4, FRONT]),
-  wall('men_front_1', [-7.4, FRONT], [-5, FRONT]),
-  wall('men_front_2', [-3.4, FRONT], [-1.1, FRONT]),
+  wall('men_front_1', [-7.4, FRONT], [MEN_IN.from, FRONT]),
+  wall('men_front_2', [MEN_IN.to, FRONT], [-1.1, FRONT]),
   wall('toilets', [-1.1, NORTH], [-1.1, FRONT]),
-  wall('women_front_1', [-1.1, FRONT], [0.6, FRONT]),
-  wall('women_front_2', [2.2, FRONT], [5.2, FRONT]),
+  wall('women_front_1', [-1.1, FRONT], [WOMEN_IN.from, FRONT]),
+  wall('women_front_2', [WOMEN_IN.to, FRONT], [5.2, FRONT]),
+  ...TOILET_ENTRANCES.map(({ wing, screen }) => wall(`${wing}_screen`, [screen.from, screen.z], [screen.to, screen.z])),
 
   // Lift shaft, on top of the one below
   wall('up_lobby_w', [5.2, LIFT_LOBBY.minZ], [5.2, FRONT], 0.2),
@@ -91,8 +107,8 @@ export const UPPER_SEGMENTS: readonly WallSegmentSpec[] = [
   wall('dorm_men_front_1', [-16.5, DORM_FRONT], [-11.15, DORM_FRONT]),
   wall('dorm_men_front_2', [-9.55, DORM_FRONT], [-4, DORM_FRONT]),
   wall('dorm_men_side', [-4, DORM_FRONT], [-4, 11.5]),
-  wall('dorm_women_front_1', [7.5, DORM_FRONT], [11.2, DORM_FRONT]),
-  wall('dorm_women_front_2', [12.8, DORM_FRONT], [16.5, DORM_FRONT]),
+  wall('dorm_women_front_1', [7.5, DORM_FRONT], [11.9, DORM_FRONT]),
+  wall('dorm_women_front_2', [13.5, DORM_FRONT], [16.5, DORM_FRONT]),
   wall('dorm_women_side', [7.5, DORM_FRONT], [7.5, 11.5]),
 ]
 
@@ -122,20 +138,29 @@ const HEAD_SOUTH = Math.PI
 const northBed = (wing: Wing, agentId: string, x: number, side: 1 | -1): BedSpec => ({ wing, agentId, x, z: DORM_FRONT + 0.12 + BED.length / 2, facing: HEAD_NORTH, side })
 const southBed = (wing: Wing, agentId: string, x: number, side: 1 | -1): BedSpec => ({ wing, agentId, x, z: 11.36 - BED.length / 2, facing: HEAD_SOUTH, side })
 
+/** Two beds in the middle of the men's room, with the headboard against the back of the wardrobes */
+const middleBed = (agentId: string, x: number, side: 1 | -1): BedSpec => ({ wing: 'men', agentId, x, z: 3.36 - BED.length / 2, facing: HEAD_SOUTH, side })
+
 /** Everybody has a bed of their own */
 export const BEDS: readonly BedSpec[] = [
   northBed('men', '00-orchestrator', -15.3, 1),
   northBed('men', '01-iot-mekatronika', -12.75, -1),
   northBed('men', '02-software-web', -7.95, 1),
   northBed('men', '05-3d-animasi', -5.1, -1),
-  southBed('men', '06-video-motion', -15.3, 1),
-  southBed('men', '09-file-manager', -12.05, 1),
-  southBed('men', '10-release', -8.5, 1),
-  southBed('men', '11-security', -5.2, -1),
-  northBed('women', '03-ui-ux', 8.6, 1),
+  middleBed('09-file-manager', -12.3, 1),
+  middleBed('10-release', -8.4, -1),
+  southBed('men', '06-video-motion', -15.35, 1),
+  southBed('men', '11-security', -13.25, 1),
+  southBed('men', '14-backend-bahasa', -11.15, 1),
+  southBed('men', '15-openmotion-game', -9.05, 1),
+  southBed('men', '17-windows-ops', -6.95, 1),
+  southBed('men', '18-minecraft-studio', -5.06, -1),
+  northBed('women', '03-ui-ux', 8.56, 1),
+  northBed('women', '16-riset-akademik', 10.45, 1),
   northBed('women', '04-dokumen', 15.3, -1),
   southBed('women', '07-konten-edukasi-motivasi', 8.65, 1),
-  southBed('women', '08-researcher-rekomendasi', 11.9, 1),
+  southBed('women', '08-researcher-rekomendasi', 10.9, 1),
+  southBed('women', '13-audio-voice', 13.1, 1),
   southBed('women', '12-supervisor', 15.35, -1),
 ]
 
@@ -194,6 +219,9 @@ export interface ToiletRoomSpec {
   sinks: Point2D & { length: number; facing: number }
   basins: readonly Point2D[]
 }
+/** Along the wall behind the screen */
+export const URINALS: readonly Point2D[] = [-8.6, -7.85, -7.1].map((z) => ({ x: MENS_TOILET.minX + 0.27, z }))
+export const POWDER_COUNTER = { x: WOMENS_TOILET.maxX - 0.31, z: -7.5, width: 1.5, depth: 0.42 } as const
 export const TOILET_ROOMS: readonly ToiletRoomSpec[] = [
   { wing: 'men', room: MENS_TOILET, dir: 1 },
   { wing: 'women', room: WOMENS_TOILET, dir: -1 },
@@ -241,9 +269,13 @@ export const STORE_RACKS: readonly (Point2D & { length: number; alongX: boolean 
 ]
 export const STORE_PALLET: Point2D = { x: -14, z: -8.6 }
 export const CLEANING_SINK: Point2D = { x: -8.05, z: -11 }
+/** Mop bucket in front of the sink */
+export const CLEANING_BUCKET: Point2D = { x: CLEANING_SINK.x, z: CLEANING_SINK.z + 0.5 }
 export const CLEANING_SHELF = { x: -10.1, z: -11.1, width: 2.3, depth: 0.5 } as const
 export const CLEANING_CART: Point2D = { x: -10.75, z: -8.6 }
 export const CLEANING_LOCKERS = { x: -7.72, z: -8, depth: 0.46, length: 2.4 } as const
+/** Where the cleaner takes a break */
+export const CLEANING_CHAIR = { x: -7.95, z: -6.3, facing: -Math.PI / 2 } as const
 
 // --- Corridor and lobby ---
 
@@ -258,8 +290,8 @@ export const UPPER_PLANTS: readonly PlantSpec[] = [
   { x: 2.2, z: 5.55, kind: 'snake' },
   { x: 6.85, z: 1.35, kind: 'snake' },
   { x: -15.9, z: 0.95, kind: 'snake' },
-  { x: -0.55, z: -5.55, kind: 'snake' },
-  { x: -6.85, z: -5.6, kind: 'snake' },
+  { x: -3.7, z: -5.45, kind: 'snake' },
+  { x: 1.5, z: -5.45, kind: 'snake' },
 ]
 
 const block = (id: string, p: Point2D, width: number, depth: number) => centeredRect(id, p.x, p.z, width, depth)
@@ -287,6 +319,8 @@ export const UPPER_FURNITURE: readonly Rect2D[] = [
     ...[...cubicles, ...showers].map((x, i) => block(`${wing}_cubicle_${i + 1}`, { x, z: CUBICLE.z }, CUBICLE.width - 0.04, CUBICLE.depth)),
     block(`${wing}_sinks`, sinks, 0.56, sinks.length),
   ]),
+  ...each('urinal', URINALS, 0.4),
+  block('powder_counter', POWDER_COUNTER, POWDER_COUNTER.depth, POWDER_COUNTER.width),
   block('market_counter', MARKET_COUNTER, MARKET_COUNTER.width, MARKET_COUNTER.depth),
   { id: 'keeper_aisle', minX: KEEPER_AISLE.minX, maxX: KEEPER_AISLE.maxX, minZ: KEEPER_AISLE.minZ, maxZ: KEEPER_AISLE.maxZ },
   block('market_back_unit', MARKET_BACK_UNIT, MARKET_BACK_UNIT.width, MARKET_BACK_UNIT.depth),
@@ -298,8 +332,10 @@ export const UPPER_FURNITURE: readonly Rect2D[] = [
   ...STORE_RACKS.map((r, i) => (r.alongX ? block(`store_rack_${i + 1}`, r, r.length, 0.56) : block(`store_rack_${i + 1}`, r, 0.56, r.length))),
   block('store_pallet', STORE_PALLET, 1.3, 1.1),
   block('cleaning_sink', CLEANING_SINK, 0.8, 0.66),
+  block('cleaning_bucket', CLEANING_BUCKET, 0.32, 0.32),
   block('cleaning_shelf', CLEANING_SHELF, CLEANING_SHELF.width, CLEANING_SHELF.depth),
   block('cleaning_cart', CLEANING_CART, 0.7, 1.15),
+  block('cleaning_chair', CLEANING_CHAIR, 0.48, 0.48),
   block('cleaning_lockers', CLEANING_LOCKERS, CLEANING_LOCKERS.depth, CLEANING_LOCKERS.length),
   ...UPPER_PLANTS.map((plant, i) => {
     const size = PLANT_REACH[plant.kind] * (plant.scale ?? 1) * 1.7
@@ -323,13 +359,13 @@ export const FLOOR_OBSTACLES: readonly [readonly Rect2D[], readonly Rect2D[]] = 
 ]
 export const NAV_OBSTACLES: readonly Rect2D[] = FLOOR_OBSTACLES.flat()
 
-/** Waiting places at the lift on every floor. Upstairs there is one for each agent, for when all are called to work at once. */
+/** Waiting places at the lift on every floor. Upstairs there is one for each agent and the cleaner, for when all are called to work at once. */
 export const LIFT_WAITING_SPOTS: readonly [readonly Point2D[], readonly Point2D[]] = [
   LIFT_WAITING,
   [
     ...LIFT_WAITING,
     ...[5.66, 9.54].flatMap((x) => [{ x, z: -6.55 }, { x, z: -5.7 }]),
-    ...[4.35, 3.45, 2.6, 1.7, 0.8].map((x) => ({ x, z: -3.1 })),
+    ...Array.from({ length: 12 }, (_, i) => 4.35 - i * 0.88).map((x) => ({ x, z: -3.1 })),
   ].map(shiftPoint),
 ]
 export const liftFront = (car: number, floor: FloorIndex): Point2D => ({ x: LIFT_X[car]! + floor * UPPER_OFFSET, z: LIFT_FRONT_Z })

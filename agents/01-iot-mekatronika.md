@@ -12,8 +12,8 @@ tools:
 skills:
   - cpp-coding-standards
   - rust-patterns
-  - error-handling
   - python-patterns
+  - error-handling
   - cli-anything
 ---
 
@@ -50,6 +50,6 @@ Software & Web (payload data), Dokumen (spesifikasi alat), Supervisor
 |---|---|---|
 | `cpp-coding-standards` | `skills` | Standar C++ modern yang aman untuk firmware ESP32/Arduino |
 | `rust-patterns` | `skills` | Pola pemrograman sistem/embedded yang aman memori |
-| `error-handling` | `skills` | Penanganan kegagalan sensor, timeout komunikasi, dan retry |
 | `python-patterns` | `skills` | Skrip kalibrasi serial, simulasi payload, dan pengujian alat |
+| `error-handling` | `skills` | Penanganan kegagalan sensor, timeout komunikasi, dan retry |
 | `cli-anything` | `skills` | Otomasi utilitas baris perintah untuk flashing dan log serial |

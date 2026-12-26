@@ -1,6 +1,6 @@
 import type { RoomId } from '../data/rooms'
 import type { TimeMode } from '../office3d/timeMode'
-import type { Agent, McpServerNode, NodeKind, SimulationPhase } from '../domain/types'
+import type { Agent, McpAgentLink, McpServerNode, NodeKind, SimulationPhase } from '../domain/types'
 
 export type Locale = 'id' | 'en'
 
@@ -91,17 +91,20 @@ export interface UiDictionary {
   mcpPopupAria: (name: string) => string
   mcpHealthy: string
   mcpError: string
-  mcpCategoryLabel: string
-  mcpEndpointLabel: string
-  mcpLatencyLabel: string
-  mcpUptimeLabel: string
-  mcpErrorCodeLabel: string
-  mcpDiagnosticLabel: string
+  mcpInstalledIn: string
+  mcpOff: string
+  mcpUsedBy: string
+  mcpUsedByNobody: string
+  mcpLinkSource: Record<McpAgentLink['source'], string>
+  mcpNotChecked: string
+  mcpFaultNote: string
+  mcpOpenAgent: (name: string) => string
+  mcpOpenRack: (name: string) => string
+  detailMcpHeading: (count: number) => string
   mcpRestartBtn: string
   mcpSimulateErrorBtn: string
   mcpSectionTitle: string
   mcpSummaryLine: (healthy: number, error: number) => string
-  mcpTimeout: string
 }
 
 const ID_DICT: UiDictionary = {
@@ -193,19 +196,22 @@ const ID_DICT: UiDictionary = {
     handoff: 'Serah terima',
   },
   mcpPopupAria: (name) => `Inspektor Server ${name}`,
-  mcpHealthy: 'Bagus / Sehat',
-  mcpError: 'Error / Gangguan',
-  mcpCategoryLabel: 'Kategori',
-  mcpEndpointLabel: 'Endpoint',
-  mcpLatencyLabel: 'Latensi',
-  mcpUptimeLabel: 'Uptime',
-  mcpErrorCodeLabel: 'Kode Error',
-  mcpDiagnosticLabel: 'Diagnostik',
-  mcpRestartBtn: 'Restart & Pulihkan MCP',
-  mcpSimulateErrorBtn: 'Simulasi Error MCP',
+  mcpHealthy: 'Terpasang',
+  mcpError: 'Gangguan (simulasi)',
+  mcpInstalledIn: 'Terpasang di',
+  mcpOff: 'dimatikan',
+  mcpUsedBy: 'Agen terkait',
+  mcpUsedByNobody: 'Belum dihubungkan ke agen mana pun.',
+  mcpLinkSource: { spec: 'disebut di file agen', design: 'pasangan di kantor ini' },
+  mcpNotChecked: 'Sambungannya belum diperiksa. Lampu hijau berarti terdaftar di pengaturan aplikasi.',
+  mcpFaultNote: 'Ini hanya simulasi gangguan di kantor 3D. Server aslinya tidak disentuh.',
+  mcpOpenAgent: (name) => `Buka detail ${name}`,
+  mcpOpenRack: (name) => `Buka rak MCP ${name}`,
+  detailMcpHeading: (count) => `Server MCP (${count})`,
+  mcpRestartBtn: 'Pulihkan',
+  mcpSimulateErrorBtn: 'Simulasikan gangguan',
   mcpSectionTitle: 'Ruangan Server (MCP)',
-  mcpSummaryLine: (healthy, error) => `${healthy} Bagus · ${error} Error`,
-  mcpTimeout: 'TIMEOUT',
+  mcpSummaryLine: (healthy, error) => `${healthy} terpasang · ${error} gangguan`,
 }
 
 const EN_DICT: UiDictionary = {
@@ -297,25 +303,28 @@ const EN_DICT: UiDictionary = {
     handoff: 'Handoff',
   },
   mcpPopupAria: (name) => `${name} Server Inspector`,
-  mcpHealthy: 'Healthy',
-  mcpError: 'Error / Fault',
-  mcpCategoryLabel: 'Category',
-  mcpEndpointLabel: 'Endpoint',
-  mcpLatencyLabel: 'Latency',
-  mcpUptimeLabel: 'Uptime',
-  mcpErrorCodeLabel: 'Error Code',
-  mcpDiagnosticLabel: 'Diagnostics',
-  mcpRestartBtn: 'Restart & Recover MCP',
-  mcpSimulateErrorBtn: 'Simulate MCP Error',
+  mcpHealthy: 'Installed',
+  mcpError: 'Fault (simulated)',
+  mcpInstalledIn: 'Installed in',
+  mcpOff: 'turned off',
+  mcpUsedBy: 'Related agents',
+  mcpUsedByNobody: 'Not linked to any agent yet.',
+  mcpLinkSource: { spec: 'named in the agent file', design: 'paired in this office' },
+  mcpNotChecked: 'Its connection was not checked. A green light means it is listed in the app settings.',
+  mcpFaultNote: 'This is only a simulated fault in the 3D office. The real server is not touched.',
+  mcpOpenAgent: (name) => `Open ${name} details`,
+  mcpOpenRack: (name) => `Open the ${name} MCP rack`,
+  detailMcpHeading: (count) => `MCP Servers (${count})`,
+  mcpRestartBtn: 'Restore',
+  mcpSimulateErrorBtn: 'Simulate a fault',
   mcpSectionTitle: 'Server Room (MCP)',
-  mcpSummaryLine: (healthy, error) => `${healthy} Healthy · ${error} Error`,
-  mcpTimeout: 'TIMEOUT',
+  mcpSummaryLine: (healthy, error) => `${healthy} installed · ${error} fault`,
 }
 
 const ROOM_LABELS_EN: Record<RoomId, { label: string; summary: string }> = {
   overview: {
     label: 'Full Office',
-    summary: 'Overview of the 33m x 23m Tim Agent Iky 3D loft office with 13 agents, two desk blocks (3 in front, 3 behind), a waiting room, a skill library, a glass-walled cafe and kitchen, and the MCP Server Room.',
+    summary: 'Overview of the 33m x 23m Tim Agent Iky 3D loft office with 19 agents, three desk blocks (3 in front, 3 behind), a security post, a waiting room, a skill library, a glass-walled cafe and kitchen, and the MCP Server Room.',
   },
   'orchestrator-suite': {
     label: 'Orchestrator Suite',
@@ -357,9 +366,33 @@ const ROOM_LABELS_EN: Record<RoomId, { label: string; summary: string }> = {
     label: 'Security Desk (1 Agent)',
     summary: 'Security audit room for 11-security checking secrets, RLS, CSP, CORS, dependencies, and MCP safety.',
   },
+  'room-audio': {
+    label: 'Audio & Voice Desk (1 Agent)',
+    summary: 'Desk of 13-audio-voice for text-to-speech, transcription, voice-over, and sound design.',
+  },
+  'room-backend': {
+    label: 'Backend Desk (1 Agent)',
+    summary: 'Desk of 14-backend-bahasa for Go, Python, and other backends, databases, Docker, and data migration.',
+  },
+  'room-openmotion': {
+    label: 'OpenMotion & Game Desk (1 Agent)',
+    summary: 'Desk of 15-openmotion-game for motion videos and browser games in OpenMotion/OpenGame.',
+  },
+  'room-riset-akademik': {
+    label: 'Academic Research Desk (1 Agent)',
+    summary: 'Desk of 16-riset-akademik for literature search, systematic reviews, and appraisal of papers.',
+  },
+  'room-windows-ops': {
+    label: 'Windows Ops Desk (1 Agent)',
+    summary: 'Desk of 17-windows-ops for Windows files, disks, apps, registry, startup, and services.',
+  },
+  'room-minecraft': {
+    label: 'Minecraft Studio Desk (1 Agent)',
+    summary: 'Desk of 18-minecraft-studio for Minecraft-style films, parodies, skins, and worlds.',
+  },
   'server-room': {
-    label: 'Server Room (12 MCP Racks)',
-    summary: 'Enclosed MCP data center housing 12 server racks in 3 rows showing both healthy (green) and error (red) nodes.',
+    label: 'Server Room (23 MCP Racks)',
+    summary: 'One rack for every MCP server installed on Iky\'s computer. Click a rack to see the apps and agents that use it. A guard keeps watch outside the door.',
   },
   meeting: {
     label: 'Main Meeting Room',
@@ -367,7 +400,7 @@ const ROOM_LABELS_EN: Record<RoomId, { label: string; summary: string }> = {
   },
   library: {
     label: 'Skill Library',
-    summary: 'Home of the 77 team skills: one shelf per agent, a sofa, a reading table, and a catalogue screen. Click a shelf to open the skill list.',
+    summary: 'Home of the 75 team skills: one shelf per agent, a sofa, a reading table, and a catalogue screen. Click a shelf to open the skill list.',
   },
   pantry: {
     label: 'Cafe & Kitchen',
@@ -379,7 +412,7 @@ const ROOM_LABELS_EN: Record<RoomId, { label: string; summary: string }> = {
   },
   'break-area': {
     label: 'Break Area',
-    summary: 'Where agents unwind: sofa and beanbags, a huddle table, table tennis, a vending machine, and window benches.',
+    summary: 'Where agents unwind: sofa and beanbags, a huddle table with a whiteboard, a vending machine, and window benches.',
   },
   lobby: {
     label: 'Elevator Lobby',
@@ -391,11 +424,11 @@ const ROOM_LABELS_EN: Record<RoomId, { label: string; summary: string }> = {
   },
   'dorm-men': {
     label: "Men's Dormitory",
-    summary: 'Eight beds with a name each, bedside tables, wardrobes, and two study desks.',
+    summary: 'Twelve beds with a name each, bedside tables, wardrobes, and two study desks.',
   },
   'dorm-women': {
     label: "Women's Dormitory",
-    summary: 'Five beds, a dressing table, wardrobes, and two study desks at the window.',
+    summary: 'Seven beds, a dressing table, wardrobes, and two study desks at the window.',
   },
   'dorm-common': {
     label: 'Dormitory Common Room',
@@ -405,11 +438,11 @@ const ROOM_LABELS_EN: Record<RoomId, { label: string; summary: string }> = {
     label: 'Minimarket',
     summary: 'Small shop beside the lift with drink fridges, shelves, and a keeper at the till. Agents choose, queue, and pay.',
   },
-  'toilet-men': { label: "Men's Toilet", summary: 'Three cubicles, two showers, and a washbasin counter.' },
-  'toilet-women': { label: "Women's Toilet", summary: 'Three cubicles, two showers, and a washbasin counter with a mirror.' },
+  'toilet-men': { label: "Men's Toilet", summary: 'Modern toilet with no entrance door: three cubicles with signal lights, three urinals, two showers, and mirrored washbasins.' },
+  'toilet-women': { label: "Women's Toilet", summary: 'Modern toilet with no entrance door: three cubicles with signal lights, two showers, washbasins, a dressing counter, and a baby changing table.' },
   'cleaning-room': {
     label: 'Cleaning Service',
-    summary: 'Room of the cleaning staff: slop sink, supplies, trolley, mops, and lockers.',
+    summary: 'Room of the cleaning staff: slop sink, supplies, trolley, mops, lockers, and a chair for breaks. The cleaner mops and wipes on both floors.',
   },
   'store-room': { label: 'Storage', summary: 'Stock of the dormitory and minimarket on steel racks and a pallet.' },
 }
@@ -425,6 +458,12 @@ const TEAM_NAMES_EN: Record<string, string> = {
   'room-release': 'Release & Deploy',
   'room-security': 'Security',
   'room-supervisor': 'Supervisor & QA',
+  'room-audio': 'Audio & Voice Studio',
+  'room-backend': 'Engineering Lab (Backend)',
+  'room-openmotion': 'Video & Content Studio',
+  'room-riset-akademik': 'Research & Recommendations',
+  'room-windows-ops': 'Archives & File Manager',
+  'room-minecraft': 'Video & Content Studio',
 }
 
 interface AgentTranslation {
@@ -441,7 +480,7 @@ const AGENT_EN: Record<string, AgentTranslation> = {
     summary:
       'Receives goals from Iky, decomposes multi-agent tasks, tracks progress, ensures Security & Supervisor review, and requests explicit approval before public release.',
     nodes: {
-      'sw-papan': { label: 'Team Task Board', detail: 'Coordinates 12 specialist agents cleanly and in parallel' },
+      'sw-papan': { label: 'Team Task Board', detail: 'Coordinates 18 specialist agents cleanly and in parallel' },
       'sw-prd': { label: 'Brief & Work Plan', detail: 'Structures task breakdowns and acceptance criteria' },
       'pr-terima': { label: 'Receive Iky Goal', detail: 'Captures scope, target audience, and constraints' },
       'pr-prd': { label: 'Break Down Tasks', detail: 'Drafts clear briefs for every specialist agent' },
@@ -513,7 +552,7 @@ const AGENT_EN: Record<string, AgentTranslation> = {
       'vid-suite': { label: 'FFmpeg & Motion Suite', detail: 'HyperFrames, Remotion, FFmpeg, and subtitle tools' },
       'vid-edit': { label: 'Edit & Kinetic Motion', detail: 'Assembles pacing, kinetic text, and high-contrast captions' },
       'vid-out': { label: 'Final Master Video', detail: 'Clean rendered video ready for visual QA check' },
-      'vid-ho': { label: 'Send to Supervisor', detail: 'Hands render to 12-supervisor for video-check' },
+      'vid-ho': { label: 'Send to Supervisor', detail: 'Hands render to 12-supervisor for review' },
     },
   },
   '07-konten-edukasi-motivasi': {
@@ -532,7 +571,7 @@ const AGENT_EN: Record<string, AgentTranslation> = {
     role: 'Local/Online Reference Hunter, Benchmarks & Trade-offs',
     summary: 'Finds verified local and online references, compares technical/creative options, and delivers objective recommendations.',
     nodes: {
-      'res-src': { label: 'Research & Reference Hub', detail: 'Web search, OpenAlex literature, and video breakdown' },
+      'res-src': { label: 'Research & Reference Hub', detail: 'Web search, local archives, and video breakdown' },
       'res-eval': { label: 'Compare Trade-offs', detail: 'Evaluates options with evidence and clear pros/cons' },
       'res-out': { label: 'Verified Research Brief', detail: 'Source-cited recommendations ready for specialist teams' },
       'res-ho': { label: 'Distribute Brief', detail: 'Shares brief with Orchestrator and specialist agents' },
@@ -582,123 +621,106 @@ const AGENT_EN: Record<string, AgentTranslation> = {
       'sup-ho': { label: 'Report to Orchestrator', detail: 'Hands PASS verdict to 00-orchestrator for Iky approval' },
     },
   },
+  '13-audio-voice': {
+    name: 'Audio & Voice',
+    role: 'Voice, Narration & Sound Design Specialist',
+    summary: 'Turns text into speech, transcribes recordings, converts and isolates voices, and produces voice-over and sound design.',
+    nodes: {
+      'aud-src': { label: 'ElevenLabs & Effects', detail: 'Synthetic voices, transcription, and a sound effect library' },
+      'aud-mix': { label: 'Record & Process', detail: 'Makes narration, cleans up voices, and places effects' },
+      'aud-out': { label: 'Final Narration & Audio', detail: 'Ready-to-use sound files with their transcript' },
+      'aud-ho': { label: 'Hand to Video', detail: 'Sends audio to Video & Motion for the final cut' },
+    },
+  },
+  '14-backend-bahasa': {
+    name: 'Multi-language Backend',
+    role: 'Go, Python, Database & Docker Specialist',
+    summary: 'Builds backends in Go, Rust, Python, Java, Kotlin, .NET, and PHP, runs PostgreSQL/MySQL and Docker, and migrates data.',
+    nodes: {
+      'bck-stack': { label: 'Go / FastAPI / Docker', detail: 'Server frameworks, PostgreSQL, and containers' },
+      'bck-build': { label: 'API & Data Migration', detail: 'Writes services, schemas, and reversible migrations' },
+      'bck-out': { label: 'Service & Schema', detail: 'Backend code, migration files, and run instructions' },
+      'bck-ho': { label: 'Hand to Security', detail: 'Checked by Security before Supervisor and Release' },
+    },
+  },
+  '15-openmotion-game': {
+    name: 'OpenMotion & Game',
+    role: 'Motion Video & Browser Game Specialist',
+    summary: 'Plans and produces motion videos and browser games in OpenMotion/OpenGame, including remakes, templates, and media assets.',
+    nodes: {
+      'omg-tool': { label: 'OpenMotion / OpenGame', detail: 'Studio for motion video, browser games, and templates' },
+      'omg-build': { label: 'Produce & Playtest', detail: 'Builds scenes or levels and tries them out' },
+      'omg-out': { label: 'Finished Video / Game', detail: 'A project ready to watch or play, with its assets' },
+      'omg-ho': { label: 'Hand to Supervisor', detail: 'Reviewed before Release uploads it' },
+    },
+  },
+  '16-riset-akademik': {
+    name: 'Academic Research',
+    role: 'Scientific Literature Specialist',
+    summary: 'Searches OpenAlex and PubMed, writes systematic literature reviews, and appraises academic work.',
+    nodes: {
+      'aka-src': { label: 'OpenAlex & PubMed', detail: 'Databases of papers and citations' },
+      'aka-eval': { label: 'Screen & Appraise', detail: 'Selects papers, appraises methods, and notes bias' },
+      'aka-out': { label: 'Literature Review', detail: 'A cited summary with the research gaps' },
+      'aka-ho': { label: 'Hand to Documents', detail: 'Sourced material for reports and papers' },
+    },
+  },
+  '17-windows-ops': {
+    name: 'Windows Ops',
+    role: 'Windows Maintenance Specialist',
+    summary: 'Cleans files and disks, manages Windows apps, registry, startup, and services, and installs or removes apps cleanly.',
+    nodes: {
+      'win-tool': { label: 'Windows Tools', detail: 'Files, registry, startup, services, and installers' },
+      'win-care': { label: 'Check & Maintain', detail: 'Finds the cause, backs up, then tidies' },
+      'win-out': { label: 'Maintenance Report', detail: 'List of changes and how to undo them' },
+      'win-ho': { label: 'Report to Orchestrator', detail: 'Deletions wait for approval from Iky' },
+    },
+  },
+  '18-minecraft-studio': {
+    name: 'Minecraft Studio',
+    role: 'Minecraft Asset & Video Specialist',
+    summary: 'Makes Minecraft-style films and series, clip parodies, character skins, and 3D worlds or sets.',
+    nodes: {
+      'mcr-tool': { label: 'Blockbench & Blender', detail: 'Block models, skins, rigs, and 3D sets' },
+      'mcr-build': { label: 'Skins, Worlds & Scenes', detail: 'Makes characters, builds sets, and animates them' },
+      'mcr-out': { label: 'Minecraft Assets & Clips', detail: 'Skins, worlds, and clips ready for editing' },
+      'mcr-ho': { label: 'Hand to Video', detail: 'Sends renders to Video & Motion' },
+    },
+  },
 }
 
-const MCP_EN: Record<
-  string,
-  {
-    name: string
-    category: string
-    summary: string
-    diagnostic: string
-    healthyDiagnostic: string
-    errorDiagnostic: string
-  }
-> = {
-  'mcp-filesystem': {
-    name: 'MCP Filesystem & Assets',
-    category: 'Storage & Media',
-    summary: 'Provides fast read/write access to video assets, report templates, 3D libraries, and local studio files.',
-    diagnostic: 'Local stdio connection & SSD cache healthy; 420 MB/s read throughput with zero I/O errors.',
-    healthyDiagnostic: 'Local stdio connection & SSD cache healthy; 420 MB/s read throughput with zero I/O errors.',
-    errorDiagnostic: 'Simulated I/O fault: asset mount locked (read/write timeout); restart MCP node to recover.',
-  },
-  'mcp-git-ci': {
-    name: 'MCP Git & Deploy Bridge',
-    category: 'Version Control & CI/CD',
-    summary: 'Connects Deploy & Git agents to repositories, pull requests, release tags, and production CI/CD pipelines.',
-    diagnostic: 'Repository webhooks and CI/CD runners online; 0 stalled build jobs.',
-    healthyDiagnostic: 'Repository webhooks and CI/CD runners online; 0 stalled build jobs.',
-    errorDiagnostic: 'Simulated gateway fault: CI/CD runner failed to answer repository webhook; node restart required.',
-  },
-  'mcp-render-gpu': {
-    name: 'MCP Video Render & GPU',
-    category: 'Media Transcoding',
-    summary: 'GPU acceleration node for batch LUT color grading, motion graphics, kinetic typography, and transcoding.',
-    diagnostic: 'Encoder worker hit VRAM out-of-memory during 4K render queue; restart node or clear GPU cache required.',
-    healthyDiagnostic: 'GPU VRAM cache cleared and encoder worker recovered; LUT & motion pipelines ready for jobs.',
-    errorDiagnostic: 'Encoder worker hit VRAM out-of-memory during 4K render queue; restart node or clear GPU cache required.',
-  },
-  'mcp-browser-research': {
-    name: 'MCP Web Research & Trends',
-    category: 'Research & Reference',
-    summary: 'Gathers online/local video trend references, research literature, and verified citations for Research & Script.',
-    diagnostic: 'Trend index and sandboxed crawler operating normally within safe domain allowlists.',
-    healthyDiagnostic: 'Trend index and sandboxed crawler operating normally within safe domain allowlists.',
-    errorDiagnostic: 'Simulated crawler fault: trend index rate quota exceeded and queue paused; restart node to recover.',
-  },
-  'mcp-design-hub': {
-    name: 'MCP Design & 3D Asset Hub',
-    category: 'Creative & Components',
-    summary: 'Syncs PPT components, Canva templates, design tokens, and PBR 3D mesh packs for Team Design.',
-    diagnostic: 'Component library sync and texture validation completing in under 20ms.',
-    healthyDiagnostic: 'Component library sync and texture validation completing in under 20ms.',
-    errorDiagnostic: 'Simulated sync fault: 3D asset & Canva template cache out of sync; node restart required.',
-  },
-  'mcp-security-scanner': {
-    name: 'MCP Security & SAST Daemon',
-    category: 'Security & Compliance',
-    summary: 'Scans code vulnerabilities, secret leaks, CSP headers, and sandbox policies for the Security Team.',
-    diagnostic: 'Internal mTLS scanner daemon certificate expired; certificate rotation needed to restore auto-scans.',
-    healthyDiagnostic: 'mTLS certificate rotated and SAST/CSP scanner daemon is actively monitoring all deliverables.',
-    errorDiagnostic: 'Internal mTLS scanner daemon certificate expired; certificate rotation needed to restore auto-scans.',
-  },
-  'mcp-supabase-db': {
-    name: 'MCP Supabase & Postgres',
-    category: 'Database & Auth',
-    summary: 'Manages PostgreSQL connections, schema migrations, RLS policies, and Supabase endpoints.',
-    diagnostic: 'Connection pool healthy (4/40 active); replication and query indexes optimal.',
-    healthyDiagnostic: 'Connection pool healthy (4/40 active); replication and query indexes optimal.',
-    errorDiagnostic: 'Simulated connection pool exhaustion; restart node to clear idle connections.',
-  },
-  'mcp-iot-mqtt': {
-    name: 'MCP IoT MQTT & LoRa Broker',
-    category: 'IoT Telemetry',
-    summary: 'Ingests real-time ESP32 sensor telemetry, LoRa gateway packets, and actuator commands.',
-    diagnostic: 'MQTT broker receiving 120 msg/s from field nodes with zero packet loss.',
-    healthyDiagnostic: 'MQTT broker receiving 120 msg/s from field nodes with zero packet loss.',
-    errorDiagnostic: 'LoRa gateway missed keepalive heartbeat; broker restart required.',
-  },
-  'mcp-workspace-docs': {
-    name: 'MCP Google Workspace & Docs',
-    category: 'Documents & Slides',
-    summary: 'Syncs reports, Google Docs, Sheets, Slides, and Drive archives for Document & File Manager teams.',
-    diagnostic: 'Docs/Slides/Drive sync running smoothly at 31ms latency.',
-    healthyDiagnostic: 'Docs/Slides/Drive sync running smoothly at 31ms latency.',
-    errorDiagnostic: 'Drive sync token expired; restart node to refresh session.',
-  },
-  'mcp-cloudflare-edge': {
-    name: 'MCP Cloudflare Workers Edge',
-    category: 'Edge Hosting',
-    summary: 'Handles production deploys to Cloudflare Workers, DNS, preview routes, and edge health.',
-    diagnostic: 'Jakarta & Singapore Edge PoPs responding in 18ms with 200 OK.',
-    healthyDiagnostic: 'Jakarta & Singapore Edge PoPs responding in 18ms with 200 OK.',
-    errorDiagnostic: 'Edge bundle upload failed hash check; node restart required.',
-  },
-  'mcp-playwright-qa': {
-    name: 'MCP Playwright & Test Runner',
-    category: 'QA & Verification',
-    summary: 'Runs Vitest suites, headless Playwright E2E tests, and accessibility checks for Supervisor.',
-    diagnostic: 'Headless browser worker halted due to orphan sessions; restart QA node required.',
-    healthyDiagnostic: 'Playwright grid cleared and ready for automated UI/E2E verification.',
-    errorDiagnostic: 'Headless browser worker halted due to orphan sessions; restart QA node required.',
-  },
-  'mcp-context7-docs': {
-    name: 'MCP Context7 & Knowledge',
-    category: 'Library Docs',
-    summary: 'Provides up-to-date React, Three.js, Vite, and library API references across all agents.',
-    diagnostic: 'Latest library documentation index cached locally and ready.',
-    healthyDiagnostic: 'Latest library documentation index cached locally and ready.',
-    errorDiagnostic: 'Documentation index cache stale; restart node to re-sync.',
-  },
+const MCP_EN: Record<string, { category: string; summary: string }> = {
+  'mcp-bbmodel': { category: '3D models', summary: 'Reads, creates, and exports Blockbench model files (.bbmodel).' },
+  'mcp-blender': { category: '3D models', summary: 'Connects agents to Blender: scenes, objects, and renders.' },
+  'mcp-blockbench': { category: '3D models', summary: 'Connects agents to the Blockbench app for block models and skins.' },
+  'mcp-bonedry': { category: 'Not recorded', summary: 'Its function is not in the team list yet, so it is not guessed here.' },
+  'mcp-browse': { category: 'Web', summary: 'Going by its name, it opens web pages. What it does exactly is not in the team list yet.' },
+  'mcp-cadcraft': { category: 'Engineering design', summary: 'Going by its name, it is for CAD drawings or models. What it does exactly is not in the team list yet.' },
+  'mcp-canva': { category: 'Design', summary: 'Creates, opens, and exports designs in Canva.' },
+  'mcp-context7': { category: 'Documentation', summary: 'Fetches up-to-date documentation of code libraries.' },
+  'mcp-craft-anything': { category: 'Not recorded', summary: 'Its function is not in the team list yet, so it is not guessed here.' },
+  'mcp-deckcraft': { category: 'Documents', summary: 'Going by its name, it makes presentation decks. What it does exactly is not in the team list yet.' },
+  'mcp-figcraft': { category: 'Design', summary: 'Going by its name, it makes figures. What it does exactly is not in the team list yet.' },
+  'mcp-filmcraft': { category: 'Video', summary: 'Going by its name, it is for film or video production. What it does exactly is not in the team list yet.' },
+  'mcp-github': { category: 'Code & release', summary: 'Reads and manages repositories, issues, and pull requests on GitHub.' },
+  'mcp-gridcraft': { category: 'Documents', summary: 'Going by its name, it is for tables or grids. What it does exactly is not in the team list yet.' },
+  'mcp-hullyeah': { category: 'Not recorded', summary: 'Its function is not in the team list yet, so it is not guessed here.' },
+  'mcp-jolteon': { category: '3D models', summary: 'Used by 3D & Animation with the jolteon skill. What it does exactly is not in the team list yet.' },
+  'mcp-openmotion': { category: 'Video & games', summary: 'Opens and edits video, design, and game projects in the OpenMotion studio.' },
+  'mcp-pdfcraft': { category: 'Documents', summary: 'Going by its name, it makes or edits PDFs. What it does exactly is not in the team list yet.' },
+  'mcp-playwright': { category: 'Testing', summary: 'Drives a browser to test app flows.' },
+  'mcp-sculta': { category: '3D models', summary: 'Builds 3D models from a script and exports GLB, STEP, STL, or 3MF.' },
+  'mcp-sequential-thinking': { category: 'Planning', summary: 'Helps break a problem into ordered steps.' },
+  'mcp-soundcraft': { category: 'Audio', summary: 'Going by its name, it is for sound or music. What it does exactly is not in the team list yet.' },
+  'mcp-whatsapp': { category: 'Communication', summary: 'Connects agents to WhatsApp.' },
 }
 
 const SCENARIO_TITLE_EN: Record<string, string> = {
   'Menerima permintaan baru': 'Receiving new request',
   'Researcher & UI/UX menyiapkan referensi dan spesifikasi desain':
     'Researcher & UI/UX preparing references and design specs',
-  'Spesialis IoT, Software/Web, 3D, Video, Konten & Dokumen berproduksi':
-    'IoT, Software/Web, 3D, Video, Content & Document specialists in production',
+  'Spesialis teknik, kreatif, konten & dokumen berproduksi':
+    'Engineering, creative, content & document specialists in production',
   'Security mengaudit keamanan & Supervisor melakukan review':
     'Security auditing safety & Supervisor reviewing deliverables',
   'Menunggu approval Iky sebelum Release publik':
@@ -710,8 +732,8 @@ const SCENARIO_TITLE_EN: Record<string, string> = {
 }
 
 const NOTE_EN: Record<string, string> = {
-  'Memecah tugas dari Iky dan menyusun brief untuk 12 spesialis...':
-    'Breaking down tasks from Iky and drafting briefs for 12 specialists...',
+  'Memecah tugas dari Iky dan menyusun brief untuk 18 spesialis...':
+    'Breaking down tasks from Iky and drafting briefs for 18 specialists...',
   'Menugaskan Researcher dan UI/UX lebih dulu...':
     'Assigning Researcher and UI/UX first...',
   'Mencari referensi lokal/online dan membandingkan trade-off...':
@@ -754,6 +776,22 @@ const NOTE_EN: Record<string, string> = {
     'Final report ready for Iky.',
   'Rilis selesai dan catatan rollback tersimpan.':
     'Release completed and rollback notes saved.',
+  'Menyaring makalah OpenAlex dan PubMed yang relevan...':
+    'Screening relevant OpenAlex and PubMed papers...',
+  'Literature review diserahkan ke Dokumen.':
+    'Literature review handed to Documents.',
+  'Merekam narasi dan menata efek suara...':
+    'Recording narration and placing sound effects...',
+  'Menulis API dan migrasi database...':
+    'Writing the API and database migrations...',
+  'Menyusun scene OpenMotion dan mencoba game-nya...':
+    'Building OpenMotion scenes and trying the game...',
+  'Membuat skin dan latar bergaya Minecraft...':
+    'Making Minecraft-style skins and sets...',
+  'Memeriksa ruang disk dan aplikasi yang tidak dipakai...':
+    'Checking disk space and unused apps...',
+  'Laporan perawatan Windows siap.':
+    'Windows maintenance report ready.',
   'Struktur folder dan arsip rapi.':
     'Folder structure and archives cleanly organized.',
 }
@@ -784,126 +822,81 @@ export function getTeamName(teamId: string | undefined, fallbackName: string, lo
 }
 
 const SKILL_SUMMARY_EN: Record<string, string> = {
-  // Orchestrator
   'writing-plans': 'Drafts PRDs, milestones, work plans, and cross-team dependencies.',
+  brainstorming: 'Frames strategic solution options and trade-offs from verified findings.',
   'dispatching-parallel-agents': 'Dispatches independent tasks so specialist agent teams run in parallel.',
   'subagent-driven-development': 'Coordinates subagent delegation, proof audits, and structured handoffs.',
   'change-impact': 'Analyzes cross-module blast radius, data contracts, and ADR alignment.',
-  'verification-before-completion': 'Enforces test and audit evidence gates before closing any milestone.',
-  // VideoProducer
-  ffmpeg: 'Local video/audio processing: cutting, speed ramps, concat, and transcoding.',
-  'video-edit': 'Rapid timeline editing, short-form clipping, and JJ beat synchronization.',
-  'talking-head-cut': 'Automatically trims pauses, filler words, and retakes in speaker recordings.',
-  'shot-composition': 'Shapes shot framing, cut rhythm, and cohesive visual transitions.',
-  'video-delivery-specs': 'Configures 16:9/9:16 aspect ratios, bitrates, and platform safe zones.',
-  'visual-style': 'Calibrates cinematic color palettes, studio LUTs, and exposure balance.',
-  'media-use': 'Applies color grading, fixes flat/dark footage looks, and balances audio.',
-  'speech-to-text': 'High-accuracy audio transcription for multilingual captioning.',
-  'remotion-captions': 'Frame-accurate SRT/VTT caption timing and screen legibility.',
-  'caption-animation': 'High-contrast animated subtitle styling for vertical and horizontal video.',
+  'cpp-coding-standards': 'Applies modern, safe C++ Core Guidelines for embedded firmware and ESP32/Arduino.',
+  'rust-patterns': 'Writes idiomatic, memory-safe Rust for reliable systems and embedded tooling.',
+  'python-patterns': 'Writes idiomatic Python automation scripts and services with type hints.',
+  'error-handling': 'Implements typed errors, fallback boundaries, and resilient recovery paths.',
+  'cli-anything': 'Builds structured CLI wrappers and local device/tool automation scripts.',
+  'react-patterns': 'Builds React 18/19 component architectures with disciplined hooks and state.',
+  'typescript-patterns': 'Applies strict TypeScript, safe type narrowing, and clean module boundaries.',
+  'api-design': 'Designs clean API contracts, payload validation, and consistent error responses.',
+  supabase: 'Configures Supabase Auth, Postgres, Edge Functions, and Row Level Security.',
+  'systematic-debugging': 'Performs structured root-cause investigation before applying bug fixes.',
+  'ui-ux-design': 'User flows, design tokens, responsive layout, and component specs.',
+  antislop: 'Filters out generic visuals so the interface has character and reads well.',
+  'a11y-debugging': 'Audits WCAG accessibility: color contrast, keyboard flow, focus, and ARIA.',
+  'frontend-slides': 'Builds and converts interactive PPT/HTML presentation decks.',
+  'google-workspace': 'Writes and tidies documents, sheets, and slides in Google Workspace.',
+  threejs: 'Scenes, geometry, materials, light, animation, and GLB assets for the web.',
+  'blender-motion-state-inspection': 'Inspects Blender character rigs, ground contact, facing direction, and motion alignment.',
+  sand3d: 'Helper for 3D modelling work.',
+  jolteon: 'Helper for 3D work, used with the jolteon MCP server.',
+  'ffmpeg-video-editing': 'Cuts, joins, converts, and compresses video with FFmpeg.',
   hyperframes: 'Builds and renders HTML/GSAP motion videos for explainers and promos.',
-  'remotion-video-creation': 'Produces programmatic React/Remotion animations and dynamic data visuals.',
+  remotion: 'Programmatic video and captions built with React.',
   'kinetic-typography': 'Creates kinetic typography and beat-synced lyric video animations.',
-  'motion-graphics': 'Designs motion graphics, dynamic callouts, and visual explainer elements.',
-  'lower-thirds': 'Builds speaker nameplates, segment titles, and broadcast lower-third overlays.',
-  'svg-character-animation': 'Animates SVG character rigs with GSAP and frame-accurate control.',
-  // Script & Technical Writer
-  'video-breakdown': 'Analyzes reference videos shot-by-shot: transitions, pacing, text, and beats.',
-  'video-understand': 'Extracts keyframes and local transcripts for rapid video study.',
-  'video-download': 'Downloads reference videos and captions for local production research.',
-  'style-sampling': 'Distills proven video style formulas into reusable team moodboards.',
-  'reverse-any-video': 'Maps reference video structures into editable production blueprints.',
   'article-writing': 'Writes structured scripts, opening hooks, and consistent narrative arcs.',
   'antislop-copywriting': 'Polishes sharp, human-sounding copy free of generic AI phrasing.',
   'explainer-video': 'Crafts two-column scripts (narration + visual/audio cues) for explainers.',
-  'prompt-optimizer': 'Designs clear, testable prompts and technical briefs across agents.',
   seo: 'Optimizes titles, descriptions, and keywords for stronger discoverability.',
-  // Design
-  'threejs-fundamentals': 'Sets up Three.js scenes, cameras, transforms, and clean resource disposal.',
-  'threejs-geometry': 'Builds procedural geometry, instancing, and lightweight modular 3D components.',
-  'threejs-materials': 'Tunes PBR materials, procedural textures, and surface lighting response.',
-  'threejs-lighting': 'Configures studio lighting rigs, lightweight shadows, and day/evening moods.',
-  'threejs-asset-pipeline': 'Optimizes and validates glTF/GLB 3D assets for fast web loading.',
-  'canva-cli': 'Automates programmatic creation, editing, and export of Canva designs.',
-  'canva-brand-check': 'Validates brand colors, typography, and layout consistency in Canva.',
-  'uiux-slides': 'Designs strategic presentation decks with high-contrast visual hierarchy.',
-  'frontend-slides': 'Builds and converts interactive PPT/HTML presentation decks.',
-  'uiux-design-system': 'Architects three-layer design tokens, typography scales, and UI specs.',
-  'antislop-ui': 'Crafts clean interfaces with measured contrast and responsive layout polish.',
-  // Programmer Software
-  'typescript-patterns': 'Applies strict TypeScript, safe type narrowing, and clean module boundaries.',
-  'react-patterns': 'Builds React 18/19 component architectures with disciplined hooks and state.',
-  'python-patterns': 'Writes idiomatic Python automation scripts and services with type hints.',
-  'api-design': 'Designs clean API contracts, payload validation, and consistent error responses.',
-  'coding-standards': 'Enforces naming, readability, immutability, and maintainability conventions.',
-  'systematic-debugging': 'Performs structured root-cause investigation before applying bug fixes.',
-  'threejs-performance': 'Optimizes WebGL draw calls, instancing, GPU memory, and 60 FPS stability.',
-  'memory-leak-debugging': 'Audits heap snapshots and eliminates JS/WebGL memory leaks.',
-  'debug-optimize-lcp': 'Profiles and accelerates initial load times and Core Web Vitals.',
-  'error-handling': 'Implements typed errors, fallback boundaries, and resilient recovery paths.',
-  // Research
-  'research-ops': 'Conducts evidence-first current-state research with verified source attribution.',
+  'canva-instagram-post': 'Designs editable Instagram feed posts, Stories, and carousels in Canva.',
+  'current-state-research': 'Checks the latest state of a topic with dated sources.',
   'deep-research': 'Runs multi-source deep dives, sub-question planning, and inline citations.',
   'exa-search': 'Executes precise neural searches across web, code, and technical benchmarks.',
   'market-research': 'Delivers competitive analysis, market sizing, and data-backed industry intel.',
-  'scientific-db-openalex-database': 'Queries verified scientific literature and academic citations via OpenAlex.',
-  'scientific-thinking-literature-review': 'Performs systematic thematic synthesis and evidence-gap mapping.',
-  'scientific-thinking-scholar-evaluation': 'Evaluates methodological rigor, data bias, and confidence levels.',
-  'beautiful-mermaid': 'Visualizes research flows, comparison matrices, and system diagrams.',
-  brainstorming: 'Frames strategic solution options and trade-offs from verified findings.',
-  // Reviewer
-  'tdd-workflow': 'Builds automated unit, integration, and edge-case test suites with high coverage.',
-  'react-testing': 'Tests React components, user flows, and accessibility with Testing Library.',
-  'e2e-testing': 'Runs end-to-end Playwright browser tests across critical user journeys.',
-  'verification-loop': 'Executes six-phase quality gates: build, typecheck, tests, security, and diff.',
-  'python-testing': 'Verifies Python scripts and services automatically with pytest.',
-  'a11y-debugging': 'Audits WCAG accessibility: color contrast, keyboard flow, focus, and ARIA.',
-  'chrome-devtools': 'Inspects live browser rendering, console logs, network, and mobile layouts.',
-  'video-check': 'Runs pre-release video QA for frame glitches, audio clipping, and legibility.',
-  'antislop-human': 'Reviews readability, visual hierarchy, and human interaction affordances.',
-  'requesting-code-review': 'Applies structured quality checklists before Orchestrator sign-off.',
-  // Report
-  'google-workspace-ops': 'Coordinates unified reporting workflows across Docs, Sheets, and Slides.',
-  gdocs: 'Drafts structured executive reports, milestone recaps, and meeting minutes.',
-  gsheets: 'Compiles project metrics, task progress, and measurable KPI tables.',
-  gslides: 'Assembles executive milestone summary decks ready for briefings.',
+  'video-breakdown': 'Analyzes reference videos shot-by-shot: transitions, pacing, text, and beats.',
   'docs-governance': 'Governs documentation structure, ADR indexes, link validity, and archives.',
+  'module-governance': 'Maintains clean module boundaries, folder ownership, and dependency hygiene.',
   'codebase-onboarding': 'Produces architecture maps, onboarding guides, and AGENTS.md references.',
-  slideshow: 'Maintains reusable presentation templates for briefings and recurring reports.',
-  'writing-skills': 'Standardizes agent specifications, handoff templates, and reusable SOPs.',
-  // Deploy & Git
+  'domain-modeling': 'Defines the terms, boundaries, and relations between parts of a project.',
+  'code-tour': 'Builds a step-by-step tour through a repository.',
   'git-workflow': 'Manages branching strategies, conventional commits, clean history, and merges.',
-  'finishing-a-development-branch': 'Completes branch verification, PR checklists, and clean release tagging.',
-  'using-git-worktrees': 'Isolates parallel branch workspaces without polluting the main tree.',
-  artifacts: 'Manages versioned repository artifacts and secure Git remote operations.',
   'deployment-patterns': 'Implements CI/CD pipelines, health checks, rollback plans, and release gates.',
   'deployments-cicd': 'Configures production builds, release promotions, and Vercel CI/CD.',
-  'docker-patterns': 'Builds secure, lightweight, deterministic container images.',
   wrangler: 'Handles edge deployments, preview environments, and Cloudflare configuration.',
   'env-vars': 'Manages production environment variables safely without exposing secrets.',
-  // Security
   'security-review': 'Audits input handling, XSS/SSRF defenses, authentication, and API safety.',
+  auth: 'Validates authentication flows, access control, and safe session boundaries.',
   'client-side-security': 'Validates CSP headers, iframe sandboxing, URL policies, and browser safety.',
-  'vercel-firewall': 'Configures web application firewall rules, rate limits, and perimeter defense.',
   'firebase-security-rules-auditor': 'Audits backend/storage access rules for least-privilege enforcement.',
-  auth: 'Validates authentication flows, PBKDF2 access locks, and safe session boundaries.',
-  'access-protected-vercel-deployment': 'Protects preview and production deployments against unauthorized exposure.',
-  'cookie-debugging': 'Audits browser cookies, local storage hygiene, and privacy flags.',
   'cloudflare-one': 'Enforces zero-trust access policies, network protection, and MCP governance.',
-  'firebase-auth-basics': 'Applies identity management standards, token controls, and secret hygiene.',
-  // Additional Tim Agent Iky skills
-  'cpp-coding-standards': 'Applies modern, safe C++ Core Guidelines for embedded firmware and ESP32/Arduino.',
-  'rust-patterns': 'Writes idiomatic, memory-safe Rust for reliable systems and embedded tooling.',
-  'cli-anything': 'Builds structured CLI wrappers and local device/tool automation scripts.',
-  supabase: 'Configures Supabase Auth, Postgres, Edge Functions, and Row Level Security.',
+  'verification-before-completion': 'Enforces test and audit evidence gates before closing any milestone.',
+  'verification-loop': 'Executes six-phase quality gates: build, typecheck, tests, security, and diff.',
+  'requesting-code-review': 'Applies structured quality checklists before Orchestrator sign-off.',
+  'code-review': 'Checks code changes for bugs before they pass.',
+  'e2e-testing': 'Runs end-to-end Playwright browser tests across critical user journeys.',
+  elevenlabs: 'Text-to-speech, transcription, voice conversion, and voice isolation.',
+  'sound-effects': 'Creates and arranges sound effects for video and games.',
+  'golang-patterns': 'Go service patterns: packages, errors, and concurrency.',
+  'fastapi-patterns': 'Python APIs with FastAPI, validation, and dependencies.',
   'postgres-patterns': 'Designs normalized PostgreSQL schemas, indexes, and performant RLS policies.',
-  'antislop-layoutmobile': 'Ensures clean mobile-to-desktop reflow, zero horizontal overflow, and safe tap targets.',
-  figma: 'Bridges Figma design systems, components, and layouts into production web code.',
-  'threejs-animation': 'Implements keyframe, skeletal, procedural motion, and clip blending in Three.js.',
-  'blender-motion-state-inspection': 'Inspects Blender character rigs, ground contact, facing direction, and motion alignment.',
-  'canva-instagram-post': 'Designs editable Instagram feed posts, Stories, and carousels in Canva.',
-  'module-governance': 'Maintains clean module boundaries, folder ownership, and dependency hygiene.',
-  gdrive: 'Organizes, searches, and archives shared project assets in Google Drive.',
+  'docker-patterns': 'Small, safe, repeatable images and Compose files.',
+  'database-migrations': 'Schema changes and data moves with a rollback path.',
+  'openmotion-video': 'Plans and produces motion videos in OpenMotion.',
+  'openmotion-game': 'Builds browser games and their media assets in OpenMotion.',
+  'academic-literature-search': 'Searches scientific literature in OpenAlex and PubMed.',
+  'academic-review': 'Systematic literature reviews and appraisal of academic work.',
+  'windows-file-management': 'Tidies Windows files and disk space safely.',
+  'app-installer-uninstaller': 'Installs and cleanly removes Windows apps.',
+  'minecraft-movie': 'Produces Minecraft-style films and series.',
+  'minecraft-parody': 'Remakes clips as Minecraft-style parodies.',
+  'minecraft-skin': 'Makes Minecraft character skins.',
+  'minecraft-world': 'Builds Minecraft-style worlds and 3D sets.',
 }
 
 const EDGE_LABEL_EN: Record<string, string> = {
@@ -948,15 +941,7 @@ export function localizeMcpServer(server: McpServerNode, locale: Locale): McpSer
   if (locale === 'id') return server
   const tr = MCP_EN[server.id]
   if (!tr) return server
-  return {
-    ...server,
-    name: tr.name,
-    category: tr.category,
-    summary: tr.summary,
-    diagnostic: tr.diagnostic,
-    healthyDiagnostic: tr.healthyDiagnostic,
-    errorDiagnostic: tr.errorDiagnostic,
-  }
+  return { ...server, ...tr }
 }
 
 export function localizeStepTitle(title: string | null, locale: Locale): string | null {

@@ -10,13 +10,10 @@ tools:
   - edit_file
   - run_command
 skills:
-  - ffmpeg
-  - video-edit
+  - ffmpeg-video-editing
   - hyperframes
-  - remotion-video-creation
+  - remotion
   - kinetic-typography
-  - motion-graphics
-  - remotion-captions
 ---
 
 # Video & Motion
@@ -50,10 +47,7 @@ Konten Edukasi & Motivasi (naskah), 3D & Animasi, Supervisor
 ## Skill Terverifikasi
 | Skill | Sumber | Fungsi |
 |---|---|---|
-| `ffmpeg` | `skills` | Pemotongan, konversi, kompresi, dan ekstraksi audio/video FFmpeg |
-| `video-edit` | `skills` | Penyusunan timeline, pacing potongan klip, dan komposisi edit |
+| `ffmpeg-video-editing` | `skills` | Memotong, menggabung, mengonversi, dan mengompres video lewat FFmpeg |
 | `hyperframes` | `skills` | Render animasi HTML/CSS menjadi video motion graphic presisi |
-| `remotion-video-creation` | `skills` | Produksi video programatik berbasis React/Remotion |
+| `remotion` | `skills` | Membuat video terprogram dan caption berbasis React |
 | `kinetic-typography` | `skills` | Animasi tipografi kinetik dan video lirik tersinkronisasi beat |
-| `motion-graphics` | `skills` | Komposisi elemen grafis bergerak, transisi, dan overlay visual |
-| `remotion-captions` | `skills` | Sinkronisasi, tampilan, dan animasi subtitle/caption video |

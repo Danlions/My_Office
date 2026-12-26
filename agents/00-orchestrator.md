@@ -1,6 +1,6 @@
 ---
 name: 00-orchestrator
-description: Pemimpin tim. Satu-satunya agent yang menerima tugas dari Iky, memecah sub-tugas, dan membagi brief ke 12 agent spesialis.
+description: Pemimpin tim. Satu-satunya agent yang menerima tugas dari Iky, memecah sub-tugas, dan membagi brief ke 18 agent spesialis.
 mode: primary
 team: Orchestrator
 room: orchestrator-suite
@@ -11,9 +11,9 @@ tools:
   - send_message
 skills:
   - writing-plans
+  - brainstorming
   - dispatching-parallel-agents
   - subagent-driven-development
-  - brainstorming
   - change-impact
 ---
 
@@ -43,8 +43,8 @@ skills:
 ## Skill Terverifikasi
 | Skill | Sumber | Fungsi |
 |---|---|---|
-| `writing-plans` | `plugin/superpowers` | Menyusun rencana implementasi terstruktur dan milestone |
-| `dispatching-parallel-agents` | `plugin/superpowers` | Membagi sub-tugas independen ke beberapa agent secara paralel |
-| `subagent-driven-development` | `plugin/superpowers` | Mengorkestrasi eksekusi rencana lewat subagent spesialis |
-| `brainstorming` | `plugin/superpowers` | Menggali opsi desain dan spesifikasi sebelum eksekusi |
+| `writing-plans` | `skills` | Menyusun rencana implementasi terstruktur dan milestone |
+| `brainstorming` | `skills` | Menggali opsi desain dan spesifikasi sebelum eksekusi |
+| `dispatching-parallel-agents` | `skills` | Membagi sub-tugas independen ke beberapa agent secara paralel |
+| `subagent-driven-development` | `skills` | Mengorkestrasi eksekusi rencana lewat subagent spesialis |
 | `change-impact` | `skills` | Memetakan dampak perubahan lintas modul dan dependensi |

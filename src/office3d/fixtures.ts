@@ -1,5 +1,5 @@
 import * as THREE from 'three'
-import { BINS, SERVER_COOLER, TABLE_TENNIS, TOWER_ACS, VENDING_MACHINE, WATER_DISPENSER } from '../data/officeLayout'
+import { BINS, SERVER_COOLER, TOWER_ACS, VENDING_MACHINE, WATER_DISPENSER } from '../data/officeLayout'
 import { Kit } from './kit'
 import type { PaletteMaterials } from './props'
 
@@ -87,26 +87,6 @@ function drawWaterDispenser(kit: Kit, mats: PaletteMaterials): void {
   })
 }
 
-function drawTableTennis(kit: Kit): void {
-  const { x, z, width: w, depth: d } = TABLE_TENNIS
-  const y = 0.76
-  kit.at(x, 0, z, 0, () => {
-    kit.box('#1f5f8b', [w, 0.03, d], [0, y - 0.015, 0], { cast: true })
-    for (const side of [-1, 1]) {
-      kit.box('#ffffff', [w, 0.002, 0.02], [0, y + 0.001, side * (d / 2 - 0.01)])
-      kit.box('#ffffff', [0.02, 0.002, d], [side * (w / 2 - 0.01), y + 0.001, 0])
-      for (const lx of [0.45, 1.1]) {
-        kit.box('#22282f', [0.05, y - 0.05, 0.05], [side * lx, (y - 0.05) / 2, d / 2 - 0.2], { cast: true })
-        kit.box('#22282f', [0.05, y - 0.05, 0.05], [side * lx, (y - 0.05) / 2, -d / 2 + 0.2], { cast: true })
-      }
-      kit.box('#22282f', [0.02, 0.17, 0.02], [0, y + 0.075, side * (d / 2 + 0.06)])
-    }
-    kit.box('#ffffff', [w, 0.002, 0.008], [0, y + 0.001, 0])
-    kit.box('#2b333b', [0.006, 0.14, d + 0.12], [0, y + 0.08, 0])
-    kit.box('#ffffff', [0.01, 0.014, d + 0.12], [0, y + 0.153, 0])
-  })
-}
-
 /** Dark in-row cooling cabinet in the style of the racks, with a perforated door and a small display. */
 function drawServerCooler(kit: Kit): void {
   const { x, z, width: w, depth: d } = SERVER_COOLER
@@ -121,7 +101,7 @@ function drawServerCooler(kit: Kit): void {
   })
 }
 
-/** Air conditioning, drinks corner, table tennis, bins, extinguishers, and wall details. */
+/** Air conditioning, drinks corner, bins, extinguishers, and wall details. */
 export function buildFixtures(mats: PaletteMaterials): THREE.Group {
   const kit = new Kit()
   // Split units on the solid walls of the enclosed rooms
@@ -135,10 +115,9 @@ export function buildFixtures(mats: PaletteMaterials): THREE.Group {
 
   drawVendingMachine(kit, mats)
   drawWaterDispenser(kit, mats)
-  drawTableTennis(kit)
   for (const { x, z, color } of BINS) drawBin(kit, x, z, color)
   drawExtinguisher(kit, 2.9, 0.35, -4.92, 0)
-  drawExtinguisher(kit, 13.2, 0.35, -4.9, 0)
+  drawExtinguisher(kit, 12.7, 0.35, -4.9, 0)
 
   // Coat stand in the lead's room
   kit.at(-9.6, 0, -9.6, 0, () => {

@@ -209,7 +209,7 @@ describe('data agen Tim Agent Iky (19 agen), ruangan & server MCP', () => {
     }
     // Only what the agent files say counts as `spec`
     const inSpec = MCP_SERVERS.flatMap((server) => server.agents.filter((l) => l.source === 'spec').map((l) => `${l.id.slice(0, 2)} ${server.name}`))
-    expect(inSpec.sort()).toEqual(['05 blender', '05 jolteon', '07 canva', '12 playwright', '15 openmotion', '18 blender', '18 blockbench'])
+    expect(inSpec.sort()).toEqual(['05 blender', '05 blockbench', '05 bonedry', '05 hullyeah', '05 jolteon', '05 sculta', '07 canva', '12 playwright', '15 openmotion', '18 blender', '18 blockbench'])
     // Nothing from the settings of the computer ends up in this public file
     expect(JSON.stringify(MCP_SERVERS)).not.toMatch(/https?:|[A-Z]:\\\\|token|key/i)
   })

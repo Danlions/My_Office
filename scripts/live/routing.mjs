@@ -76,7 +76,7 @@ const MCP_RULES = [
   [/cadcraft/, IOT],
   [/context7/, WEB],
   [/supabase|vercel|cloudflare/, WEB],
-  [/blender|meshy|sculta|jolteon/, ANIM],
+  [/blender|meshy|sculta|jolteon|bonedry|hullyeah/, ANIM],
   [/playwright|chrome|browser/, SUPERVISOR],
   [/google|gdrive|docs|notion|deckcraft|pdfcraft|gridcraft/, DOCS],
   [/hyperframes|motion|filmcraft/, VIDEO],

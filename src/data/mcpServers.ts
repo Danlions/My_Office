@@ -22,7 +22,7 @@ interface McpEntry {
 const EVERYWHERE: readonly McpApp[] = [{ name: 'Claude Code' }, { name: 'OpenCode' }, { name: 'agy' }]
 
 /**
- * MCP servers installed on Iky's computer, read on 2026-12-26: names and apps only, no settings and no keys.
+ * MCP servers installed on Iky's computer, read on 2026-12-27: names and apps only, no settings and no keys.
  * Whether they connect was not checked, and descriptions that rest on the name alone say so.
  */
 const ENTRIES: readonly McpEntry[] = [
@@ -42,13 +42,13 @@ const ENTRIES: readonly McpEntry[] = [
     name: 'blockbench',
     category: 'Model 3D',
     summary: 'Menghubungkan agen ke aplikasi Blockbench untuk model balok dan skin.',
-    inSpec: ['18-minecraft-studio'],
-    paired: ['05-3d-animasi'],
+    inSpec: ['05-3d-animasi', '18-minecraft-studio'],
   },
   {
     name: 'bonedry',
-    category: 'Belum dicatat',
-    summary: 'Fungsinya belum dicatat di daftar tim, jadi tidak ditebak di sini.',
+    category: 'Model 3D',
+    summary: 'Rig, animasi, dan simulasi rakitan mekanis, robot, serta karakter.',
+    inSpec: ['05-3d-animasi'],
   },
   {
     name: 'browse',
@@ -111,13 +111,14 @@ const ENTRIES: readonly McpEntry[] = [
   },
   {
     name: 'hullyeah',
-    category: 'Belum dicatat',
-    summary: 'Fungsinya belum dicatat di daftar tim, jadi tidak ditebak di sini.',
+    category: 'Model 3D',
+    summary: 'Memperbaiki, meringankan, dan menyiapkan mesh 3D dari hasil scan atau AI.',
+    inSpec: ['05-3d-animasi'],
   },
   {
     name: 'jolteon',
     category: 'Model 3D',
-    summary: 'Dipakai agen 3D & Animasi bersama skill jolteon. Fungsi rincinya belum dicatat di daftar tim.',
+    summary: 'Merender dan memeriksa scene serta aset 3D tanpa membuka aplikasi 3D.',
     inSpec: ['05-3d-animasi'],
   },
   {
@@ -142,8 +143,8 @@ const ENTRIES: readonly McpEntry[] = [
   {
     name: 'sculta',
     category: 'Model 3D',
-    summary: 'Membuat model 3D dari skrip dan mengekspornya ke GLB, STEP, STL, atau 3MF.',
-    paired: ['05-3d-animasi'],
+    summary: 'Membuat, mengubah, dan mengekspor model 3D polihedral.',
+    inSpec: ['05-3d-animasi'],
   },
   {
     name: 'sequential-thinking',

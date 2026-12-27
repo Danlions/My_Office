@@ -17,8 +17,7 @@ describe('McpPopup', () => {
     expect(screen.getByRole('dialog', { name: 'Inspektor Server blockbench' })).toBeTruthy()
     expect(screen.getByTestId('mcp-status-badge').textContent).toContain('Terpasang')
     for (const app of ['Claude Code', 'OpenCode', 'agy']) expect(screen.getByText(app)).toBeTruthy()
-    expect(screen.getByText('disebut di file agen')).toBeTruthy()
-    expect(screen.getByText('pasangan di kantor ini')).toBeTruthy()
+    expect(screen.getAllByText('disebut di file agen')).toHaveLength(2)
     expect(screen.getByText(/belum diperiksa/)).toBeTruthy()
 
     fireEvent.click(screen.getByRole('button', { name: 'Buka detail Minecraft Studio' }))
@@ -42,6 +41,7 @@ describe('McpPopup', () => {
   it('gangguan selalu disebut simulasi dan bisa dipulihkan', () => {
     const onToggle = vi.fn()
     render(<McpPopup server={server('github')} status="error" onToggleStatus={onToggle} onClose={() => {}} />)
+    expect(screen.getByText('pasangan di kantor ini')).toBeTruthy()
     expect(screen.getByTestId('mcp-status-badge').textContent).toContain('simulasi')
     expect(screen.getByText(/Server aslinya tidak disentuh/)).toBeTruthy()
     fireEvent.click(screen.getByRole('button', { name: 'Pulihkan' }))

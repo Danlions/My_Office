@@ -15,6 +15,18 @@ skills:
   - postgres-patterns
   - docker-patterns
   - database-migrations
+  - coding-standards
+  - django-patterns
+  - dotnet-patterns
+  - java-coding-standards
+  - kotlin-patterns
+  - laravel-patterns
+  - nestjs-patterns
+  - prisma-patterns
+  - mysql-patterns
+  - redis-patterns
+  - springboot-patterns
+  - artifacts
 ---
 
 # Backend Multi-bahasa
@@ -53,3 +65,15 @@ Software & Web, Security (wajib sebelum rilis), Supervisor
 | `postgres-patterns` | `skills` | Desain skema PostgreSQL, indeks, dan optimasi query |
 | `docker-patterns` | `skills` | Image dan Compose yang kecil, aman, dan bisa diulang |
 | `database-migrations` | `skills` | Perubahan skema dan pemindahan data dengan jalur rollback |
+| `coding-standards` | `skills` | Aturan dasar penamaan, keterbacaan, dan mutu kode |
+| `django-patterns` | `skills` | Arsitektur Django, API DRF, dan ORM |
+| `dotnet-patterns` | `skills` | Pola C# dan .NET, dependency injection, dan async |
+| `java-coding-standards` | `skills` | Standar kode Java untuk Spring Boot dan Quarkus |
+| `kotlin-patterns` | `skills` | Pola Kotlin, coroutine, dan null safety |
+| `laravel-patterns` | `skills` | Arsitektur Laravel, Eloquent, queue, dan cache |
+| `nestjs-patterns` | `skills` | Modul, controller, validasi, dan guard di NestJS |
+| `prisma-patterns` | `skills` | Skema, query, dan transaksi dengan Prisma ORM |
+| `mysql-patterns` | `skills` | Skema, indeks, dan replikasi MySQL atau MariaDB |
+| `redis-patterns` | `skills` | Cache, lock, rate limit, dan pub/sub dengan Redis |
+| `springboot-patterns` | `skills` | API, lapisan layanan, dan akses data Spring Boot |
+| `artifacts` | `skills` | Penyimpanan berversi yang cocok dengan Git di Cloudflare |

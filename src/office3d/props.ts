@@ -742,19 +742,19 @@ export function buildWallProps(mats: PaletteMaterials): THREE.Group {
 
   // Large executive whiteboard at the north side of the Meeting Room
   const wbFrame = makeRoundedMesh(4.4, 1.85, 0.07, mats.charcoal, 0.02, false, false, 'meeting_whiteboard')
-  wbFrame.position.set(-5.2, 1.92, -11.1)
+  wbFrame.position.set(-5.4, 1.92, -11.1)
   group.add(wbFrame)
 
   // Light back panel, seen through the window
   const wbBack = makeRoundedMesh(4.3, 1.75, 0.02, mats.ceramicWhite, 0.005, false, false)
-  wbBack.position.set(-5.2, 1.92, -11.14)
+  wbBack.position.set(-5.4, 1.92, -11.14)
   group.add(wbBack)
 
   const wbPlane = new THREE.Mesh(
     new THREE.PlaneGeometry(4.22, 1.66),
     new THREE.MeshStandardMaterial({ map: whiteboardTexture(), roughness: 0.24 }),
   )
-  wbPlane.position.set(-5.2, 1.92, -11.06)
+  wbPlane.position.set(-5.4, 1.92, -11.06)
   group.add(wbPlane)
 
   // Wall clock on the Server Room front wall, facing the cafe

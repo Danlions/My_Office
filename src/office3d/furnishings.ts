@@ -6,6 +6,7 @@ import {
   HUDDLE_TABLE,
   WHITEBOARD,
   LOUNGE_BEANBAGS,
+  LOUNGE_SOFA,
   LOUNGE_X,
   MEETING_SEATS,
   MEETING_TABLE,
@@ -381,28 +382,30 @@ export function drawBeanbag(kit: Kit, color: string): void {
 export function buildLounge(mats: PaletteMaterials): THREE.Group {
   const kit = new Kit()
   const cx = LOUNGE_X
-  kit.at(cx, 0, 5.9, 0, () => drawSofa(kit, mats, mats.sofaFabric))
-  kit.at(cx - 2.15, 0, 7.9, Math.PI / 2 - 0.15, () => drawArmchair(kit, mats, '#c08a4a'))
-  kit.at(cx + 2.15, 0, 7.9, -Math.PI / 2 + 0.15, () => drawArmchair(kit, mats, '#c08a4a'))
+  const sz = LOUNGE_SOFA.z
+  const tz0 = sz + 1.72
+  kit.at(cx, 0, sz, 0, () => drawSofa(kit, mats, mats.sofaFabric))
+  kit.at(cx - 2.15, 0, sz + 1.7, Math.PI / 2 - 0.15, () => drawArmchair(kit, mats, '#c08a4a'))
+  kit.at(cx + 2.15, 0, sz + 1.7, -Math.PI / 2 + 0.15, () => drawArmchair(kit, mats, '#c08a4a'))
 
   // Nested round coffee tables with magazines and cups
-  kit.cyl(mats.oak, 0.5, 0.5, 0.035, [cx - 0.1, 0.4, 7.75], { seg: 34, cast: true })
-  kit.cyl(mats.marbleLight, 0.32, 0.32, 0.025, [cx + 0.5, 0.31, 8.05], { seg: 28, cast: true })
-  for (const [tx, tz, r, h] of [[cx - 0.1, 7.75, 0.38, 0.385], [cx + 0.5, 8.05, 0.24, 0.3]] as const) {
+  kit.cyl(mats.oak, 0.42, 0.42, 0.035, [cx - 0.1, 0.4, tz0], { seg: 34, cast: true })
+  kit.cyl(mats.marbleLight, 0.28, 0.28, 0.025, [cx + 0.5, 0.31, tz0 + 0.18], { seg: 28, cast: true })
+  for (const [tx, tz, r, h] of [[cx - 0.1, tz0, 0.31, 0.385], [cx + 0.5, tz0 + 0.18, 0.2, 0.3]] as const) {
     for (let i = 0; i < 3; i += 1) {
       const a = (i * Math.PI * 2) / 3 + 0.5
       kit.cyl(mats.charcoal, 0.014, 0.012, h, [tx + Math.cos(a) * r, h / 2, tz + Math.sin(a) * r], { seg: 8 })
     }
   }
-  ;['#c2410c', '#f4f1ea', '#1f4e79'].forEach((color, i) => kit.box(color, [0.21, 0.008, 0.28], [cx - 0.3, 0.422 + i * 0.008, 7.72], { rot: [0, 0.3 - i * 0.25, 0] }))
-  kit.lathe('#e8e4da', [[0, 0], [0.05, 0], [0.1, 0.05], [0.093, 0.05], [0, 0.015]], [cx + 0.14, 0.418, 7.6], { seg: 18 })
-  for (let i = 0; i < 4; i += 1) kit.ball(['#f2a93b', '#c23b2e', '#7da63d', '#f2a93b'][i]!, 0.034, [cx + 0.14 + Math.cos(i * 1.6) * 0.04, 0.46, 7.6 + Math.sin(i * 1.6) * 0.04], { seg: 8 })
+  ;['#c2410c', '#f4f1ea', '#1f4e79'].forEach((color, i) => kit.box(color, [0.21, 0.008, 0.28], [cx - 0.3, 0.422 + i * 0.008, tz0 - 0.03], { rot: [0, 0.3 - i * 0.25, 0] }))
+  kit.lathe('#e8e4da', [[0, 0], [0.05, 0], [0.1, 0.05], [0.093, 0.05], [0, 0.015]], [cx + 0.14, 0.418, tz0 - 0.15], { seg: 18 })
+  for (let i = 0; i < 4; i += 1) kit.ball(['#f2a93b', '#c23b2e', '#7da63d', '#f2a93b'][i]!, 0.034, [cx + 0.14 + Math.cos(i * 1.6) * 0.04, 0.46, tz0 - 0.15 + Math.sin(i * 1.6) * 0.04], { seg: 8 })
 
   for (const { x, z, color, turn } of LOUNGE_BEANBAGS) kit.at(x, 0, z, turn, () => drawBeanbag(kit, color))
-  drawFloorLamp(kit, mats, cx - 1.65, 5.75)
-  drawSideTable(kit, mats, cx + 1.65, 6.15)
-  kit.lathe(mats.ceramicWhite, [[0, 0], [0.04, 0], [0.06, 0.07], [0.052, 0.07], [0, 0.06]], [cx + 1.65, 0.533, 6.15], { seg: 14 })
-  for (let l = 0; l < 14; l += 1) kit.leaf(LEAF_GREENS[l % 4]!, 0.16, 0.12, [cx + 1.65, 0.595, 6.15], 1 - l * 0.08, l * 2.4)
+  drawFloorLamp(kit, mats, cx - 1.65, sz - 0.1)
+  drawSideTable(kit, mats, cx + 1.65, sz + 0.1)
+  kit.lathe(mats.ceramicWhite, [[0, 0], [0.04, 0], [0.06, 0.07], [0.052, 0.07], [0, 0.06]], [cx + 1.65, 0.533, sz + 0.1], { seg: 14 })
+  for (let l = 0; l < 14; l += 1) kit.leaf(LEAF_GREENS[l % 4]!, 0.16, 0.12, [cx + 1.65, 0.595, sz + 0.1], 1 - l * 0.08, l * 2.4)
   return kit.build('lounge_furniture')
 }
 

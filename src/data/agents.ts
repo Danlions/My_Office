@@ -27,7 +27,7 @@ function deskOf(id: string): { x: number; z: number } {
 }
 
 /**
- * Tim Agent Iky: 19 agen (1 Orchestrator + 18 spesialis) dengan 75 skill dari gudang skill di komputer Iky.
+ * Tim Agent Iky: 19 agen (1 Orchestrator + 18 spesialis) dengan 180 skill dari gudang skill di komputer Iky.
  * AGENTS[0] tetap 00-orchestrator.
  */
 export const AGENTS: Agent[] = [
@@ -48,6 +48,28 @@ export const AGENTS: Agent[] = [
       { id: 'dispatching-parallel-agents', name: 'Dispatching Parallel Agents', source: 'skills', summary: 'Membagi sub-tugas independen ke beberapa agent secara paralel' },
       { id: 'subagent-driven-development', name: 'Subagent-Driven Development', source: 'skills', summary: 'Mengorkestrasi eksekusi rencana lewat subagent spesialis' },
       { id: 'change-impact', name: 'Change Impact', source: 'skills', summary: 'Memetakan dampak perubahan lintas modul dan dependensi' },
+      { id: 'tim-agent-iky', name: 'Tim Agent Iky', source: 'skills', summary: 'Alur 8 langkah, aturan umum, dan struktur folder Tim Agent Iky' },
+      { id: 'using-superpowers', name: 'Using Superpowers', source: 'skills', summary: 'Menentukan skill yang harus dipakai sebelum mulai bekerja' },
+      { id: 'writing-skills', name: 'Writing Skills', source: 'skills', summary: 'Membuat, mengubah, dan menguji skill sebelum dipakai' },
+      { id: 'writing-for-agents', name: 'Writing for Agents', source: 'skills', summary: 'Menulis dokumen yang dibaca agen, seperti AGENTS.md dan SKILL.md' },
+      { id: 'executing-plans', name: 'Executing Plans', source: 'skills', summary: 'Menjalankan rencana kerja langkah demi langkah di sesi yang sama' },
+      { id: 'claude-background-handoff', name: 'Claude Background Handoff', source: 'skills', summary: 'Menyerahkan percakapan ke agen latar agar pekerjaan langsung diteruskan' },
+      { id: 'conversation-to-spec', name: 'Conversation to Spec', source: 'skills', summary: 'Mengubah isi percakapan menjadi spesifikasi di pelacak tugas' },
+      { id: 'decision-questionnaire', name: 'Decision Questionnaire', source: 'skills', summary: 'Mengubah keputusan yang belum terjawab menjadi daftar pertanyaan' },
+      { id: 'executive-assistant', name: 'Executive Assistant', source: 'skills', summary: 'Menerima titipan tugas apa saja dan mengingat hal yang dipelajari' },
+      { id: 'grilling', name: 'Grilling', source: 'skills', summary: 'Menguji rencana atau ide lewat pertanyaan yang tajam' },
+      { id: 'issue-triage', name: 'Issue Triage', source: 'skills', summary: 'Memilah issue dan PR, lalu menulis brief yang siap dikerjakan' },
+      { id: 'large-work-planning', name: 'Large Work Planning', source: 'skills', summary: 'Memetakan pekerjaan besar menjadi tiket keputusan yang diselesaikan satu per satu' },
+      { id: 'matt-pocock-skill-router', name: 'Matt Pocock Skill Router', source: 'skills', summary: 'Memilih skill atau alur yang cocok untuk situasi saat ini' },
+      { id: 'matt-pocock-skills-setup', name: 'Matt Pocock Skills Setup', source: 'skills', summary: 'Menyiapkan pelacak tugas, label, dan dokumen untuk skill engineering' },
+      { id: 'message-repitch', name: 'Message Repitch', source: 'skills', summary: 'Menyampaikan ulang pesan yang belum dipahami pembaca' },
+      { id: 'plan-grilling', name: 'Plan Grilling', source: 'skills', summary: 'Wawancara mendalam untuk mempertajam rencana atau desain' },
+      { id: 'plan-grilling-with-docs', name: 'Plan Grilling with Docs', source: 'skills', summary: 'Mempertajam rencana sambil mencatat keputusan dan istilah' },
+      { id: 'plan-to-tickets', name: 'Plan to Tickets', source: 'skills', summary: 'Memecah rencana menjadi tiket beserta urutan ketergantungannya' },
+      { id: 'prompt-optimizer', name: 'Prompt Optimizer', source: 'skills', summary: 'Memeriksa draf prompt dan menulis versi yang lebih lengkap' },
+      { id: 'session-handoff', name: 'Session Handoff', source: 'skills', summary: 'Merangkum percakapan menjadi dokumen serah-terima untuk agen lain' },
+      { id: 'software-factory', name: 'Software Factory', source: 'skills', summary: 'Istilah bersama untuk merancang alur produksi software oleh agen' },
+      { id: 'workflow-spec-grilling', name: 'Workflow Spec Grilling', source: 'skills', summary: 'Menggali spesifikasi alur kerja yang ingin dibuat' },
     ],
     graph: {
       nodes: [
@@ -113,11 +135,19 @@ export const AGENTS: Agent[] = [
       'Membangun dashboard dan website React/Vite, API backend, skema database, integrasi Supabase, perbaikan bug, dan tes dasar.',
     desk: deskOf('02-software-web'),
     skills: [
-      { id: 'react-patterns', name: 'React Patterns', source: 'skills', summary: 'Pola React 18/19, hooks, state management, dan komposisi bersih' },
+      { id: 'vercel-web', name: 'Vercel Web', source: 'skills', summary: 'Aplikasi web dan AI di Vercel: React, Next.js, AI SDK, dan agen' },
       { id: 'typescript-patterns', name: 'TypeScript Patterns', source: 'skills', summary: 'Tipe ketat, kontrak domain eksplisit, dan arsitektur TypeScript' },
       { id: 'api-design', name: 'API Design', source: 'skills', summary: 'Desain endpoint REST, validasi payload, paginasi, dan kode status' },
       { id: 'supabase', name: 'Supabase', source: 'skills', summary: 'Integrasi database, auth, storage, dan edge functions Supabase' },
       { id: 'systematic-debugging', name: 'Systematic Debugging', source: 'skills', summary: 'Investigasi akar masalah bug secara sistematis sebelum patch' },
+      { id: 'frontend-patterns', name: 'Frontend Patterns', source: 'skills', summary: 'Pola frontend React dan Next.js, state, serta performa' },
+      { id: 'nextjs-turbopack', name: 'Next.js Turbopack', source: 'skills', summary: 'Panduan Next.js 16 ke atas dengan bundler Turbopack' },
+      { id: 'vue-patterns', name: 'Vue Patterns', source: 'skills', summary: 'Pola Vue 3, Pinia, Vue Router, dan Nuxt' },
+      { id: 'typescript-expert', name: 'TypeScript Expert', source: 'skills', summary: 'Tipe tingkat lanjut, performa, monorepo, dan migrasi TypeScript' },
+      { id: 'migrate-to-shoehorn', name: 'Migrate to Shoehorn', source: 'skills', summary: 'Mengganti type assertion di file tes dengan shoehorn' },
+      { id: 'diagnosing-bugs', name: 'Diagnosing Bugs', source: 'skills', summary: 'Langkah diagnosis untuk bug sulit dan penurunan performa' },
+      { id: 'spec-implementation', name: 'Spec Implementation', source: 'skills', summary: 'Mengerjakan fitur berdasarkan spesifikasi atau kumpulan tiket' },
+      { id: 'ticket-graph-implementation', name: 'Ticket Graph Implementation', source: 'skills', summary: 'Mengerjakan tiket hasil pemecahan rencana sampai menjadi kode' },
     ],
     graph: {
       nodes: [
@@ -148,6 +178,11 @@ export const AGENTS: Agent[] = [
       { id: 'ui-ux-design', name: 'UI/UX Design', source: 'skills', summary: 'Alur pengguna, design token, tata letak responsif, dan spesifikasi komponen' },
       { id: 'antislop', name: 'Antislop', source: 'skills', summary: 'Menyaring tampilan yang generik agar antarmuka berkarakter dan mudah dibaca' },
       { id: 'a11y-debugging', name: 'A11y Debugging', source: 'skills', summary: 'Audit aksesibilitas HTML semantik, ARIA, dan navigasi keyboard' },
+      { id: 'design-system', name: 'Design System', source: 'skills', summary: 'Menyusun atau memeriksa design system dari kode yang sudah ada' },
+      { id: 'unslop', name: 'Unslop', source: 'skills', summary: 'Mengubah UI yang tampak buatan AI menjadi desain yang berkarakter' },
+      { id: 'ui-canvas', name: 'UI Canvas', source: 'skills', summary: 'Menampilkan mockup komponen di kanvas browser yang bisa langsung diedit' },
+      { id: 'throwaway-prototype', name: 'Throwaway Prototype', source: 'skills', summary: 'Prototipe sekali pakai untuk menjawab pertanyaan desain' },
+      { id: 'visual-style', name: 'Visual Style', source: 'skills', summary: 'Menyimpan dan menerapkan gaya visual lewat file visual-style.md' },
     ],
     graph: {
       nodes: [
@@ -178,6 +213,9 @@ export const AGENTS: Agent[] = [
       { id: 'frontend-slides', name: 'Frontend Slides', source: 'skills', summary: 'Pembuatan slide interaktif berbasis web/HTML yang rapi' },
       { id: 'ui-ux-design', name: 'UI/UX Design', source: 'skills', summary: 'Alur pengguna, design token, tata letak responsif, dan spesifikasi komponen' },
       { id: 'google-workspace', name: 'Google Workspace', source: 'skills', summary: 'Menulis dan merapikan dokumen, tabel, dan slide di Google Workspace' },
+      { id: 'perfect-docs', name: 'Perfect Docs', source: 'skills', summary: 'Menata situs dokumentasi: mulai cepat, panduan, dan referensi' },
+      { id: 'beautiful-mermaid', name: 'Beautiful Mermaid', source: 'skills', summary: 'Mengubah diagram Mermaid menjadi gambar SVG dan PNG' },
+      { id: 'slideshow', name: 'Slideshow', source: 'skills', summary: 'Slide presentasi HyperFrames dengan mode presenter dan catatan' },
     ],
     graph: {
       nodes: [
@@ -209,6 +247,14 @@ export const AGENTS: Agent[] = [
       { id: 'blender-motion-state-inspection', name: 'Blender Motion Inspection', source: 'skills', summary: 'Inspeksi rig, kontak lantai, dan arah hadap karakter 3D' },
       { id: 'sand3d', name: 'Sand3D', source: 'skills', summary: 'Alat bantu untuk pekerjaan model 3D' },
       { id: 'jolteon', name: 'Jolteon', source: 'skills', summary: 'Alat bantu pekerjaan 3D, dipakai bersama MCP jolteon' },
+      { id: 'blockbench-plugins', name: 'Blockbench Plugins', source: 'skills', summary: 'Membuat dan memperbaiki plugin untuk Blockbench' },
+      { id: 'bonedry', name: 'Bonedry', source: 'skills', summary: 'Rig, animasi, simulasi, dan ekspor rakitan mekanis serta karakter' },
+      { id: 'hullyeah', name: 'Hullyeah', source: 'skills', summary: 'Memperbaiki, meringankan, dan menyiapkan mesh 3D hasil scan atau AI' },
+      { id: 'sculta', name: 'Sculta', source: 'skills', summary: 'Membuat, mengubah, dan mengekspor model 3D polihedral' },
+      { id: 'character-rigging', name: 'Character Rigging', source: 'skills', summary: 'Rig karakter 2D dari bagian, poros, dan lapisan' },
+      { id: 'pose-library-design', name: 'Pose Library Design', source: 'skills', summary: 'Pustaka pose, siklus gerak, dan ekspresi karakter 2D' },
+      { id: 'svg-character-animation', name: 'SVG Character Animation', source: 'skills', summary: 'Menganimasikan karakter SVG dengan GSAP, CSS, atau Remotion' },
+      { id: 'rig-2d-pngtuber', name: 'Rig 2D PNGTuber', source: 'skills', summary: 'Memecah avatar 2D menjadi lapisan lalu membuatnya menoleh, berkedip, dan bicara' },
     ],
     graph: {
       nodes: [
@@ -240,6 +286,31 @@ export const AGENTS: Agent[] = [
       { id: 'hyperframes', name: 'HyperFrames', source: 'skills', summary: 'Render animasi HTML/CSS menjadi video motion graphic presisi' },
       { id: 'remotion', name: 'Remotion', source: 'skills', summary: 'Membuat video terprogram dan caption berbasis React' },
       { id: 'kinetic-typography', name: 'Kinetic Typography', source: 'skills', summary: 'Animasi tipografi kinetik dan video lirik tersinkronisasi beat' },
+      { id: 'motion-graphic-3d', name: 'Motion Graphic 3D', source: 'skills', summary: 'Motion graphic 3D edukasi format 16:9 dan 9:16 dengan Remotion dan Three.js' },
+      { id: 'animation-principles', name: 'Animation Principles', source: 'skills', summary: 'Membuat gerak terasa alami, tidak kaku atau melayang' },
+      { id: 'caption-animation', name: 'Caption Animation', source: 'skills', summary: 'Caption beranimasi per kata, gaya karaoke, dan sorotan' },
+      { id: 'dreamina-canvas-cli', name: 'Dreamina Canvas CLI', source: 'skills', summary: 'Membuat gambar, video, audio, dan model 3D lewat Dreamina' },
+      { id: 'editable-export', name: 'Editable Export', source: 'skills', summary: 'Menyerahkan salinan video yang elemennya masih bisa diedit' },
+      { id: 'figma', name: 'Figma', source: 'skills', summary: 'Membawa aset, token, dan storyboard Figma ke video HyperFrames' },
+      { id: 'ghost-editor', name: 'Ghost Editor', source: 'skills', summary: 'Mengubah rekaman bicara mentah menjadi reel vertikal siap tayang' },
+      { id: 'heygen-avatar', name: 'HeyGen Avatar', source: 'skills', summary: 'Membuat avatar HeyGen dengan wajah dan suara yang tetap' },
+      { id: 'heygen-translate', name: 'HeyGen Translate', source: 'skills', summary: 'Menerjemahkan dan menyulih suara video dengan gerak bibir yang selaras' },
+      { id: 'heygen-video', name: 'HeyGen Video', source: 'skills', summary: 'Membuat video presenter lewat HeyGen' },
+      { id: 'lower-thirds', name: 'Lower Thirds', source: 'skills', summary: 'Nama dan judul beranimasi di bagian bawah layar' },
+      { id: 'make-the-film', name: 'Make the Film', source: 'skills', summary: 'Menggarap film pendek dari brief terbuka, gambar dan suaranya' },
+      { id: 'media-picker', name: 'Media Picker', source: 'skills', summary: 'Memilih B-roll, musik, foto, dan efek suara yang cocok' },
+      { id: 'motion-graphics', name: 'Motion Graphics', source: 'skills', summary: 'Motion graphic singkat untuk teks, angka, grafik, dan logo' },
+      { id: 'runway-studio', name: 'Runway Studio', source: 'skills', summary: 'Membuat video, gambar, dan audio lewat Runway' },
+      { id: 'shot-composition', name: 'Shot Composition', source: 'skills', summary: 'Menata bingkai, grid, dan titik fokus gambar' },
+      { id: 'talking-head-cut', name: 'Talking Head Cut', source: 'skills', summary: 'Membersihkan rekaman orang bicara dari jeda dan salah ucap' },
+      { id: 'tren-sync-sound', name: 'Tren Sync Sound', source: 'skills', summary: 'Mencocokkan video tren dengan waktu pada sound aslinya' },
+      { id: 'video-check', name: 'Video Check', source: 'skills', summary: 'Memeriksa video jadi dan memperbaiki kesalahannya sebelum dikirim' },
+      { id: 'video-delivery-specs', name: 'Video Delivery Specs', source: 'skills', summary: 'Ukuran, rasio, dan setelan ekspor untuk tiap platform' },
+      { id: 'video-download', name: 'Video Download', source: 'skills', summary: 'Mengunduh video dan audio dengan yt-dlp' },
+      { id: 'video-understand', name: 'Video Understand', source: 'skills', summary: 'Memahami isi video dari potongan gambar dan transkripnya' },
+      { id: 'media-use', name: 'Media Use', source: 'skills', summary: 'Mencari atau membuat media untuk video HyperFrames' },
+      { id: 'reverse-any-video', name: 'Reverse Any Video', source: 'skills', summary: 'Menyusun ulang video menjadi proyek HyperFrames yang bisa diedit' },
+      { id: 'style-sampling', name: 'Style Sampling', source: 'skills', summary: 'Membuat episode baru dengan gaya video yang sudah terbukti' },
     ],
     graph: {
       nodes: [
@@ -272,6 +343,9 @@ export const AGENTS: Agent[] = [
       { id: 'explainer-video', name: 'Explainer Video', source: 'skills', summary: 'Struktur naskah video penjelasan singkat dengan hook dan alur scene' },
       { id: 'seo', name: 'SEO', source: 'skills', summary: 'Optimasi judul, kata kunci, dan deskripsi konten agar mudah ditemukan' },
       { id: 'canva-instagram-post', name: 'Canva Instagram Post', source: 'skills', summary: 'Penyusunan materi visual feed/carousel/story edukasi di Canva' },
+      { id: 'long-form-writing', name: 'Long-form Writing', source: 'skills', summary: 'Menyusun tulisan panjang dari catatan mentah' },
+      { id: 'interactive-teaching', name: 'Interactive Teaching', source: 'skills', summary: 'Mengajarkan keterampilan atau konsep baru secara bertahap' },
+      { id: 'scaffold-exercises', name: 'Scaffold Exercises', source: 'skills', summary: 'Menyiapkan folder latihan berisi soal, solusi, dan penjelasan' },
     ],
     graph: {
       nodes: [
@@ -304,6 +378,7 @@ export const AGENTS: Agent[] = [
       { id: 'exa-search', name: 'Exa Search', source: 'skills', summary: 'Pencarian neural untuk referensi web, repositori, dan studi kasus' },
       { id: 'market-research', name: 'Market Research', source: 'skills', summary: 'Analisis tren pasar, kompetitor, dan preferensi audiens' },
       { id: 'video-breakdown', name: 'Video Breakdown', source: 'skills', summary: 'Bedah referensi video tren shot-by-shot untuk tim konten dan video' },
+      { id: 'primary-source-research', name: 'Primary Source Research', source: 'skills', summary: 'Meneliti pertanyaan dari sumber utama dan mencatat hasilnya' },
     ],
     graph: {
       nodes: [
@@ -336,6 +411,9 @@ export const AGENTS: Agent[] = [
       { id: 'codebase-onboarding', name: 'Codebase Onboarding', source: 'skills', summary: 'Pemetaan struktur repositori, titik masuk, dan peta arsip proyek' },
       { id: 'domain-modeling', name: 'Domain Modeling', source: 'skills', summary: 'Menyusun istilah, batas, dan hubungan antar bagian proyek' },
       { id: 'code-tour', name: 'Code Tour', source: 'skills', summary: 'Membuat tur berurutan untuk mengenal isi repositori' },
+      { id: 'codebase-design', name: 'Codebase Design', source: 'skills', summary: 'Merancang modul yang dalam dengan antarmuka sederhana' },
+      { id: 'improve-codebase-architecture', name: 'Improve Codebase Architecture', source: 'skills', summary: 'Mencari bagian kode yang strukturnya bisa diperbaiki' },
+      { id: 'typescript-deep-modules-setup', name: 'TypeScript Deep Modules Setup', source: 'skills', summary: 'Menjaga batas antar paket TypeScript dengan dependency-cruiser' },
     ],
     graph: {
       nodes: [
@@ -365,9 +443,16 @@ export const AGENTS: Agent[] = [
     skills: [
       { id: 'git-workflow', name: 'Git Workflow', source: 'skills', summary: 'Branching, commit konvensional bahasa Inggris, tagging, dan rollback' },
       { id: 'deployment-patterns', name: 'Deployment Patterns', source: 'skills', summary: 'Strategi rilis produksi, health check, dan checklist kesiapan deploy' },
-      { id: 'deployments-cicd', name: 'Deployments CI/CD', source: 'skills', summary: 'Otomasi pipeline CI/CD, preview deploy, dan promosi produksi' },
       { id: 'wrangler', name: 'Cloudflare Wrangler', source: 'skills', summary: 'Build dan deploy aplikasi ke Cloudflare Workers / Pages' },
-      { id: 'env-vars', name: 'Environment Variables', source: 'skills', summary: 'Pengelolaan variabel lingkungan dan secret deploy secara aman' },
+      { id: 'vercel-deploy', name: 'Vercel Deploy', source: 'skills', summary: 'Deploy, variabel lingkungan, domain, dan cache di Vercel' },
+      { id: 'upload-and-release', name: 'Upload and Release', source: 'skills', summary: 'Mengunggah video ke TikTok, YouTube, dan Instagram setelah checklist disetujui' },
+      { id: 'git-guardrails-claude-code', name: 'Git Guardrails', source: 'skills', summary: 'Memblokir perintah git yang berbahaya sebelum dijalankan' },
+      { id: 'finishing-a-development-branch', name: 'Finishing a Development Branch', source: 'skills', summary: 'Menutup pekerjaan di branch setelah semua tes lulus' },
+      { id: 'using-git-worktrees', name: 'Using Git Worktrees', source: 'skills', summary: 'Memisahkan ruang kerja fitur dengan git worktree' },
+      { id: 'pull-request-writing', name: 'Pull Request Writing', source: 'skills', summary: 'Menulis isi pull request yang jelas' },
+      { id: 'bash-wizard-generator', name: 'Bash Wizard Generator', source: 'skills', summary: 'Membuat panduan bash interaktif untuk langkah yang hanya bisa dilakukan orang' },
+      { id: 'terraform-patterns', name: 'Terraform Patterns', source: 'skills', summary: 'Infrastruktur sebagai kode dengan Terraform dan OpenTofu' },
+      { id: 'kubernetes-patterns', name: 'Kubernetes Patterns', source: 'skills', summary: 'Workload, hak akses, dan debugging di Kubernetes' },
     ],
     graph: {
       nodes: [
@@ -396,10 +481,10 @@ export const AGENTS: Agent[] = [
     desk: deskOf('11-security'),
     skills: [
       { id: 'security-review', name: 'Security Review', source: 'skills', summary: 'Checklist audit keamanan menyeluruh: secret, input, XSS, CSRF, dan header' },
-      { id: 'auth', name: 'Auth Security', source: 'skills', summary: 'Pemeriksaan otentikasi, sesi, hash kata sandi, dan kontrol akses' },
-      { id: 'client-side-security', name: 'Client-Side Security', source: 'skills', summary: 'Proteksi CSP, iframe sandbox, sanitasi DOM, dan keamanan sisi klien' },
       { id: 'firebase-security-rules-auditor', name: 'Security Rules Auditor', source: 'skills', summary: 'Audit aturan keamanan database dan kontrol izin akses data' },
       { id: 'cloudflare-one', name: 'Cloudflare One', source: 'skills', summary: 'Kebijakan akses zero-trust dan pengamanan endpoint jaringan' },
+      { id: 'vercel-security', name: 'Vercel Security', source: 'skills', summary: 'Login, CSP, perlindungan bot, dan firewall di Vercel' },
+      { id: 'cookie-debugging', name: 'Cookie Debugging', source: 'skills', summary: 'Memeriksa cookie, sesi, dan masalah login di browser' },
     ],
     graph: {
       nodes: [
@@ -432,6 +517,12 @@ export const AGENTS: Agent[] = [
       { id: 'requesting-code-review', name: 'Requesting Code Review', source: 'skills', summary: 'Review terstruktur kualitas implementasi terhadap spesifikasi' },
       { id: 'code-review', name: 'Code Review', source: 'skills', summary: 'Memeriksa perubahan kode untuk mencari bug sebelum diloloskan' },
       { id: 'e2e-testing', name: 'E2E Testing', source: 'skills', summary: 'Pengujian alur ujung-ke-ujung di browser dengan Playwright' },
+      { id: 'receiving-code-review', name: 'Receiving Code Review', source: 'skills', summary: 'Menilai masukan review sebelum menerapkannya' },
+      { id: 'session-retrospective', name: 'Session Retrospective', source: 'skills', summary: 'Meninjau jalannya sesi kerja untuk perbaikan berikutnya' },
+      { id: 'diagnosing-superpowers', name: 'Diagnosing Superpowers', source: 'skills', summary: 'Mencari sebab sesi kerja agen berjalan tidak sesuai rencana' },
+      { id: 'tdd-testing', name: 'TDD Testing', source: 'skills', summary: 'Menulis tes yang gagal dulu, baru kodenya' },
+      { id: 'python-testing', name: 'Python Testing', source: 'skills', summary: 'Strategi tes Python dengan pytest, fixture, dan mocking' },
+      { id: 'react-testing', name: 'React Testing', source: 'skills', summary: 'Tes komponen React dengan Testing Library dan Vitest' },
     ],
     graph: {
       nodes: [
@@ -461,6 +552,7 @@ export const AGENTS: Agent[] = [
     skills: [
       { id: 'elevenlabs', name: 'ElevenLabs', source: 'skills', summary: 'Text-to-speech, transkripsi, konversi suara, dan isolasi suara' },
       { id: 'sound-effects', name: 'Sound Effects', source: 'skills', summary: 'Membuat dan menata efek suara untuk video dan game' },
+      { id: 'transcribe', name: 'Transcribe', source: 'skills', summary: 'Mentranskripsi ucapan di komputer sendiri dengan waktu tiap kata' },
     ],
     graph: {
       nodes: [
@@ -493,6 +585,18 @@ export const AGENTS: Agent[] = [
       { id: 'postgres-patterns', name: 'Postgres Patterns', source: 'skills', summary: 'Desain skema PostgreSQL, indeks, dan optimasi query' },
       { id: 'docker-patterns', name: 'Docker Patterns', source: 'skills', summary: 'Image dan Compose yang kecil, aman, dan bisa diulang' },
       { id: 'database-migrations', name: 'Database Migrations', source: 'skills', summary: 'Perubahan skema dan pemindahan data dengan jalur rollback' },
+      { id: 'coding-standards', name: 'Coding Standards', source: 'skills', summary: 'Aturan dasar penamaan, keterbacaan, dan mutu kode' },
+      { id: 'django-patterns', name: 'Django Patterns', source: 'skills', summary: 'Arsitektur Django, API DRF, dan ORM' },
+      { id: 'dotnet-patterns', name: '.NET Patterns', source: 'skills', summary: 'Pola C# dan .NET, dependency injection, dan async' },
+      { id: 'java-coding-standards', name: 'Java Coding Standards', source: 'skills', summary: 'Standar kode Java untuk Spring Boot dan Quarkus' },
+      { id: 'kotlin-patterns', name: 'Kotlin Patterns', source: 'skills', summary: 'Pola Kotlin, coroutine, dan null safety' },
+      { id: 'laravel-patterns', name: 'Laravel Patterns', source: 'skills', summary: 'Arsitektur Laravel, Eloquent, queue, dan cache' },
+      { id: 'nestjs-patterns', name: 'NestJS Patterns', source: 'skills', summary: 'Modul, controller, validasi, dan guard di NestJS' },
+      { id: 'prisma-patterns', name: 'Prisma Patterns', source: 'skills', summary: 'Skema, query, dan transaksi dengan Prisma ORM' },
+      { id: 'mysql-patterns', name: 'MySQL Patterns', source: 'skills', summary: 'Skema, indeks, dan replikasi MySQL atau MariaDB' },
+      { id: 'redis-patterns', name: 'Redis Patterns', source: 'skills', summary: 'Cache, lock, rate limit, dan pub/sub dengan Redis' },
+      { id: 'springboot-patterns', name: 'Spring Boot Patterns', source: 'skills', summary: 'API, lapisan layanan, dan akses data Spring Boot' },
+      { id: 'artifacts', name: 'Cloudflare Artifacts', source: 'skills', summary: 'Penyimpanan berversi yang cocok dengan Git di Cloudflare' },
     ],
     graph: {
       nodes: [
@@ -611,6 +715,7 @@ export const AGENTS: Agent[] = [
       { id: 'minecraft-parody', name: 'Minecraft Parody', source: 'skills', summary: 'Membuat ulang klip sebagai parodi bergaya Minecraft' },
       { id: 'minecraft-skin', name: 'Minecraft Skin', source: 'skills', summary: 'Membuat skin karakter Minecraft' },
       { id: 'minecraft-world', name: 'Minecraft World', source: 'skills', summary: 'Membangun dunia dan latar 3D bergaya Minecraft' },
+      { id: 'avatar-2d-canvas', name: 'Avatar 2D Canvas', source: 'skills', summary: 'Membuat avatar anime 2D dari skin Minecraft' },
     ],
     graph: {
       nodes: [

@@ -14,6 +14,9 @@ skills:
   - codebase-onboarding
   - domain-modeling
   - code-tour
+  - codebase-design
+  - improve-codebase-architecture
+  - typescript-deep-modules-setup
 ---
 
 # File & Folder Manager
@@ -52,3 +55,6 @@ Semua agent, Release (struktur sebelum commit)
 | `codebase-onboarding` | `skills` | Pemetaan struktur repositori, titik masuk, dan peta arsip proyek |
 | `domain-modeling` | `skills` | Menyusun istilah, batas, dan hubungan antar bagian proyek |
 | `code-tour` | `skills` | Membuat tur berurutan untuk mengenal isi repositori |
+| `codebase-design` | `skills` | Merancang modul yang dalam dengan antarmuka sederhana |
+| `improve-codebase-architecture` | `skills` | Mencari bagian kode yang strukturnya bisa diperbaiki |
+| `typescript-deep-modules-setup` | `skills` | Menjaga batas antar paket TypeScript dengan dependency-cruiser |

@@ -14,6 +14,7 @@ skills:
   - minecraft-parody
   - minecraft-skin
   - minecraft-world
+  - avatar-2d-canvas
 ---
 
 # Minecraft Studio
@@ -50,3 +51,4 @@ Video & Motion, 3D & Animasi, Supervisor
 | `minecraft-parody` | `skills` | Membuat ulang klip sebagai parodi bergaya Minecraft |
 | `minecraft-skin` | `skills` | Membuat skin karakter Minecraft |
 | `minecraft-world` | `skills` | Membangun dunia dan latar 3D bergaya Minecraft |
+| `avatar-2d-canvas` | `skills` | Membuat avatar anime 2D dari skin Minecraft |

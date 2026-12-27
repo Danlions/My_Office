@@ -12,6 +12,9 @@ skills:
   - frontend-slides
   - ui-ux-design
   - google-workspace
+  - perfect-docs
+  - beautiful-mermaid
+  - slideshow
 ---
 
 # Dokumen
@@ -48,3 +51,6 @@ Researcher (sumber), Supervisor, File Manager (penyimpanan)
 | `frontend-slides` | `skills` | Pembuatan slide interaktif berbasis web/HTML yang rapi |
 | `ui-ux-design` | `skills` | Alur pengguna, design token, tata letak responsif, dan spesifikasi komponen |
 | `google-workspace` | `skills` | Menulis dan merapikan dokumen, tabel, dan slide di Google Workspace |
+| `perfect-docs` | `skills` | Menata situs dokumentasi: mulai cepat, panduan, dan referensi |
+| `beautiful-mermaid` | `skills` | Mengubah diagram Mermaid menjadi gambar SVG dan PNG |
+| `slideshow` | `skills` | Slide presentasi HyperFrames dengan mode presenter dan catatan |

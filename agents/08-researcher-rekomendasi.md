@@ -14,6 +14,7 @@ skills:
   - exa-search
   - market-research
   - video-breakdown
+  - primary-source-research
 ---
 
 # Researcher & Rekomendasi
@@ -52,3 +53,4 @@ Semua agent (pemasok referensi), Supervisor
 | `exa-search` | `skills` | Pencarian neural untuk referensi web, repositori, dan studi kasus |
 | `market-research` | `skills` | Analisis tren pasar, kompetitor, dan preferensi audiens |
 | `video-breakdown` | `skills` | Bedah referensi video tren shot-by-shot untuk tim konten dan video |
+| `primary-source-research` | `skills` | Meneliti pertanyaan dari sumber utama dan mencatat hasilnya |

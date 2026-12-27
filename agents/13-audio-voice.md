@@ -12,6 +12,7 @@ tools:
 skills:
   - elevenlabs
   - sound-effects
+  - transcribe
 ---
 
 # Audio & Voice
@@ -46,3 +47,4 @@ Video & Motion, Supervisor
 |---|---|---|
 | `elevenlabs` | `skills` | Text-to-speech, transkripsi, konversi suara, dan isolasi suara |
 | `sound-effects` | `skills` | Membuat dan menata efek suara untuk video dan game |
+| `transcribe` | `skills` | Mentranskripsi ucapan di komputer sendiri dengan waktu tiap kata |

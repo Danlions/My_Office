@@ -246,7 +246,7 @@ describe('App', () => {
 
     // Berpindah ke Video & Motion harus membuka Skill Agen kembali dari awal
     fireEvent.click(screen.getByRole('button', { name: 'pilih-video-motion' }))
-    const vmSkillsBtn = screen.getByRole('button', { name: /Skill Agen \(4\)/i })
+    const vmSkillsBtn = screen.getByRole('button', { name: /Skill Agen \(29\)/i })
     expect(vmSkillsBtn.getAttribute('aria-expanded')).toBe('true')
   })
 

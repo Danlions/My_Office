@@ -280,6 +280,6 @@ describe('data agen Tim Agent Iky (19 agen), ruangan & server MCP', () => {
       expect(content).toContain('## Skill Terverifikasi')
     }
 
-    expect(globalSkills.size).toBe(75)
+    expect(globalSkills.size).toBe(180)
   })
 })

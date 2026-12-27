@@ -14,6 +14,12 @@ skills:
   - requesting-code-review
   - code-review
   - e2e-testing
+  - receiving-code-review
+  - session-retrospective
+  - diagnosing-superpowers
+  - tdd-testing
+  - python-testing
+  - react-testing
 ---
 
 # Supervisor
@@ -52,3 +58,9 @@ Orchestrator (melapor), semua agent
 | `requesting-code-review` | `skills` | Review terstruktur kualitas implementasi terhadap spesifikasi |
 | `code-review` | `skills` | Memeriksa perubahan kode untuk mencari bug sebelum diloloskan |
 | `e2e-testing` | `skills` | Pengujian alur ujung-ke-ujung di browser dengan Playwright |
+| `receiving-code-review` | `skills` | Menilai masukan review sebelum menerapkannya |
+| `session-retrospective` | `skills` | Meninjau jalannya sesi kerja untuk perbaikan berikutnya |
+| `diagnosing-superpowers` | `skills` | Mencari sebab sesi kerja agen berjalan tidak sesuai rencana |
+| `tdd-testing` | `skills` | Menulis tes yang gagal dulu, baru kodenya |
+| `python-testing` | `skills` | Strategi tes Python dengan pytest, fixture, dan mocking |
+| `react-testing` | `skills` | Tes komponen React dengan Testing Library dan Vitest |

@@ -967,16 +967,36 @@ export interface ShelfArt {
   volumes: readonly string[]
 }
 
-/** Size of one shelf cell in the atlas: a title strip above a row of readable spines, at most a quarter of the shelf wide. */
-export const SHELF_ATLAS = { cols: 4, rows: 5, cellW: 512, cellH: 288, titleH: 64, minSlots: 4 } as const
+/** Library atlas: title strips on top, then rows of readable spines. A shelf uses one to three rows, at most ten books each. */
+export const SHELF_ATLAS = { cols: 4, cellW: 512, titleH: 64, rowH: 224, minSlots: 4, maxSlots: 10 } as const
 
-/** One texture for all library shelves: every cell holds a section title and its skill volumes. */
+/** How the skill volumes of one shelf are spread over its rows. */
+export function shelfRows(volumes: number): { rows: number; slots: number } {
+  const rows = Math.max(1, Math.ceil(volumes / SHELF_ATLAS.maxSlots))
+  return { rows, slots: Math.max(SHELF_ATLAS.minSlots, Math.ceil(volumes / rows)) }
+}
+
+/** Pixel size of the atlas and the place of every spine row in it. */
+export function shelfAtlasLayout(counts: readonly number[]): { width: number; height: number; titlesH: number; firstRow: number[] } {
+  const { cols, cellW, titleH, rowH } = SHELF_ATLAS
+  const firstRow: number[] = []
+  let total = 0
+  for (const count of counts) {
+    firstRow.push(total)
+    total += shelfRows(count).rows
+  }
+  const titlesH = Math.ceil(counts.length / cols) * titleH
+  return { width: cols * cellW, height: titlesH + Math.ceil(total / cols) * rowH, titlesH, firstRow }
+}
+
+/** One texture for all library shelves: a title per shelf and its skill volumes. */
 export function skillShelfAtlasTexture(shelves: readonly ShelfArt[]): THREE.CanvasTexture {
-  const { cols, rows, cellW, cellH, titleH, minSlots } = SHELF_ATLAS
-  return getOrCreateTexture('skill-shelf-atlas', cols * cellW, rows * cellH, (ctx) => {
+  const { cols, cellW, titleH, rowH } = SHELF_ATLAS
+  const { width, height, titlesH, firstRow } = shelfAtlasLayout(shelves.map((s) => s.volumes.length))
+  return getOrCreateTexture('skill-shelf-atlas', width, height, (ctx) => {
     shelves.forEach(({ title, accent, volumes }, i) => {
       const x = (i % cols) * cellW
-      const y = Math.floor(i / cols) * cellH
+      const y = Math.floor(i / cols) * titleH
       ctx.fillStyle = '#16211c'
       ctx.fillRect(x, y, cellW, titleH)
       ctx.fillStyle = accent
@@ -991,21 +1011,23 @@ export function skillShelfAtlasTexture(shelves: readonly ShelfArt[]): THREE.Canv
       } while (size > 14 && ctx.measureText(title).width > cellW - 48)
       ctx.fillText(title, x + 30, y + titleH / 2 + 1)
 
-      const spine = cellW / Math.max(minSlots, volumes.length)
-      const h = cellH - titleH
+      const { slots } = shelfRows(volumes.length)
+      const spine = cellW / slots
       volumes.forEach((name, v) => {
-        const sx = x + v * spine
+        const cell = firstRow[i]! + Math.floor(v / slots)
+        const sx = (cell % cols) * cellW + (v % slots) * spine
+        const sy = titlesH + Math.floor(cell / cols) * rowH
         ctx.fillStyle = accent
-        ctx.fillRect(sx, y + titleH, spine, h)
+        ctx.fillRect(sx, sy, spine, rowH)
         ctx.fillStyle = v % 2 ? 'rgba(0, 0, 0, 0.2)' : 'rgba(255, 255, 255, 0.08)'
-        ctx.fillRect(sx, y + titleH, spine, h)
+        ctx.fillRect(sx, sy, spine, rowH)
         ctx.fillStyle = 'rgba(0, 0, 0, 0.4)'
-        ctx.fillRect(sx, y + titleH, 3, h)
+        ctx.fillRect(sx, sy, 3, rowH)
         ctx.fillStyle = '#f1dca7'
-        ctx.fillRect(sx + 3, y + titleH + 12, spine - 3, 4)
-        ctx.fillRect(sx + 3, y + cellH - 16, spine - 3, 4)
+        ctx.fillRect(sx + 3, sy + 12, spine - 3, 4)
+        ctx.fillRect(sx + 3, sy + rowH - 16, spine - 3, 4)
         ctx.save()
-        ctx.translate(sx + spine / 2 + 1, y + titleH + h / 2)
+        ctx.translate(sx + spine / 2 + 1, sy + rowH / 2)
         ctx.rotate(-Math.PI / 2)
         ctx.fillStyle = '#ffffff'
         ctx.textAlign = 'center'
@@ -1013,7 +1035,7 @@ export function skillShelfAtlasTexture(shelves: readonly ShelfArt[]): THREE.Canv
         do {
           ctx.font = `600 ${font}px system-ui, sans-serif`
           font -= 1
-        } while (font > 10 && ctx.measureText(name).width > h - 48)
+        } while (font > 10 && ctx.measureText(name).width > rowH - 48)
         ctx.fillText(name, 0, 0)
         ctx.restore()
       })

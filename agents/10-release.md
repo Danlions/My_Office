@@ -11,9 +11,16 @@ tools:
 skills:
   - git-workflow
   - deployment-patterns
-  - deployments-cicd
   - wrangler
-  - env-vars
+  - vercel-deploy
+  - upload-and-release
+  - git-guardrails-claude-code
+  - finishing-a-development-branch
+  - using-git-worktrees
+  - pull-request-writing
+  - bash-wizard-generator
+  - terraform-patterns
+  - kubernetes-patterns
 ---
 
 # Release (Commit, Push, Deploy, Upload)
@@ -49,6 +56,13 @@ Security, Supervisor, File Manager
 |---|---|---|
 | `git-workflow` | `skills` | Branching, commit konvensional bahasa Inggris, tagging, dan rollback |
 | `deployment-patterns` | `skills` | Strategi rilis produksi, health check, dan checklist kesiapan deploy |
-| `deployments-cicd` | `skills` | Otomasi pipeline CI/CD, preview deploy, dan promosi produksi |
 | `wrangler` | `skills` | Build dan deploy aplikasi ke Cloudflare Workers / Pages |
-| `env-vars` | `skills` | Pengelolaan variabel lingkungan dan secret deploy secara aman |
+| `vercel-deploy` | `skills` | Deploy, variabel lingkungan, domain, dan cache di Vercel |
+| `upload-and-release` | `skills` | Mengunggah video ke TikTok, YouTube, dan Instagram setelah checklist disetujui |
+| `git-guardrails-claude-code` | `skills` | Memblokir perintah git yang berbahaya sebelum dijalankan |
+| `finishing-a-development-branch` | `skills` | Menutup pekerjaan di branch setelah semua tes lulus |
+| `using-git-worktrees` | `skills` | Memisahkan ruang kerja fitur dengan git worktree |
+| `pull-request-writing` | `skills` | Menulis isi pull request yang jelas |
+| `bash-wizard-generator` | `skills` | Membuat panduan bash interaktif untuk langkah yang hanya bisa dilakukan orang |
+| `terraform-patterns` | `skills` | Infrastruktur sebagai kode dengan Terraform dan OpenTofu |
+| `kubernetes-patterns` | `skills` | Workload, hak akses, dan debugging di Kubernetes |

@@ -1,9 +1,8 @@
 import * as THREE from 'three'
-import { FLOOR_HEIGHT, LIFT_LOBBY, UPPER_OFFSET, WALL_HEIGHT, floorOf, type Point2D } from '../data/officeLayout'
+import { FLOOR_HEIGHT, LIFT_LOBBY, UPPER_OFFSET, WALL_HEIGHT, floorOf, rugById, type Point2D } from '../data/officeLayout'
 import {
   CLEANING_ROOM,
   COMMON_ROOM,
-  COMMON_TABLE,
   DINING_TABLE,
   MENS_DORM,
   MENS_TOILET,
@@ -13,8 +12,8 @@ import {
   UPPER_DOORS,
   UPPER_PILLARS,
   UPPER_PLANTS,
+  UPPER_RUGS,
   UPPER_SEGMENTS,
-  VANITY,
   WOMENS_DORM,
   WOMENS_TOILET,
 } from '../data/upperFloor'
@@ -149,7 +148,8 @@ function buildFloors(): THREE.Group {
     group.add(mesh)
   }
   /** Woven rug with a pale line near its edge */
-  const rug = (x: number, z: number, w: number, d: number, color: string, repeat: [number, number]) => {
+  const rug = (id: string, color: string, repeat: [number, number]) => {
+    const { x, z, width: w, depth: d } = rugById(id, UPPER_RUGS)
     const inset = (by: number): Area => ({ minX: x - w / 2 + by, maxX: x + w / 2 - by, minZ: z - d / 2 + by, maxZ: z + d / 2 - by })
     lay(inset(0), 0.007, { map: rugTexture(color, repeat), roughness: 0.95 })
     lay(inset(0.12), 0.009, { color: '#e6dcc6', roughness: 0.95 })
@@ -167,13 +167,13 @@ function buildFloors(): THREE.Group {
   lay(COMMON_ROOM, 0.003, { map: herringboneFloorTexture([6, 7]), roughness: 0.48 })
   lay(WOMENS_DORM, 0.003, { map: woodFloorTexture([9, 6]), color: '#fff3e6', roughness: 0.52 })
 
-  rug((LIFT_LOBBY.minX + LIFT_LOBBY.maxX) / 2, -6.7, 2.6, 1.9, '#3a5a4f', [3, 2])
-  rug(-10.35, 1.75, 6.4, 1.7, '#48606e', [6, 2])
-  rug(-10.35, 6.6, 6.4, 2.6, '#48606e', [6, 3])
-  rug(VANITY.x, VANITY.z, 3.6, 3.4, '#c794a2', [4, 4])
-  rug(COMMON_TABLE.x - 0.3, COMMON_TABLE.z, 3.6, 3.7, '#8a4a38', [4, 4])
-  rug(DINING_TABLE.x, DINING_TABLE.z, 3.2, 2.7, '#b59f5f', [3, 3])
-  rug(1.9, 9.7, 4.6, 1.9, '#4f7f6c', [5, 2])
+  rug('lobby', '#3a5a4f', [3, 2])
+  rug('men_north', '#48606e', [2, 2])
+  rug('men_south', '#48606e', [6, 3])
+  rug('women', '#c794a2', [4, 4])
+  rug('common', '#8a4a38', [4, 6])
+  rug('dining', '#b59f5f', [3, 3])
+  rug('reading', '#4f7f6c', [5, 2])
   return group
 }
 

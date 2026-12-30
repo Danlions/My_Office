@@ -73,7 +73,7 @@ export const OFFICE_ROOMS: readonly RoomPreset[] = [
     id: 'overview',
     label: 'Seluruh Kantor',
     summary:
-      'Tampilan menyeluruh kantor loft 33m x 23m dengan ruang Orchestrator, ruang meeting, perpustakaan skill, tiga blok meja kerja (masing-masing 3 depan dan 3 belakang), ruang tunggu, kafe dan dapur di ruangan kaca, area santai, 19 agen Tim Agent Iky dengan 75 skill, pos satpam, dan Ruangan Server berisi 23 rak MCP.',
+      'Tampilan menyeluruh kantor loft 33m x 23m dengan ruang Orchestrator, ruang meeting, perpustakaan skill, tiga blok meja kerja (masing-masing 3 depan dan 3 belakang), ruang tunggu, kafe dan dapur di ruangan kaca, area santai, 19 agen Tim Agent Iky dengan 180 skill, pos satpam, dan Ruangan Server berisi 23 rak MCP.',
     cameraPos: [26.5, 25.5, 30.0],
     cameraTarget: [0, 0.7, 0.2],
   },
@@ -195,7 +195,7 @@ export const OFFICE_ROOMS: readonly RoomPreset[] = [
   {
     id: 'library',
     label: 'Perpustakaan Skill',
-    summary: 'Tempat 75 skill tim: satu rak untuk tiap agen, sofa, meja baca, dan layar katalog. Klik rak untuk membuka daftar skill.',
+    summary: 'Tempat 180 skill tim: satu rak untuk tiap agen, sofa, meja baca, dan layar katalog. Klik rak untuk membuka daftar skill.',
     cameraPos: [2.4, 10.2, -1.2],
     cameraTarget: [1.6, 0.9, -8.9],
   },

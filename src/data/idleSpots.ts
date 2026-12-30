@@ -7,7 +7,7 @@ import {
   LIBRARY_CHAIRS,
   LIBRARY_SOFA,
   LOUNGE_BEANBAGS,
-  LOUNGE_X,
+  LOUNGE_SOFA,
   MEETING_SEATS,
   OBSTACLE_BOXES,
   VENDING_MACHINE,
@@ -165,7 +165,7 @@ export const IDLE_SPOTS: readonly IdleSpot[] = [
     hipY: SOFA_HIP,
     approach: { x, z: z + 0.8 },
   })),
-  ...sofaSpots('lounge-sofa', { x: LOUNGE_X, z: 5.9 }, 0, 'relax'),
+  ...sofaSpots('lounge-sofa', LOUNGE_SOFA, 0, 'relax'),
   ...LOUNGE_BEANBAGS.map(({ x, z }, i): IdleSpot => ({
     id: `beanbag-${i}`,
     activity: 'beanbag',
@@ -194,8 +194,8 @@ export const IDLE_SPOTS: readonly IdleSpot[] = [
   { id: 'window-south-east', activity: 'window', x: 0.25, z: 10.7, facing: 0 },
   { id: 'chat-corridor-w', activity: 'chat', pair: 'chat-corridor', x: -4.1, z: -3.4, facing: Math.PI / 2 },
   { id: 'chat-corridor-e', activity: 'chat', pair: 'chat-corridor', x: -3.1, z: -3.4, facing: -Math.PI / 2 },
-  { id: 'chat-aisle-w', activity: 'chat', pair: 'chat-aisle', x: 1, z: 3.3, facing: Math.PI / 2 },
-  { id: 'chat-aisle-e', activity: 'chat', pair: 'chat-aisle', x: 2, z: 3.3, facing: -Math.PI / 2 },
+  { id: 'chat-aisle-w', activity: 'chat', pair: 'chat-aisle', x: 0.8, z: 2.6, facing: Math.PI / 2 },
+  { id: 'chat-aisle-e', activity: 'chat', pair: 'chat-aisle', x: 1.8, z: 2.6, facing: -Math.PI / 2 },
   { id: 'chat-server-w', activity: 'chat', pair: 'chat-server', x: 8.8, z: -1.85, facing: Math.PI / 2 },
   { id: 'chat-server-e', activity: 'chat', pair: 'chat-server', x: 9.8, z: -1.85, facing: -Math.PI / 2 },
 ]

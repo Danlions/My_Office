@@ -96,8 +96,8 @@ export const DESK = {
  * waiting room, and two rows. The lounge fills the place under block A, so everything lines up.
  */
 export const WORK_GRID = { west: -10.5, east: -2.9, north: 1.2, south: 7.9 } as const
-/** Every block stands in the middle of a carpet of this size, as does the lounge */
-export const WORK_CARPET = { width: 6.2, depth: 5.3 } as const
+/** Every block stands in the middle of a carpet of this size */
+export const WORK_CARPET = { width: 5.8, depth: 4.4 } as const
 
 /** Three blocks of six desks: three in front and three behind, facing each other */
 export const DESK_BLOCKS: readonly DeskBlockSpec[] = [
@@ -147,14 +147,14 @@ export function rowOffsetX(index: number, count: number, spacing: number = DESK.
 const SEAT_GAP = 0.8
 
 /** The lead sits with the window behind them and faces the door and their guests. */
-export const CEO_DESK: Point2D = { x: -12.6, z: -8.8 }
+export const CEO_DESK: Point2D = { x: -12.6, z: -8.5 }
 export const CEO_GUEST_CHAIRS: readonly Point2D[] = [
   { x: CEO_DESK.x - 0.85, z: CEO_DESK.z + 1.4 },
   { x: CEO_DESK.x + 0.85, z: CEO_DESK.z + 1.4 },
 ]
 
 /** Meeting room landmarks (room -9..-2, -11.5..-5) */
-export const MEETING_TABLE = { x: -5.2, z: -8.2, width: 4.8, depth: 1.4 } as const
+export const MEETING_TABLE = { x: -5.4, z: -8.2, width: 4.8, depth: 1.4 } as const
 
 /** 12 conference chairs: 6 along each long side of the meeting table */
 export const MEETING_SEATS: readonly MeetingSeatSpec[] = (['north', 'south'] as const).flatMap((row) =>
@@ -270,9 +270,9 @@ export const LIBRARY_CHAIRS: readonly ChairSpec[] = [
 ]
 /** Reading corner: a sofa and an armchair facing each other over a small table */
 export const LIBRARY_SOFA = { x: 3.7, z: -5.6, rotationY: Math.PI } as const
-export const LIBRARY_COFFEE_TABLE: Point2D = { x: 3.3, z: -7.15 }
-export const LIBRARY_ARMCHAIR = { x: 3.3, z: -8.75, rotationY: 0 } as const
-export const LIBRARY_LAMP: Point2D = { x: 2.45, z: -8.85 }
+export const LIBRARY_COFFEE_TABLE: Point2D = { x: 3.3, z: -7.35 }
+export const LIBRARY_ARMCHAIR = { x: 3.3, z: -9, rotationY: 0 } as const
+export const LIBRARY_LAMP: Point2D = { x: 2.45, z: -9.1 }
 export const LIBRARY_LADDER: Point2D = { x: 2.68, z: -10.55 }
 export const LIBRARY_KIOSK: Point2D = { x: -0.6, z: -5.7 }
 export const LIBRARY_SHELVES: readonly { x: number; z: number; rotationY: number }[] = [
@@ -295,14 +295,15 @@ export const LIBRARY_SHELVES: readonly { x: number; z: number; rotationY: number
 
 /** Break area at the front windows: lounge, huddle corner, and a drinks corner */
 export const LOUNGE_X = WORK_GRID.west
+export const LOUNGE_SOFA: Point2D = { x: LOUNGE_X, z: 6.3 }
 export const LOUNGE_BEANBAGS: readonly (Point2D & { color: string; turn: number })[] = [
-  { x: LOUNGE_X - 1.35, z: 9.9, color: '#2fa84f', turn: 0.2 },
-  { x: LOUNGE_X, z: 10.15, color: '#e2582a', turn: 0 },
-  { x: LOUNGE_X + 1.35, z: 9.9, color: '#2d6fd6', turn: -0.2 },
+  { x: LOUNGE_X - 1.35, z: 9.75, color: '#2fa84f', turn: 0.2 },
+  { x: LOUNGE_X, z: 9.85, color: '#e2582a', turn: 0 },
+  { x: LOUNGE_X + 1.35, z: 9.75, color: '#2d6fd6', turn: -0.2 },
 ]
-export const HUDDLE_TABLE: Point2D = { x: 3.6, z: WORK_GRID.south }
+export const HUDDLE_TABLE: Point2D = { x: 3.2, z: WORK_GRID.south }
 /** Mobile board beside the huddle table, facing it */
-export const WHITEBOARD = { x: 6.6, z: 8.5, rotationY: -Math.PI / 2 } as const
+export const WHITEBOARD = { x: 6.3, z: WORK_GRID.south, rotationY: -Math.PI / 2 } as const
 export const HUDDLE_CHAIR_ANGLES: readonly number[] = [0.6, 2.17, 3.74, 5.31]
 export const HUDDLE_CHAIRS: readonly ChairSpec[] = HUDDLE_CHAIR_ANGLES.map((angle) => ({
   x: HUDDLE_TABLE.x + Math.sin(angle) * 0.8,
@@ -310,8 +311,8 @@ export const HUDDLE_CHAIRS: readonly ChairSpec[] = HUDDLE_CHAIR_ANGLES.map((angl
   facing: angle + Math.PI,
 }))
 export const WINDOW_BENCHES: readonly Point2D[] = [
-  { x: WORK_GRID.east, z: 10.8 },
-  { x: HUDDLE_TABLE.x, z: 10.8 },
+  { x: WORK_GRID.east, z: 11 },
+  { x: 4, z: 11 },
 ]
 export const VENDING_MACHINE: Point2D = { x: 3.3, z: 4.68 }
 export const WATER_DISPENSER: Point2D = { x: 4.4, z: 4.52 }
@@ -325,13 +326,34 @@ export const TOWER_ACS: readonly (Point2D & { rotationY: number })[] = [
 export const BINS: readonly (Point2D & { color: string })[] = [
   { x: 4.95, z: 4.5, color: '#2563eb' },
   { x: 5.35, z: 4.5, color: '#16a34a' },
-  { x: WORK_GRID.west - 2.85, z: WORK_GRID.north + 0.75, color: '#3b424a' },
-  { x: WORK_GRID.east + 2.85, z: WORK_GRID.north + 0.75, color: '#3b424a' },
-  { x: WORK_GRID.east + 2.85, z: WORK_GRID.south + 0.75, color: '#3b424a' },
+  { x: -16.05, z: 4.25, color: '#3b424a' },
+  { x: 2.3, z: -0.45, color: '#3b424a' },
   { x: -9.35, z: -10.95, color: '#3b2a20' },
 ]
 /** Precision cooling cabinet in the corner of the server room */
 export const SERVER_COOLER = { x: 10.52, z: -10.72, width: 0.72, depth: 0.8 } as const
+
+export interface RugSpec extends Point2D {
+  id: string
+  width: number
+  depth: number
+}
+
+/**
+ * Rugs and carpets. Each one lies clear of walls, other rugs, and furniture beside it, and whatever
+ * stands on it stands on it completely.
+ */
+export const OFFICE_RUGS: readonly RugSpec[] = [
+  { id: 'ceo', x: CEO_DESK.x, z: -8.25, width: 4.2, depth: 3.7 },
+  { id: 'meeting', x: MEETING_TABLE.x, z: MEETING_TABLE.z - 0.05, width: 5.4, depth: 3.9 },
+  { id: 'library', x: LIBRARY_COFFEE_TABLE.x, z: LIBRARY_COFFEE_TABLE.z, width: 2.1, depth: 1.7 },
+  { id: 'lobby', x: (LIFT_LOBBY.minX + LIFT_LOBBY.maxX) / 2, z: (LIFT_LOBBY.minZ + LIFT_LOBBY.maxZ) / 2, width: 2.4, depth: 1.8 },
+  ...DESK_BLOCKS.map(({ id, x, z }) => ({ id, x, z, ...WORK_CARPET })),
+  { id: 'lounge', x: LOUNGE_X, z: 8.05, width: 5.8, depth: 4.9 },
+  { id: 'huddle', x: 4, z: WORK_GRID.south, ...WORK_CARPET },
+  { id: 'waiting', ...WAITING_TABLE, width: 2.2, depth: 2.2 },
+]
+export const rugById = (id: string, rugs: readonly RugSpec[] = OFFICE_RUGS): RugSpec => rugs.find((rug) => rug.id === id)!
 
 export type PlantKind = 'monstera' | 'fig' | 'snake' | 'palm'
 export interface PlantSpec extends Point2D {
@@ -347,17 +369,15 @@ export const PLANT_REACH: Record<PlantKind, number> = { fig: 0.36, monstera: 0.5
 export const OFFICE_PLANTS: readonly PlantSpec[] = [
   { x: -15.6, z: -10.55, kind: 'fig', scale: 1.2 },
   { x: -9.5, z: -5.5, kind: 'snake' },
-  { x: -2.62, z: -10.7, kind: 'fig', scale: 1.2 },
+  { x: -2.55, z: -10.9, kind: 'fig', scale: 1.2 },
   { x: -8.3, z: -5.52, kind: 'fig', scale: 0.95 },
   { x: 5.75, z: -7.75, kind: 'fig', scale: 0.95 },
   { x: 9.45, z: -7.75, kind: 'fig', scale: 0.95 },
-  { x: WORK_GRID.west - 2.8, z: WORK_GRID.north - 0.1, kind: 'fig', scale: 0.9 },
-  { x: WORK_GRID.east + 2.8, z: WORK_GRID.north - 0.1, kind: 'fig', scale: 0.9 },
-  { x: WORK_GRID.east + 2.8, z: WORK_GRID.south - 0.1, kind: 'fig', scale: 0.9 },
+  { x: -15.7, z: 8, kind: 'fig', scale: 1.1 },
+  { x: 2.05, z: 3.75, kind: 'fig', scale: 0.9 },
   { x: -15.6, z: 5, kind: 'monstera', scale: 0.95 },
   { x: -15.6, z: 10.6, kind: 'fig', scale: 1.3 },
-  { x: LOUNGE_X + 2.6, z: 5.75, kind: 'fig' },
-  { x: 7.4, z: 10.75, kind: 'fig', scale: 1.2 },
+  { x: 7.45, z: 10.95, kind: 'fig', scale: 1.2 },
   { x: 3.03, z: 3.78, kind: 'fig', scale: 0.8 },
   { x: 7.55, z: 3.74, kind: 'fig', scale: 0.9 },
   { x: 16, z: 4.5, kind: 'fig', scale: 1.1 },
@@ -560,13 +580,13 @@ export const FURNITURE_OBSTACLES: readonly Rect2D[] = [
   ...boxes('cafe_window_table', CAFE_BANQUETTE_TABLES, 0.66),
   ...boxes('cafe_window_chair', CAFE_WINDOW_CHAIRS, 0.46),
   centeredRect('cafe_menu_easel', 8.7, 3.6, 0.9, 0.6),
-  centeredRect('lounge_sofa', LOUNGE_X, 5.9, 2.6, 0.95),
-  centeredRect('lounge_table', LOUNGE_X + 0.1, 7.8, 1.4, 1.1),
-  centeredRect('lounge_armchair_w', LOUNGE_X - 2.15, 7.9, 0.8, 0.8),
-  centeredRect('lounge_armchair_e', LOUNGE_X + 2.15, 7.9, 0.8, 0.8),
+  centeredRect('lounge_sofa', LOUNGE_SOFA.x, LOUNGE_SOFA.z, 2.6, 0.95),
+  centeredRect('lounge_table', LOUNGE_X + 0.13, LOUNGE_SOFA.z + 1.74, 1.3, 0.88),
+  centeredRect('lounge_armchair_w', LOUNGE_X - 2.15, LOUNGE_SOFA.z + 1.7, 0.8, 0.8),
+  centeredRect('lounge_armchair_e', LOUNGE_X + 2.15, LOUNGE_SOFA.z + 1.7, 0.8, 0.8),
   ...LOUNGE_BEANBAGS.map(({ x, z }, i) => centeredRect(`beanbag_${i + 1}`, x, z, 0.84, 0.84)),
-  box('lounge_lamp', { x: LOUNGE_X - 1.65, z: 5.75 }, 0.32),
-  box('lounge_side_table', { x: LOUNGE_X + 1.65, z: 6.15 }, 0.46),
+  box('lounge_lamp', { x: LOUNGE_X - 1.65, z: LOUNGE_SOFA.z - 0.1 }, 0.32),
+  box('lounge_side_table', { x: LOUNGE_X + 1.65, z: LOUNGE_SOFA.z + 0.1 }, 0.46),
   box('huddle_table', HUDDLE_TABLE, 1.05),
   ...boxes('huddle_chair', HUDDLE_CHAIRS, 0.46),
   centeredRect('whiteboard', WHITEBOARD.x, WHITEBOARD.z, 0.5, 1.75),

@@ -16,7 +16,7 @@ import { BOOK_COLORS, drawArmchair, drawBooks, drawFloorLamp, drawSofa } from '.
 import { Kit, type Placement } from './kit'
 import type { PaletteMaterials } from './props'
 import { SeatSet } from './seats'
-import { SHELF_ATLAS, catalogScreenTexture, skillShelfAtlasTexture } from './textures'
+import { SHELF_ATLAS, catalogScreenTexture, shelfAtlasLayout, shelfRows, skillShelfAtlasTexture } from './textures'
 
 export interface LibraryHandle {
   group: THREE.Group
@@ -25,23 +25,20 @@ export interface LibraryHandle {
   seats: SeatSet
 }
 
-/** Plane showing part of one atlas cell; `from`..`to` are fractions from the top of the cell. */
-function atlasPlane(width: number, height: number, cell: number, from: number, to: number, u0 = 0, u1 = 1): THREE.PlaneGeometry {
-  const { cols, rows } = SHELF_ATLAS
+type Layout = ReturnType<typeof shelfAtlasLayout>
+
+/** Plane showing a piece of the atlas, given in pixels from its top left corner. */
+function atlasPlane(width: number, height: number, layout: Layout, px: number, py: number, pw: number, ph: number): THREE.PlaneGeometry {
   const plane = new THREE.PlaneGeometry(width, height)
   const uv = plane.getAttribute('uv')
-  const col = cell % cols
-  const row = Math.floor(cell / cols)
   for (let i = 0; i < uv.count; i += 1) {
-    const u = u0 + uv.getX(i) * (u1 - u0)
-    const down = from + (1 - uv.getY(i)) * (to - from)
-    uv.setXY(i, (col + u) / cols, 1 - (row + down) / rows)
+    uv.setXY(i, (px + uv.getX(i) * pw) / layout.width, 1 - (py + (1 - uv.getY(i)) * ph) / layout.height)
   }
   return plane
 }
 
-/** Walnut shelf section whose eye-level row holds one labelled SKILL.md volume per skill of an agent. */
-function drawSkillShelf(kit: Kit, mats: PaletteMaterials, art: THREE.Material, index: number, volumes: number, accent: string): void {
+/** Walnut shelf section with one labelled SKILL.md volume per skill of an agent, from the eye-level row on. */
+function drawSkillShelf(kit: Kit, mats: PaletteMaterials, art: THREE.Material, layout: Layout, index: number, volumes: number, accent: string): void {
   const { width: w, height: h, depth: d } = LIBRARY_SHELF
   const inner = w - 0.09
   const face = d / 2
@@ -60,33 +57,42 @@ function drawSkillShelf(kit: Kit, mats: PaletteMaterials, art: THREE.Material, i
     kit.box(mats.walnut, [inner, 0.028, d - 0.03], [0, y, 0])
     kit.box(mats.brassAccent, [inner, 0.007, 0.006], [0, y + 0.008, face - 0.013])
   }
-  drawBooks(kit, -inner / 2 + 0.02, inner / 2 - 0.02, 0.594, 0.06, 0.32, index * 7 + 5)
+  const { rows: skillRows, slots } = shelfRows(volumes)
+  if (skillRows < 3) drawBooks(kit, -inner / 2 + 0.02, inner / 2 - 0.02, 0.594, 0.06, 0.32, index * 7 + 5)
   drawBooks(kit, -inner / 2 + 0.02, inner / 2 - (index % 2 ? 0.34 : 0.05), 1.854, 0.06, 0.3, index * 11 + 3)
   if (index % 2) {
     kit.lathe(mats.ceramicWhite, [[0, 0], [0.05, 0], [0.075, 0.09], [0.04, 0.17], [0.045, 0.19], [0, 0.12]], [inner / 2 - 0.17, 1.854, 0.03], { seg: 16 })
   }
-  drawBooks(kit, -inner / 2 + 0.02, 0.02, 1.454, 0.06, 0.28, index * 5 + 9)
-  for (let b = 0; b < 4; b += 1) {
-    kit.box(BOOK_COLORS[(index + b * 3) % BOOK_COLORS.length]!, [0.25 - b * 0.015, 0.035, 0.18], [0.22, 1.472 + b * 0.036, 0.04], { rot: [0, b * 0.09 - 0.12, 0] })
+  if (skillRows < 2) {
+    drawBooks(kit, -inner / 2 + 0.02, 0.02, 1.454, 0.06, 0.28, index * 5 + 9)
+    for (let b = 0; b < 4; b += 1) {
+      kit.box(BOOK_COLORS[(index + b * 3) % BOOK_COLORS.length]!, [0.25 - b * 0.015, 0.035, 0.18], [0.22, 1.472 + b * 0.036, 0.04], { rot: [0, b * 0.09 - 0.12, 0] })
+    }
   }
 
   // Skill volumes: cloth-bound books in the agent's colour with the skill name on the spine
-  const spineFrom = SHELF_ATLAS.titleH / SHELF_ATLAS.cellH
-  const slots = Math.max(SHELF_ATLAS.minSlots, volumes)
+  const { cols, cellW, titleH, rowH } = SHELF_ATLAS
   const pitch = inner / slots
+  const spine = cellW / slots
   for (let v = 0; v < volumes; v += 1) {
-    const x = -inner / 2 + (v + 0.5) * pitch
-    const bookH = 0.37 + (v % 3) * 0.013
-    kit.box(accent, [pitch - 0.012, bookH, 0.23], [x, 0.994 + bookH / 2, 0.035], { r: 0.006, cast: true })
-    kit.box('#f3ead6', [pitch - 0.03, 0.012, 0.2], [x, 0.994 + bookH, 0.03])
-    kit.add(atlasPlane(pitch - 0.02, bookH - 0.012, index, spineFrom, 1, v / slots, (v + 1) / slots), art, [x, 0.994 + bookH / 2, 0.1515])
+    const row = Math.floor(v / slots)
+    const x = -inner / 2 + ((v % slots) + 0.5) * pitch
+    const y = [0.994, 1.454, 0.594][row]!
+    const bookH = (row ? 0.325 : 0.37) + (v % 3) * 0.013
+    const cell = layout.firstRow[index]! + row
+    kit.box(accent, [pitch - 0.012, bookH, 0.23], [x, y + bookH / 2, 0.035], { r: 0.006, cast: true })
+    kit.box('#f3ead6', [pitch - 0.03, 0.012, 0.2], [x, y + bookH, 0.03])
+    const face = atlasPlane(pitch - 0.02, bookH - 0.012, layout, (cell % cols) * cellW + (v % slots) * spine, layout.titlesH + Math.floor(cell / cols) * rowH, spine, rowH)
+    kit.add(face, art, [x, y + bookH / 2, 0.1515])
   }
 
-  if (slots > volumes) drawBooks(kit, -inner / 2 + volumes * pitch + 0.02, inner / 2 - 0.02, 0.994, 0.06, 0.32, index * 13 + 1)
+  // Ordinary books fill the rest of the last skill row
+  const used = volumes - (skillRows - 1) * slots
+  if (used < slots) drawBooks(kit, -inner / 2 + used * pitch + 0.02, inner / 2 - 0.02, [0.994, 1.454, 0.594][skillRows - 1]!, 0.06, 0.31, index * 13 + 1)
 
   // Lit title plate on the crown
   kit.box('#16211c', [inner, 0.17, 0.05], [0, h - 0.16, face - 0.03], { r: 0.008 })
-  kit.add(atlasPlane(inner - 0.02, 0.148, index, 0, spineFrom), art, [0, h - 0.16, face - 0.0035])
+  kit.add(atlasPlane(inner - 0.02, 0.148, layout, (index % cols) * cellW, Math.floor(index / cols) * titleH, cellW, titleH), art, [0, h - 0.16, face - 0.0035])
   kit.box(mats.studioLightGlow, [inner - 0.06, 0.012, 0.02], [0, h - 0.255, face - 0.04])
 }
 
@@ -100,6 +106,7 @@ export function buildLibrary(mats: PaletteMaterials): LibraryHandle {
     volumes: (agent.skills ?? []).map((skill) => skill.name),
   }))
   const atlas = skillShelfAtlasTexture(sections)
+  const layout = shelfAtlasLayout(sections.map((s) => s.volumes.length))
   const art = new THREE.MeshStandardMaterial({
     map: atlas,
     emissiveMap: atlas,
@@ -112,7 +119,7 @@ export function buildLibrary(mats: PaletteMaterials): LibraryHandle {
   LIBRARY_SHELVES.forEach(({ x, z, rotationY }, i) => {
     const section = sections[i]
     if (!section) return
-    kit.at(x, 0, z, rotationY, () => drawSkillShelf(kit, mats, art, i, section.volumes.length, section.accent))
+    kit.at(x, 0, z, rotationY, () => drawSkillShelf(kit, mats, art, layout, i, section.volumes.length, section.accent))
     const hitbox = new THREE.Mesh(new THREE.BoxGeometry(w, h, d + 0.04), mats.hitboxInvisible)
     hitbox.position.set(x, h / 2, z)
     hitbox.rotation.y = rotationY

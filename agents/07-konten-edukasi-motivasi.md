@@ -14,6 +14,9 @@ skills:
   - explainer-video
   - seo
   - canva-instagram-post
+  - long-form-writing
+  - interactive-teaching
+  - scaffold-exercises
 ---
 
 # Konten Edukasi & Motivasi
@@ -52,3 +55,6 @@ Researcher (fakta dan tren), Video & Motion (produksi), Supervisor
 | `explainer-video` | `skills` | Struktur naskah video penjelasan singkat dengan hook dan alur scene |
 | `seo` | `skills` | Optimasi judul, kata kunci, dan deskripsi konten agar mudah ditemukan |
 | `canva-instagram-post` | `skills` | Penyusunan materi visual feed/carousel/story edukasi di Canva |
+| `long-form-writing` | `skills` | Menyusun tulisan panjang dari catatan mentah |
+| `interactive-teaching` | `skills` | Mengajarkan keterampilan atau konsep baru secara bertahap |
+| `scaffold-exercises` | `skills` | Menyiapkan folder latihan berisi soal, solusi, dan penjelasan |

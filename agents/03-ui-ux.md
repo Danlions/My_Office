@@ -12,6 +12,11 @@ skills:
   - ui-ux-design
   - antislop
   - a11y-debugging
+  - design-system
+  - unslop
+  - ui-canvas
+  - throwaway-prototype
+  - visual-style
 ---
 
 # UI/UX
@@ -48,3 +53,8 @@ Software & Web, 3D & Animasi, Dokumen (gaya slide)
 | `ui-ux-design` | `skills` | Alur pengguna, design token, tata letak responsif, dan spesifikasi komponen |
 | `antislop` | `skills` | Menyaring tampilan yang generik agar antarmuka berkarakter dan mudah dibaca |
 | `a11y-debugging` | `skills` | Audit aksesibilitas HTML semantik, ARIA, dan navigasi keyboard |
+| `design-system` | `skills` | Menyusun atau memeriksa design system dari kode yang sudah ada |
+| `unslop` | `skills` | Mengubah UI yang tampak buatan AI menjadi desain yang berkarakter |
+| `ui-canvas` | `skills` | Menampilkan mockup komponen di kanvas browser yang bisa langsung diedit |
+| `throwaway-prototype` | `skills` | Prototipe sekali pakai untuk menjawab pertanyaan desain |
+| `visual-style` | `skills` | Menyimpan dan menerapkan gaya visual lewat file visual-style.md |

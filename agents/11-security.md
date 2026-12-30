@@ -10,10 +10,10 @@ tools:
   - write_file
 skills:
   - security-review
-  - auth
-  - client-side-security
   - firebase-security-rules-auditor
   - cloudflare-one
+  - vercel-security
+  - cookie-debugging
 ---
 
 # Security
@@ -48,7 +48,7 @@ Software & Web, IoT & Mekatronika, Release, Supervisor
 | Skill | Sumber | Fungsi |
 |---|---|---|
 | `security-review` | `skills` | Checklist audit keamanan menyeluruh: secret, input, XSS, CSRF, dan header |
-| `auth` | `skills` | Pemeriksaan otentikasi, sesi, hash kata sandi, dan kontrol akses |
-| `client-side-security` | `skills` | Proteksi CSP, iframe sandbox, sanitasi DOM, dan keamanan sisi klien |
 | `firebase-security-rules-auditor` | `skills` | Audit aturan keamanan database dan kontrol izin akses data |
 | `cloudflare-one` | `skills` | Kebijakan akses zero-trust dan pengamanan endpoint jaringan |
+| `vercel-security` | `skills` | Login, CSP, perlindungan bot, dan firewall di Vercel |
+| `cookie-debugging` | `skills` | Memeriksa cookie, sesi, dan masalah login di browser |

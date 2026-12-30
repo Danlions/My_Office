@@ -18,8 +18,7 @@ import {
   WAITING_TABLE,
   WALL_HEIGHT,
   WINDOW_BENCHES,
-  WORK_CARPET,
-  WORK_GRID,
+  rugById,
   floorOf,
   type FloorIndex,
 } from '../data/officeLayout'
@@ -886,6 +885,11 @@ export class OfficeScene {
     this.lastProjectedLabels.clear()
   }
 
+  private addRug(id: string, y: number, mat: THREE.MeshStandardMaterial): void {
+    const { x, z, width, depth } = rugById(id)
+    this.addFloorZone(`${id}_rug`, width, depth, x, z, y, mat)
+  }
+
   private addFloorZone(
     name: string,
     w: number,
@@ -923,11 +927,11 @@ export class OfficeScene {
     // --- FLOOR ZONES (room-specific finishes) ---
     // 1. CEO Room (NW): oak parquet + carpet
     this.addFloorZone('ceo_oak', 7, 6.5, -12.5, -8.25, 0.004, new THREE.MeshStandardMaterial({ map: woodFloorTexture([7, 3]), roughness: 0.52 }))
-    this.addFloorZone('ceo_carpet', 4.6, 3.8, CEO_DESK.x, -8.2, 0.005, new THREE.MeshStandardMaterial({ map: rugTexture('#3a5a4f', [4, 3]), roughness: 0.9 }))
+    this.addRug('ceo', 0.005, new THREE.MeshStandardMaterial({ map: rugTexture('#3a5a4f', [4, 3]), roughness: 0.9 }))
 
     // 2. Meeting Room (North center): oak parquet + carpet
     this.addFloorZone('meeting_oak', 7, 6.5, -5.5, -8.25, 0.004, new THREE.MeshStandardMaterial({ map: woodFloorTexture([7, 3]), roughness: 0.52 }))
-    this.addFloorZone('meeting_carpet', 5.8, 4, -5.2, -8.2, 0.005, new THREE.MeshStandardMaterial({ map: rugTexture('#44546a', [4, 5]), roughness: 0.92 }))
+    this.addRug('meeting', 0.005, new THREE.MeshStandardMaterial({ map: rugTexture('#44546a', [4, 5]), roughness: 0.92 }))
 
     // 3. Library (NE): oak parquet
     this.addFloorZone('library_oak', 7, 6.5, 1.5, -8.25, 0.004, new THREE.MeshStandardMaterial({ map: woodFloorTexture([7, 3]), roughness: 0.52 }))
@@ -938,26 +942,25 @@ export class OfficeScene {
     const lobbyX = (LIFT_LOBBY.minX + LIFT_LOBBY.maxX) / 2
     const lobbyZ = (LIFT_LOBBY.minZ + LIFT_LOBBY.maxZ) / 2
     this.addFloorZone('lobby_marble', lobbyW, lobbyD, lobbyX, lobbyZ, 0.005, new THREE.MeshStandardMaterial({ map: marbleFloorTexture([2.4, 1.7]), roughness: 0.24, metalness: 0.03 }))
-    this.addFloorZone('lobby_runner', 2.6, 1.9, lobbyX, lobbyZ, 0.007, new THREE.MeshStandardMaterial({ map: rugTexture('#3a5a4f', [3, 2]), roughness: 0.94 }))
+    this.addRug('lobby', 0.007, new THREE.MeshStandardMaterial({ map: rugTexture('#3a5a4f', [3, 2]), roughness: 0.94 }))
 
     // 5. Server Room (NE corner): raised anti-static tile
     this.addFloorZone('server_floor', 6.5, 6.5, 13.25, -8.25, 0.006, new THREE.MeshStandardMaterial({ map: serverFloorTexture([6, 6]), roughness: 0.34, metalness: 0.16 }))
 
-    this.addFloorZone('library_rug', 3, 3.4, 3.35, -7.35, 0.006, new THREE.MeshStandardMaterial({ map: rugTexture('#7a3b46', [5, 3]), roughness: 0.94 }))
+    this.addRug('library', 0.006, new THREE.MeshStandardMaterial({ map: rugTexture('#7a3b46', [3, 2]), roughness: 0.94 }))
 
     // 6. Work area: the same carpet under every desk block, clear of the corridor along the rooms
-    const carpet = [WORK_CARPET.width, WORK_CARPET.depth] as const
     const workMat = new THREE.MeshStandardMaterial({ map: rugTexture('#7d8c93', [6, 5]), roughness: 0.96 })
-    for (const { id, x, z } of DESK_BLOCKS) this.addFloorZone(`${id}_carpet`, ...carpet, x, z, 0.005, workMat)
-    // 7. Break area (S): a lounge rug of the same size and a rug for the huddle corner
-    this.addFloorZone('lounge_rami', ...carpet, LOUNGE_X, WORK_GRID.south, 0.006, new THREE.MeshStandardMaterial({ map: rugTexture('#b59f5f', [6, 5]), roughness: 0.94 }))
-    this.addFloorZone('huddle_rug', ...carpet, HUDDLE_TABLE.x + 0.75, HUDDLE_TABLE.z, 0.006, new THREE.MeshStandardMaterial({ map: rugTexture('#74877a', [6, 5]), roughness: 0.94 }))
+    for (const { id } of DESK_BLOCKS) this.addRug(id, 0.005, workMat)
+    // 7. Break area (S): a rug for the lounge and one for the huddle corner
+    this.addRug('lounge', 0.006, new THREE.MeshStandardMaterial({ map: rugTexture('#b59f5f', [6, 5]), roughness: 0.94 }))
+    this.addRug('huddle', 0.006, new THREE.MeshStandardMaterial({ map: rugTexture('#74877a', [6, 5]), roughness: 0.94 }))
     // Waiting room: oak floor with a round rug under the coffee table
     const waitW = WAITING_ROOM.maxX - WAITING_ROOM.minX
     const waitD = WAITING_ROOM.maxZ - WAITING_ROOM.minZ
     this.addFloorZone('waiting_oak', waitW, waitD, (WAITING_ROOM.minX + WAITING_ROOM.maxX) / 2, (WAITING_ROOM.minZ + WAITING_ROOM.maxZ) / 2, 0.005, new THREE.MeshStandardMaterial({ map: woodFloorTexture([6, 3]), roughness: 0.5 }))
     const waitRug = new THREE.Mesh(
-      new THREE.CircleGeometry(1.45, 48).rotateX(-Math.PI / 2),
+      new THREE.CircleGeometry(rugById('waiting').width / 2, 48).rotateX(-Math.PI / 2),
       new THREE.MeshStandardMaterial({ map: rugTexture('#c9bfa8', [3, 3]), roughness: 0.96 }),
     )
     waitRug.name = 'waiting_rug'
@@ -1077,7 +1080,7 @@ export class OfficeScene {
         [x, z - 0.7, 4.4, 0.14],
         [x, z + 0.7, 4.4, 0.14],
       ]),
-      [LOUNGE_X, 7.6, 3.2, 0.2],
+      [LOUNGE_X, 8, 3.2, 0.2],
       [HUDDLE_TABLE.x, HUDDLE_TABLE.z, 1.8, 0.16],
       [5.3, 1.6, 3, 0.16],     // Waiting room
       [12.2, 0.6, 5.5, 0.16],  // Kitchen

@@ -8,6 +8,7 @@ import {
   PLANT_REACH,
   UPPER_OFFSET,
   centeredRect,
+  type RugSpec,
   doorLeafObstacles,
   pillarsFor,
   segmentToRect,
@@ -287,11 +288,22 @@ export const UPPER_PLANTS: readonly PlantSpec[] = [
   { x: -3.4, z: 10.7, kind: 'fig', scale: 1.2 },
   { x: -3.35, z: -1.45, kind: 'fig', scale: 0.9 },
   { x: 6.95, z: -1.5, kind: 'monstera', scale: 0.8 },
-  { x: 2.2, z: 5.55, kind: 'snake' },
+  { x: 1.9, z: 5.55, kind: 'snake' },
   { x: 6.85, z: 1.35, kind: 'snake' },
   { x: -15.9, z: 0.95, kind: 'snake' },
   { x: -3.7, z: -5.45, kind: 'snake' },
   { x: 1.5, z: -5.45, kind: 'snake' },
+]
+
+/** Rugs of the upper floor, laid by the same rule as those of the office below */
+export const UPPER_RUGS: readonly RugSpec[] = [
+  { id: 'lobby', x: (LIFT_LOBBY.minX + LIFT_LOBBY.maxX) / 2, z: -6.7, width: 2.4, depth: 1.8 },
+  { id: 'men_north', x: -10.35, z: 1.75, width: 2, depth: 2.1 },
+  { id: 'men_south', x: -10.35, z: 6.6, width: 6.4, depth: 2.6 },
+  { id: 'women', x: VANITY.x, z: VANITY.z, width: 3.6, depth: 3.4 },
+  { id: 'common', x: 4.375, z: COMMON_TABLE.z, width: 3.65, depth: 5.9 },
+  { id: 'dining', x: DINING_TABLE.x, z: DINING_TABLE.z, width: 3.2, depth: 2.7 },
+  { id: 'reading', x: 1.9, z: 9.95, width: 4.6, depth: 2 },
 ]
 
 const block = (id: string, p: Point2D, width: number, depth: number) => centeredRect(id, p.x, p.z, width, depth)

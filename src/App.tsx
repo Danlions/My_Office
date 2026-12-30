@@ -2,10 +2,10 @@ import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore
 import { soundEngine } from './audio/soundEngine'
 import { AGENTS } from './data/agents'
 import { IDLE_ACTIVITY_LABELS, type IdleActivity } from './data/idleSpots'
-import { getInitialMcpStatuses, MCP_SERVERS } from './data/mcpServers'
+import { applyMcpCheck, MCP_CHECKED_AT, MCP_SERVERS } from './data/mcpServers'
 import type { FloorIndex } from './data/officeLayout'
 import { FLOOR_OVERVIEWS, OFFICE_ROOMS, type RoomId } from './data/rooms'
-import type { AgentState, AgentStatus, McpHealthStatus, OfficeSource, SimulationControls } from './domain/types'
+import type { AgentState, AgentStatus, OfficeSource, SimulationControls } from './domain/types'
 import { LanguageProvider, useLanguage } from './i18n/LanguageContext'
 import { getRoomLabel } from './i18n/translations'
 import {
@@ -31,6 +31,7 @@ import { SettingsPanel } from './ui/SettingsPanel'
 import { SimulationBar } from './ui/SimulationBar'
 import { SkillLibraryPanel } from './ui/SkillLibraryPanel'
 import { StatusLegend } from './ui/StatusLegend'
+import { useMcpCheck } from './ui/useMcpCheck'
 import { useOfficeSnapshot } from './ui/useOfficeSnapshot'
 import { DONE_REST_MS, useRestAfterDone } from './ui/useRestAfterDone'
 
@@ -89,7 +90,9 @@ function OfficeAppContent({ source, controls, live }: AppProps) {
 
   const [selectedAgentId, setSelectedAgentId] = useState<string | null>(null)
   const [selectedMcpId, setSelectedMcpId] = useState<string | null>(null)
-  const [mcpStatuses, setMcpStatuses] = useState<Record<string, McpHealthStatus>>(getInitialMcpStatuses)
+  const mcpCheck = useMcpCheck(liveInfo.connected)
+  const mcpServers = useMemo(() => applyMcpCheck(MCP_SERVERS, mcpCheck), [mcpCheck])
+  const mcpStatuses = useMemo(() => Object.fromEntries(mcpServers.map((s) => [s.id, s.initialStatus])), [mcpServers])
   const [selectedRoomId, setSelectedRoomId] = useState<RoomId>('overview')
   const [floor, setFloor] = useState<FloorIndex>(0)
   const [floorPeople, setFloorPeople] = useState<readonly [number, number]>([AGENTS.length, 0])
@@ -354,14 +357,6 @@ function OfficeAppContent({ source, controls, live }: AppProps) {
     if (id) setSelectedAgentId(null)
   }, [])
 
-  const handleToggleMcpStatus = useCallback((mcpId: string) => {
-    setMcpStatuses((prev) => {
-      const current = prev[mcpId] ?? 'healthy'
-      const next: McpHealthStatus = current === 'healthy' ? 'error' : 'healthy'
-      return { ...prev, [mcpId]: next }
-    })
-  }, [])
-
   const handleJumpToServerRoom = useCallback(() => {
     setSelectedRoomId('server-room')
     sceneApiRef.current?.flyToRoom('server-room')
@@ -394,12 +389,7 @@ function OfficeAppContent({ source, controls, live }: AppProps) {
 
   const selectedActivity = selectedAgent ? activities[selectedAgent.id] : null
 
-  const selectedMcp = selectedMcpId
-    ? MCP_SERVERS.find((s) => s.id === selectedMcpId) ?? null
-    : null
-  const selectedMcpStatus = selectedMcp
-    ? mcpStatuses[selectedMcp.id] ?? selectedMcp.initialStatus
-    : 'healthy'
+  const selectedMcp = selectedMcpId ? mcpServers.find((s) => s.id === selectedMcpId) ?? null : null
 
   return (
     <main className={`app ${wallpaperMode ? 'app--wallpaper' : ''}`}>
@@ -597,6 +587,7 @@ function OfficeAppContent({ source, controls, live }: AppProps) {
                 agent={selectedAgent}
                 state={selectedState}
                 activityLabel={selectedActivity && IDLE_ACTIVITY_LABELS[selectedActivity][locale]}
+                mcpStatuses={mcpStatuses}
                 onOpenMcp={handleSelectMcp}
                 onClose={() => setSelectedAgentId(null)}
               />
@@ -605,8 +596,8 @@ function OfficeAppContent({ source, controls, live }: AppProps) {
               <McpPopup
                 key={selectedMcp.id}
                 server={selectedMcp}
-                status={selectedMcpStatus}
-                onToggleStatus={handleToggleMcpStatus}
+                checkedAt={mcpCheck?.checkedAt ?? MCP_CHECKED_AT}
+                live={mcpCheck !== null}
                 onOpenAgent={handleSelectAgent}
                 onClose={() => setSelectedMcpId(null)}
               />

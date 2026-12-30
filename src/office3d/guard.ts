@@ -3,7 +3,7 @@ import { SECURITY_CHAIR } from '../data/officeLayout'
 import { AgentCharacter } from './agentCharacter'
 import type { AgentNavigationSystem, CharacterPoseTarget } from './agentNavigation'
 import { FloorStaff, downstairs, type Chore } from './floorStaff'
-import { idlePose, sit, type IdlePose } from './idlePoses'
+import { BEHIND_BACK, idlePose, sit, type IdlePose } from './idlePoses'
 import { STANDING, solveArm, type Pose } from './pose'
 
 type Task = 'watch' | 'coffee' | 'log' | 'phone' | 'radio' | 'stretch' | 'look'
@@ -86,7 +86,7 @@ export class SecurityGuard extends FloorStaff<Task> {
       }
       case 'look':
         // Hands behind the back, taking a good look around
-        return { pose: { ...base, shoulderL: 0.5, shoulderR: 0.5, elbowL: -0.62, elbowR: -0.62, armsIn: 0.34, headYaw: Math.sin(t * 0.9) * 0.6 }, prop: null }
+        return { pose: { ...base, ...BEHIND_BACK, headYaw: Math.sin(t * 0.9) * 0.6 }, prop: null }
     }
   }
 }

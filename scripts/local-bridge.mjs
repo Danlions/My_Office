@@ -7,13 +7,15 @@
  * - Requests from origins or hosts outside the allowlist are refused with 403 (localhost / 127.0.0.1 / my-office.danlion.workers.dev)
  * - Strict path traversal guard confined inside PROJECTS_ROOT
  * - Reports live agent status read-only from ~/.my_office/live (see scripts/live)
+ * - Reports which MCP servers connect: names and states only (see scripts/live/mcp.mjs)
  * - Serves the built app from dist, so the live office opens at http://127.0.0.1:4179
- * - Writes auditable task brief markdown files (never executes arbitrary shell commands)
+ * - Writes auditable task brief markdown files (the only commands it runs are the fixed `mcp list` of each coding app)
  */
 import http from 'node:http'
 import fs from 'node:fs'
 import path from 'node:path'
 import { fileURLToPath } from 'node:url'
+import { createMcpMonitor } from './live/mcp.mjs'
 import { liveSnapshot } from './live/state.mjs'
 import { readSessions } from './live/store.mjs'
 
@@ -37,6 +39,7 @@ const ALLOWED_ORIGINS = new Set([
 const ALLOWED_HOSTS = new Set([`127.0.0.1:${PORT}`, `localhost:${PORT}`])
 
 const tasks = []
+const readMcp = createMcpMonitor()
 
 function listProjectFolders() {
   try {
@@ -134,6 +137,11 @@ export const server = http.createServer((req, res) => {
 
   if (req.method === 'GET' && req.url === '/api/live') {
     sendJson(res, 200, { ok: true, ...liveSnapshot(readSessions()) }, origin)
+    return
+  }
+
+  if (req.method === 'GET' && req.url === '/api/mcp') {
+    sendJson(res, 200, { ok: true, ...readMcp() }, origin)
     return
   }
 

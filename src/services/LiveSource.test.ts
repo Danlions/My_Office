@@ -6,7 +6,7 @@ import { LiveSource } from './LiveSource'
 let reply: () => Promise<Response>
 let live: LiveSource
 const answer = (body: unknown) => async () => new Response(JSON.stringify(body))
-const entry = { app: 'Claude Code', project: 'EnviMesh', status: 'waiting_approval', act: 'edit', target: 'App.tsx' }
+const entry = { app: 'ClaudeCode', project: 'EnviMesh', status: 'waiting_approval', act: 'edit', target: 'App.tsx' }
 
 beforeEach(() => {
   vi.useFakeTimers()
@@ -32,8 +32,8 @@ it('mengikuti bridge, mengabaikan data aneh, dan kembali santai saat bridge mati
   expect(Object.keys(agents)).toHaveLength(AGENTS.length)
   expect(agents['03-ui-ux']!.status).toBe('off')
   const note = agents['02-software-web']!.note
-  expect(note).toBe('[EnviMesh] Menunggu jawabanmu di Claude Code: Mengedit App.tsx')
-  expect(localizeAgentNote(note, 'en')).toBe('[EnviMesh] Waiting for your answer in Claude Code: Editing App.tsx')
+  expect(note).toBe('[EnviMesh] Menunggu jawabanmu di ClaudeCode: Mengedit App.tsx')
+  expect(localizeAgentNote(note, 'en')).toBe('[EnviMesh] Waiting for your answer in ClaudeCode: Editing App.tsx')
 
   const listener = vi.fn()
   live.subscribe(listener)

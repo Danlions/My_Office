@@ -72,7 +72,7 @@ const ROUNDS: readonly (readonly Chore<Task>[])[] = [
   [...withCloth(WIPE_DOWNSTAIRS), BREAK],
 ]
 
-/** The cleaner: mops the corridors and toilets, wipes basins and tables, and takes the lift to do the office as well. */
+/** The cleaner, a woman in a teal polo and a yellow apron: mops the corridors and toilets, wipes basins and tables, and takes the lift to do the office as well. */
 export class Cleaner extends FloorStaff<Task> {
   private tool: 'mop' | 'cloth' | null = null
 
@@ -81,7 +81,7 @@ export class Cleaner extends FloorStaff<Task> {
       nav,
       'cleaner',
       { ...BREAK, seconds: 5 },
-      new AgentCharacter('cleaner', CLEANING_CHAIR.x, CLEANING_CHAIR.z, CLEANING_CHAIR.facing, 8, 'cleaner', { hairStyle: 'crop', hair: '#241a16', skin: '#c08a63', outfit: 'polo', cap: '#1f7a6f' }),
+      new AgentCharacter('cleaner', CLEANING_CHAIR.x, CLEANING_CHAIR.z, CLEANING_CHAIR.facing, 8, 'cleaner', { hairStyle: 'bun', hair: '#241a16', skin: '#d3a07a', outfit: 'polo', apron: '#f2c14e', gloves: '#f58fa6' }),
     )
   }
 

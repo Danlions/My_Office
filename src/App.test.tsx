@@ -220,18 +220,11 @@ describe('App', () => {
     expect(screen.queryByRole('dialog', { name: 'Panel pengaturan kantor' })).toBeNull()
   })
 
-  it('klik rak server MCP membuka inspektor, menyimulasikan gangguan, dan memulihkannya', () => {
+  it('klik rak server MCP membuka inspektor dengan keadaan sebenarnya', () => {
     render(<App source={source} controls={source} />)
     fireEvent.click(screen.getByRole('button', { name: 'pilih-mcp' }))
-
-    const server = MCP_SERVERS[2]!
-    expect(screen.getByRole('dialog', { name: `Inspektor Server ${server.name}` })).toBeTruthy()
-    expect(screen.getByTestId('mcp-status-badge').textContent).toContain('Terpasang')
-    fireEvent.click(screen.getByRole('button', { name: 'Simulasikan gangguan' }))
-    expect(screen.getByTestId('mcp-status-badge').textContent).toContain('Gangguan')
-
-    fireEvent.click(screen.getByRole('button', { name: 'Pulihkan' }))
-    expect(screen.getByTestId('mcp-status-badge').textContent).toContain('Terpasang')
+    expect(screen.getByRole('dialog', { name: `Inspektor Server ${MCP_SERVERS[2]!.name}` })).toBeTruthy()
+    expect(screen.getByTestId('mcp-status-badge').textContent).toContain('Gagal tersambung')
   })
 
   it('berpindah antar agen mereset state panel lipat AgentPopup secara bersih', () => {
@@ -332,7 +325,7 @@ describe('App', () => {
   })
 
   it('pekerjaan nyata menggantikan simulasi begitu bridge menjawab, dan bisa kembali ke simulasi', async () => {
-    const entry = { app: 'Claude Code', project: 'EnviMesh', status: 'waiting_approval', act: 'edit', target: 'App.tsx' }
+    const entry = { app: 'ClaudeCode', project: 'EnviMesh', status: 'waiting_approval', act: 'edit', target: 'App.tsx' }
     vi.stubGlobal('fetch', vi.fn(async (url: string) =>
       new Response(JSON.stringify(url.endsWith('/api/live')
         ? { ok: true, agents: { '00-orchestrator': entry }, tasks: [entry], finishedToday: 3 }

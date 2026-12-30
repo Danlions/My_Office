@@ -1,6 +1,6 @@
 import type { RoomId } from '../data/rooms'
 import type { TimeMode } from '../office3d/timeMode'
-import type { Agent, McpAgentLink, McpServerNode, NodeKind, SimulationPhase } from '../domain/types'
+import type { Agent, McpAgentLink, McpAppState, McpHealthStatus, McpServerNode, NodeKind, SimulationPhase } from '../domain/types'
 
 export type Locale = 'id' | 'en'
 
@@ -89,22 +89,19 @@ export interface UiDictionary {
   nodeKinds: Record<NodeKind, string>
   // MCP Server Popup & Hub
   mcpPopupAria: (name: string) => string
-  mcpHealthy: string
-  mcpError: string
+  mcpStatus: Record<McpHealthStatus, string>
+  mcpAppState: Record<McpAppState, string>
   mcpInstalledIn: string
-  mcpOff: string
+  mcpNotInstalled: string
   mcpUsedBy: string
   mcpUsedByNobody: string
   mcpLinkSource: Record<McpAgentLink['source'], string>
-  mcpNotChecked: string
-  mcpFaultNote: string
+  mcpCheckedAt: (time: string) => string
+  mcpNextCheck: string
   mcpOpenAgent: (name: string) => string
   mcpOpenRack: (name: string) => string
   detailMcpHeading: (count: number) => string
-  mcpRestartBtn: string
-  mcpSimulateErrorBtn: string
   mcpSectionTitle: string
-  mcpSummaryLine: (healthy: number, error: number) => string
 }
 
 const ID_DICT: UiDictionary = {
@@ -196,22 +193,19 @@ const ID_DICT: UiDictionary = {
     handoff: 'Serah terima',
   },
   mcpPopupAria: (name) => `Inspektor Server ${name}`,
-  mcpHealthy: 'Terpasang',
-  mcpError: 'Gangguan (simulasi)',
+  mcpStatus: { healthy: 'Aktif', listed: 'Aktif, sambungan belum bisa dicek', login: 'Perlu login', error: 'Gagal tersambung', off: 'Tidak aktif' },
+  mcpAppState: { connected: 'tersambung', busy: 'sedang dipakai program lain', listed: 'aktif, sambungan belum bisa dicek', login: 'perlu login', failed: 'gagal tersambung', off: 'dimatikan' },
   mcpInstalledIn: 'Terpasang di',
-  mcpOff: 'dimatikan',
+  mcpNotInstalled: 'Tidak ada di aplikasi mana pun.',
   mcpUsedBy: 'Agen terkait',
   mcpUsedByNobody: 'Belum dihubungkan ke agen mana pun.',
   mcpLinkSource: { spec: 'disebut di file agen', design: 'pasangan di kantor ini' },
-  mcpNotChecked: 'Sambungannya belum diperiksa. Lampu hijau berarti terdaftar di pengaturan aplikasi.',
-  mcpFaultNote: 'Ini hanya simulasi gangguan di kantor 3D. Server aslinya tidak disentuh.',
+  mcpCheckedAt: (time) => `Diperiksa di komputer Iky pada ${time}.`,
+  mcpNextCheck: 'Buka kantor lewat buka_kantor.cmd agar status ini diperiksa ulang sendiri.',
   mcpOpenAgent: (name) => `Buka detail ${name}`,
   mcpOpenRack: (name) => `Buka rak MCP ${name}`,
   detailMcpHeading: (count) => `Server MCP (${count})`,
-  mcpRestartBtn: 'Pulihkan',
-  mcpSimulateErrorBtn: 'Simulasikan gangguan',
   mcpSectionTitle: 'Ruangan Server (MCP)',
-  mcpSummaryLine: (healthy, error) => `${healthy} terpasang · ${error} gangguan`,
 }
 
 const EN_DICT: UiDictionary = {
@@ -303,22 +297,19 @@ const EN_DICT: UiDictionary = {
     handoff: 'Handoff',
   },
   mcpPopupAria: (name) => `${name} Server Inspector`,
-  mcpHealthy: 'Installed',
-  mcpError: 'Fault (simulated)',
+  mcpStatus: { healthy: 'Active', listed: 'Switched on, connection unknown', login: 'Needs a login', error: 'Fails to connect', off: 'Not active' },
+  mcpAppState: { connected: 'connected', busy: 'in use by another program', listed: 'switched on, connection unknown', login: 'needs a login', failed: 'fails to connect', off: 'turned off' },
   mcpInstalledIn: 'Installed in',
-  mcpOff: 'turned off',
+  mcpNotInstalled: 'Not in any app.',
   mcpUsedBy: 'Related agents',
   mcpUsedByNobody: 'Not linked to any agent yet.',
   mcpLinkSource: { spec: 'named in the agent file', design: 'paired in this office' },
-  mcpNotChecked: 'Its connection was not checked. A green light means it is listed in the app settings.',
-  mcpFaultNote: 'This is only a simulated fault in the 3D office. The real server is not touched.',
+  mcpCheckedAt: (time) => `Checked on Iky\'s computer on ${time}.`,
+  mcpNextCheck: 'Open the office with buka_kantor.cmd to have this checked again on its own.',
   mcpOpenAgent: (name) => `Open ${name} details`,
   mcpOpenRack: (name) => `Open the ${name} MCP rack`,
   detailMcpHeading: (count) => `MCP Servers (${count})`,
-  mcpRestartBtn: 'Restore',
-  mcpSimulateErrorBtn: 'Simulate a fault',
   mcpSectionTitle: 'Server Room (MCP)',
-  mcpSummaryLine: (healthy, error) => `${healthy} installed · ${error} fault`,
 }
 
 const ROOM_LABELS_EN: Record<RoomId, { label: string; summary: string }> = {
@@ -715,6 +706,13 @@ const MCP_EN: Record<string, { category: string; summary: string }> = {
   'mcp-whatsapp': { category: 'Communication', summary: 'Connects agents to WhatsApp.' },
 }
 
+const MCP_TROUBLE_EN: Record<string, string> = {
+  'mcp-blender': 'The Python module blender_mcp was not found on the computer.',
+  'mcp-blockbench': 'The Blockbench app is not open, so nothing answers.',
+  'mcp-canva': 'ClaudeCode needs to log in to Canva again.',
+  'mcp-openmotion': 'It needs a new login to OpenMotion.',
+}
+
 const SCENARIO_TITLE_EN: Record<string, string> = {
   'Menerima permintaan baru': 'Receiving new request',
   'Researcher & UI/UX menyiapkan referensi dan spesifikasi desain':
@@ -1046,7 +1044,7 @@ export function localizeMcpServer(server: McpServerNode, locale: Locale): McpSer
   if (locale === 'id') return server
   const tr = MCP_EN[server.id]
   if (!tr) return server
-  return { ...server, ...tr }
+  return { ...server, ...tr, trouble: server.trouble && MCP_TROUBLE_EN[server.id] }
 }
 
 export function localizeStepTitle(title: string | null, locale: Locale): string | null {

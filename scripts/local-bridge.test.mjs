@@ -73,7 +73,7 @@ describe('Status live', () => {
   it('hanya bisa dibaca aplikasi My_Office', async () => {
     expect((await request({ url: '/api/live', headers: { Origin: 'https://evil.example' } })).statusCode).toBe(403)
     const data = await (await fetch(`http://127.0.0.1:${PORT}/api/live`)).json()
-    expect(data.agents['00-orchestrator']).toMatchObject({ status: 'working', project: 'demo', app: 'Claude Code' })
+    expect(data.agents['00-orchestrator']).toMatchObject({ status: 'working', project: 'demo', app: 'ClaudeCode' })
   })
 
   it('tidak menyajikan file di luar dist', async () => {

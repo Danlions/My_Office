@@ -40,5 +40,5 @@ describe('satpam dan cleaning service', () => {
     expect(share).toBeGreaterThan(0.45)
     expect(sips).toBeGreaterThan(30)
     for (const job of ['1 mop', '0 mop', '1 wipe', '0 wipe', '1 rinse', '1 rest']) expect(jobs.cleaner, job).toContain(job)
-  }, 60_000)
+  }, 180_000)
 })

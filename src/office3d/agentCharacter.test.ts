@@ -4,6 +4,7 @@ import { describe, expect, it } from 'vitest'
 import { AGENTS } from '../data/agents'
 import { DESK } from '../data/officeLayout'
 import { AgentCharacter, solveArm } from './agentCharacter'
+import { chatPose, orderPose } from './gestures'
 import { AgentNavigationSystem } from './agentNavigation'
 
 function boneY(character: AgentCharacter, name: string): THREE.Vector3 {
@@ -88,5 +89,59 @@ describe('AgentCharacter', () => {
     const lower = 0.29
     expect(-Math.sin(shoulder) * upper - Math.sin(shoulder + elbow) * lower).toBeCloseTo(0.35, 5)
     expect(Math.cos(shoulder) * upper + Math.cos(shoulder + elbow) * lower).toBeCloseTo(0.2, 5)
+  })
+
+  it('membuka HP selama berjalan ke meja karena ada tugas, dan menyimpannya saat duduk', () => {
+    const id = AGENTS[1]!.id
+    const nav = new AgentNavigationSystem(AGENTS.map((a) => a.id))
+    const character = new AgentCharacter(id, 0, 0, 0, 1, AGENTS[1]!.teamId)
+    const state = nav.getAgent(id)!
+    const phone = () => character.group.getObjectByName('prop_phone')?.visible ?? false
+    const walking = { ...state, arrived: false, walking: true, seated: false, dock: 'none' as const, activity: null, target: { ...state.target, carry: undefined } }
+    let t = 0
+    const run = (motion: typeof walking, seconds: number) => {
+      for (const end = t + seconds; t < end; t += 1 / 60) character.syncFromNav(motion, t, false)
+    }
+
+    run({ ...walking, status: 'off' }, 1)
+    expect(phone(), 'jalan santai').toBe(false)
+    run({ ...walking, status: 'working' }, 2)
+    expect(phone(), 'dipanggil kerja').toBe(true)
+    // Held up in front of the chest while the legs keep walking
+    const hand = character.group.worldToLocal(boneY(character, 'handR'))
+    expect(hand.y).toBeGreaterThan(1.05)
+    expect(hand.z).toBeGreaterThan(0.15)
+    run({ ...walking, status: 'working', handling: true }, 0.1)
+    expect(phone(), 'menggeser kursi').toBe(false)
+    run({ ...walking, status: 'working', arrived: true, walking: false, seated: true, dock: 'docked' as never }, 1)
+    expect(phone(), 'sudah duduk').toBe(false)
+  })
+
+  it('tangan saat mengobrol dan memesan tetap di depan badan, dan lawan bicara bergantian', () => {
+    const at = (pose: ReturnType<typeof chatPose>) => Math.abs(pose.shoulderR ?? 0) + Math.abs(pose.elbowR ?? 0)
+    // Only one of the two gestures at a time
+    expect(chatPose(3, 0, true, 0).elbowR).toBeDefined()
+    expect(chatPose(3, 1, true, 0).elbowR).toBeUndefined()
+    expect(chatPose(10, 0, true, 0).elbowR).toBeUndefined()
+    expect(chatPose(10, 1, true, 0).elbowR).toBeDefined()
+
+    const moved = { chat: new Set<string>(), order: new Set<string>() }
+    for (const activity of ['chat', 'order'] as const) {
+      const character = new AgentCharacter('x', 0, 0, 0, 1)
+      const nav = new AgentNavigationSystem(AGENTS.map((a) => a.id)).getAgent(AGENTS[1]!.id)!
+      const motion = { ...nav, x: 0, z: 0, y: 0, facing: 0, arrived: true, walking: false, seated: false, dock: 'none' as const, activity, target: { x: 0, z: 0, facing: 0, seated: false } }
+      for (let t = 0; t < 45; t += 1 / 30) {
+        character.syncFromNav(motion, t, false)
+        for (const name of ['handL', 'handR']) {
+          const hand = boneY(character, name)
+          // Inside the oval of the trunk means the hand went through the body
+          const inside = (hand.x / 0.14) ** 2 + (hand.z / 0.09) ** 2 < 1 && hand.y > 0.9 && hand.y < 1.4
+          expect(inside, `${activity} ${name} ${t.toFixed(1)}`).toBe(false)
+          moved[activity].add(`${name}${Math.round(hand.y * 5)}${Math.round(hand.x * 5)}`)
+        }
+      }
+      expect(moved[activity].size).toBeGreaterThan(8)
+    }
+    expect(at(orderPose(1, 0))).toBeGreaterThan(1)
   })
 })

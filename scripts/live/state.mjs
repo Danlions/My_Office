@@ -14,7 +14,7 @@ export const SPECIALIST_ACTIVE_MS = 60_000
 /** Tools started together with the one that needs approval do not count as the answer. */
 const ASK_SETTLE_MS = 2000
 
-const APP_NAMES = { claude: 'Claude Code', opencode: 'OpenCode', antigravity: 'Antigravity' }
+const APP_NAMES = { claude: 'ClaudeCode', opencode: 'OpenCode', antigravity: 'Antigravity' }
 const PRIORITY = ['off', 'done', 'ready', 'error', 'working', 'waiting_approval']
 
 /** Replays one session log. Every subagent is a run of its own next to the main one. */

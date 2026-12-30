@@ -54,12 +54,16 @@ export interface Agent {
   skills?: AgentSkill[]
 }
 
-export type McpHealthStatus = 'healthy' | 'error'
+/** `listed`: switched on, but nobody could tell whether it connects */
+export type McpHealthStatus = 'healthy' | 'listed' | 'login' | 'error' | 'off'
 
-/** A coding app that has the server in its settings */
+/** `busy`: another program already uses the server, which allows only one at a time */
+export type McpAppState = 'connected' | 'busy' | 'listed' | 'login' | 'failed' | 'off'
+
+/** A coding app that has the server in its settings, and how the server does there */
 export interface McpApp {
   name: string
-  off?: boolean
+  state: McpAppState
 }
 
 /** `spec`: the agent's own file names the server; `design`: paired by this office only */
@@ -75,6 +79,8 @@ export interface McpServerNode {
   summary: string
   apps: readonly McpApp[]
   agents: readonly McpAgentLink[]
+  /** Why it did not connect when it was last checked by hand */
+  trouble?: string
   initialStatus: McpHealthStatus
   position: DeskPosition
   rotationY: number

@@ -43,7 +43,7 @@ const SPECS: Record<HandPropKind, PropSpec> = {
     },
   },
   phone: {
-    offset: [0, 0.045, 0.025],
+    offset: [0, 0.07, 0.004],
     pitch: -0.75,
     draw: (kit) => {
       kit.box('#15181c', [0.076, 0.155, 0.009], [0, 0, 0], { r: 0.004 })

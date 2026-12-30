@@ -2,6 +2,7 @@ import { BARISTA_AISLE, CAFE_GATE, CAFE_ISLAND, KITCHEN_COUNTER, type Point2D } 
 import { AgentCharacter } from './agentCharacter'
 import type { AgentNavigationSystem, ManagedAgentNavState } from './agentNavigation'
 import { TILL_X, type CafeSeat } from './cafeService'
+import { CLASPED_HANDS } from './gestures'
 import type { IdlePose } from './idlePoses'
 import { STANDING, solveArm, type Pose } from './pose'
 import { StaffWalk } from './staffWalk'
@@ -217,10 +218,13 @@ function pose(task: Task, t: number): IdlePose {
       return make({ ...right(0.46, 0.24, 0.14), headPitch: 0.06, headYaw: 0, armsIn: 0.06 }, 'mug')
     case 'order':
       // Listens to the guest and taps the order into the till
-      return make({ ...right(0.38, 0.16 + Math.max(0, Math.sin(t * 4)) * 0.03, 0.06), headPitch: 0.04 + Math.max(0, Math.sin(t * 1.7)) * 0.2, headYaw: 0.12, armsIn: 0.1 })
+      {
+        const left = solveArm(0.34, 0.28)
+        return make({ ...right(0.38, 0.16 + Math.max(0, Math.sin(t * 4)) * 0.03, 0.06), rollR: 1.1, shoulderL: left.shoulder - 0.06, elbowL: left.elbow, rollL: 1.3, headPitch: 0.04 + Math.max(0, Math.sin(t * 1.7)) * 0.2, headYaw: 0.12, headTilt: 0.05, armsIn: 0.1 })
+      }
     case 'gate':
     case 'greet':
       // Hands folded in front of the apron, looking around the room
-      return make({ ...both(0.17, 0.42, 0), armsIn: 0.3, headYaw: glance * 0.6 })
+      return make({ ...CLASPED_HANDS, headYaw: glance * 0.6 })
   }
 }

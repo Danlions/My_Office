@@ -25,7 +25,7 @@ export function targets(home = os.homedir(), env = process.env) {
   const opencodeDir = path.join(env.XDG_CONFIG_HOME || path.join(home, '.config'), 'opencode')
   const geminiDir = path.join(home, '.gemini')
   return [
-    { app: 'Claude Code', dir: claudeDir, file: path.join(claudeDir, 'settings.json'), apply: claudeSettings },
+    { app: 'ClaudeCode', dir: claudeDir, file: path.join(claudeDir, 'settings.json'), apply: claudeSettings },
     { app: 'OpenCode', dir: opencodeDir, file: path.join(opencodeDir, 'plugins', 'my_office_live.js'), plugin: true },
     { app: 'Antigravity', dir: geminiDir, file: path.join(geminiDir, 'config', 'hooks.json'), apply: antigravityHooks },
   ].filter((target) => fs.existsSync(target.dir))
@@ -132,7 +132,7 @@ export function connect({ remove = false, homeDir = HOME_DIR, list = targets() }
 }
 
 export function printResults(results, remove = false) {
-  if (results.length === 0) console.log('Tidak ada Claude Code, OpenCode, atau Antigravity di komputer ini.')
+  if (results.length === 0) console.log('Tidak ada ClaudeCode, OpenCode, atau Antigravity di komputer ini.')
   for (const { app, file, ok, error } of results) {
     if (ok) console.log(`  ${remove ? 'Diputus' : 'Tersambung'}: ${app} (${file})`)
     else console.log(`  GAGAL: ${app}. ${file} tidak diubah: ${error}`)

@@ -926,6 +926,18 @@ button:disabled,
   background: #b91c1c;
 }
 
+.mcp-badge--login {
+  background: #b45309;
+}
+
+.mcp-badge--listed {
+  background: #1d4ed8;
+}
+
+.mcp-badge--off {
+  background: #57606a;
+}
+
 .mcp-facts {
   margin: 10px 0 0;
   font-size: 13px;
@@ -953,6 +965,42 @@ button:disabled,
   background: var(--bg-elevated);
   border: 1px solid var(--border-subtle);
   font-weight: 600;
+}
+
+.mcp-app small {
+  font-size: 12px;
+  font-weight: 500;
+  color: var(--text-secondary);
+}
+
+.mcp-app__dot {
+  display: inline-block;
+  width: 8px;
+  height: 8px;
+  margin-right: 4px;
+  border-radius: 50%;
+  background: #8b949e;
+}
+
+.mcp-app--connected .mcp-app__dot,
+.mcp-app--busy .mcp-app__dot,
+.mcp-app__dot--healthy {
+  background: #16a34a;
+}
+
+.mcp-app--listed .mcp-app__dot,
+.mcp-app__dot--listed {
+  background: #3b82f6;
+}
+
+.mcp-app--login .mcp-app__dot,
+.mcp-app__dot--login {
+  background: #f59e0b;
+}
+
+.mcp-app--failed .mcp-app__dot,
+.mcp-app__dot--error {
+  background: #ef4444;
 }
 
 .mcp-app--off {
@@ -1013,12 +1061,6 @@ button:disabled,
   padding: 8px 10px;
   border-radius: 8px;
   font-size: 12px;
-}
-
-.mcp-diagnostic--ok {
-  background: var(--ok-bg);
-  color: var(--ok-text);
-  border-left: 3px solid #16a34a;
 }
 
 .mcp-diagnostic--err {

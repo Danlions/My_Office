@@ -111,6 +111,9 @@ export interface PaletteMaterials {
   coffee: THREE.MeshStandardMaterial
   ledGreen: THREE.MeshStandardMaterial
   ledRed: THREE.MeshStandardMaterial
+  ledAmber: THREE.MeshStandardMaterial
+  ledBlue: THREE.MeshStandardMaterial
+  ledOff: THREE.MeshStandardMaterial
   studioLightGlow: THREE.MeshStandardMaterial
   bookPalette: THREE.MeshStandardMaterial[]
   hitboxInvisible: THREE.MeshBasicMaterial
@@ -184,6 +187,9 @@ export function createOfficeMaterials(): PaletteMaterials {
       emissiveIntensity: 1.5,
       roughness: 0.22,
     }),
+    ledAmber: new THREE.MeshStandardMaterial({ color: '#f59e0b', emissive: '#d97706', emissiveIntensity: 1.3, roughness: 0.24 }),
+    ledBlue: new THREE.MeshStandardMaterial({ color: '#3b82f6', emissive: '#2563eb', emissiveIntensity: 1.3, roughness: 0.24 }),
+    ledOff: new THREE.MeshStandardMaterial({ color: '#39424d', roughness: 0.5 }),
     studioLightGlow: new THREE.MeshStandardMaterial({
       color: '#fffdf7',
       emissive: '#fff4d6',
@@ -459,7 +465,8 @@ export interface McpRackHandle {
 
 /**
  * Interactive MCP Server Rack inside Ruangan Server.
- * Clearly shows emerald-green LEDs & top beacon when Healthy, or red alert LEDs & beacon when Error.
+ * LEDs and the light on top show the state: green connects, blue is switched on without a known connection,
+ * amber needs a login, red fails to connect, and dark is not active.
  */
 export function buildMcpServerRack(
   mats: PaletteMaterials,
@@ -471,6 +478,7 @@ export function buildMcpServerRack(
   group.name = `mcp_rack_${mcpId}`
 
   const { width, depth } = MCP_RACK
+  const light = (status: McpHealthStatus) => ({ healthy: mats.ledGreen, listed: mats.ledBlue, login: mats.ledAmber, error: mats.ledRed, off: mats.ledOff })[status]
 
   const frame = makeRoundedMesh(width, 2.08, depth, mats.charcoal, 0.03, true, true)
   frame.position.y = 1.04
@@ -481,7 +489,7 @@ export function buildMcpServerRack(
     width + 0.02,
     0.05,
     depth + 0.02,
-    initialStatus === 'healthy' ? mats.ledGreen : mats.ledRed,
+    light(initialStatus),
     0.02,
     false,
     false,
@@ -511,7 +519,7 @@ export function buildMcpServerRack(
       0.16,
       0.035,
       0.02,
-      initialStatus === 'healthy' ? mats.ledGreen : mats.ledRed,
+      light(initialStatus),
       0.005,
       false,
       false,
@@ -531,7 +539,7 @@ export function buildMcpServerRack(
   group.add(hitbox)
 
   const setStatus = (status: McpHealthStatus) => {
-    const nextMat = status === 'healthy' ? mats.ledGreen : mats.ledRed
+    const nextMat = light(status)
     beaconMesh.material = nextMat
     for (const led of ledMeshes) {
       led.material = nextMat

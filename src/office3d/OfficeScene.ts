@@ -132,6 +132,12 @@ interface PickResult {
   shelfId: string | null
 }
 
+/** The running lights only blink on a server that is switched on and not in trouble. */
+function showTraffic(rack: McpRackHandle, status: McpHealthStatus): void {
+  const strip = rack.group.getObjectByName('traffic')
+  if (strip) strip.visible = status === 'healthy' || status === 'listed'
+}
+
 const NOTHING: PickResult = { agentId: null, mcpId: null, shelfId: null }
 const OVERVIEW_PRESET = OFFICE_ROOMS[0]!
 const INITIAL_CAMERA_POS = new THREE.Vector3(...OVERVIEW_PRESET.cameraPos)
@@ -502,7 +508,9 @@ export class OfficeScene {
     this.mcpStatuses = { ...statuses }
     for (const [mcpId, rack] of this.mcpRacks.entries()) {
       const next = statuses[mcpId]
-      if (next) rack.setStatus(next)
+      if (!next) continue
+      rack.setStatus(next)
+      showTraffic(rack, next)
     }
   }
 
@@ -1030,7 +1038,9 @@ export class OfficeScene {
       this.clickableMeshes.push(rack.hitbox)
 
       const led = buildLEDStrip(this.mats, 2.1, 9)
+      led.name = 'traffic'
       rack.group.add(led)
+      showTraffic(rack, status)
       ledStrips.push(led)
     }
     // Store for animation

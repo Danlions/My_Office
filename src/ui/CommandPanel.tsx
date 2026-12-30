@@ -74,6 +74,7 @@ export function CommandPanel({
     }
 
     const mcpErrors = Object.values(mcpStatuses).filter((s) => s === 'error').length
+    const mcpLogins = Object.values(mcpStatuses).filter((s) => s === 'login').length
     const totalTracked = Math.max(1, runningTasks + finishedTasks + waitingCount)
     const progress = Math.round((finishedTasks / totalTracked) * 100)
 
@@ -85,7 +86,7 @@ export function CommandPanel({
       criticalCount,
       heavyCount: mcpErrors,
       mediumCount: waitingCount,
-      lightCount: 0,
+      lightCount: mcpLogins,
     }
   }, [agents, states, finishedTasks, mcpStatuses, sessions])
 

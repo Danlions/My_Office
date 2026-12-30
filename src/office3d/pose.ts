@@ -6,7 +6,7 @@ export const BODY = {
   shin: 0.42,
   spineY: 0.98,
   shoulderY: 1.385,
-  shoulderX: 0.188,
+  shoulderX: 0.186,
   upperArm: 0.27,
   foreArm: 0.29,
   neckY: 1.45,
@@ -31,6 +31,16 @@ export interface Pose {
   elbowR: number
   /** How far the upper arms swing inwards (+) or outwards (-). */
   armsIn: number
+  /** Upper arms spun around their own length: a bent forearm swings across the body (+) or outwards (-). */
+  turnL: number
+  turnR: number
+  /** Forearm rolled: 0 has the thumb in front, a quarter turn the palm down (+) or up (-). */
+  rollL: number
+  rollR: number
+  /** Hand bent towards the palm (+) or the back of the hand (-). */
+  wristL: number
+  wristR: number
+  headTilt: number
   /** Shoulders turned against the hips, as in a natural stride. */
   twist: number
   /** Hips shifted sideways over the standing leg, in metres. */
@@ -52,6 +62,13 @@ export const STANDING: Pose = {
   elbowL: -0.22,
   elbowR: -0.22,
   armsIn: -0.07,
+  turnL: 0.1,
+  turnR: 0.1,
+  rollL: 0.3,
+  rollR: 0.3,
+  wristL: 0.06,
+  wristR: 0.06,
+  headTilt: 0,
   twist: 0,
   sway: 0,
 }

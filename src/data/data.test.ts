@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { AGENTS, TEAM_DEFINITIONS } from './agents'
-import { MCP_SERVERS, validateMcpServers } from './mcpServers'
+import { applyMcpCheck, MCP_SERVERS, validateMcpServers } from './mcpServers'
 import { ARCHITECTURAL_SEGMENTS, CAFE_ROOM, DESK_BLOCKS, FURNITURE_OBSTACLES, OBSTACLE_BOXES, OFFICE_BOUNDS, WALL_PILLARS, type Rect2D } from './officeLayout'
 import { OFFICE_ROOMS } from './rooms'
 import { SCENARIO } from './scenario'
@@ -204,14 +204,31 @@ describe('data agen Tim Agent Iky (19 agen), ruangan & server MCP', () => {
     expect(validateMcpServers(MCP_SERVERS)).toEqual([])
     const agentIds = new Set(AGENTS.map((agent) => agent.id))
     for (const server of MCP_SERVERS) {
-      expect(server.initialStatus, server.id).toBe('healthy')
       for (const link of server.agents) expect(agentIds.has(link.id), `${server.id}: ${link.id}`).toBe(true)
     }
+    // As the apps on the computer reported them on 2026-12-30
+    const inState = (status: string) => MCP_SERVERS.filter((server) => server.initialStatus === status).map((server) => server.name)
+    expect(inState('error')).toEqual(['blender', 'blockbench'])
+    expect(inState('login')).toEqual(['openmotion'])
+    expect(inState('listed')).toEqual(['playwright'])
+    expect(inState('healthy')).toHaveLength(19)
+    const listedIn = (app: string) => MCP_SERVERS.filter((server) => server.apps.some((a) => a.name === app)).length
+    expect([listedIn('ClaudeCode'), listedIn('OpenCode'), listedIn('Antigravity')]).toEqual([22, 22, 23])
     // Only what the agent files say counts as `spec`
     const inSpec = MCP_SERVERS.flatMap((server) => server.agents.filter((l) => l.source === 'spec').map((l) => `${l.id.slice(0, 2)} ${server.name}`))
     expect(inSpec.sort()).toEqual(['05 blender', '05 blockbench', '05 bonedry', '05 hullyeah', '05 jolteon', '05 sculta', '07 canva', '12 playwright', '15 openmotion', '18 blender', '18 blockbench'])
     // Nothing from the settings of the computer ends up in this public file
     expect(JSON.stringify(MCP_SERVERS)).not.toMatch(/https?:|[A-Z]:\\\\|token|key/i)
+  })
+
+  it('hasil pemeriksaan baru mengganti keadaan server, dan aplikasi yang tidak menjawab tetap memakai data lama', () => {
+    const fresh = applyMcpCheck(MCP_SERVERS, { checkedAt: 1, apps: { claude: { blender: 'connected' }, opencode: { canva: 'failed' } } })
+    const server = (name: string) => fresh.find((s) => s.name === name)!
+    expect(server('blender')).toMatchObject({ initialStatus: 'healthy', trouble: undefined, apps: [{ name: 'ClaudeCode', state: 'connected' }, { name: 'Antigravity', state: 'listed' }] })
+    expect(server('canva').initialStatus).toBe('error')
+    expect(server('github').initialStatus).toBe('listed')
+    expect(server('whatsapp').initialStatus).toBe('off')
+    expect(applyMcpCheck(MCP_SERVERS, null)).toBe(MCP_SERVERS)
   })
 
   it('setiap agen memiliki skill sendiri, file spesifikasi agents/<id>.md valid, dan sinkron dengan AGENTS.md', () => {

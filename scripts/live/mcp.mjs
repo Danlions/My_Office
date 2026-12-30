@@ -38,7 +38,7 @@ export function parseOpencode(text) {
       failed = found[name] === 'failed' ? name : null
     }
     // Some servers allow a single instance; one that is already running elsewhere is not broken
-    if (failed && /another instance|already (running|in use|holds)|EADDRINUSE/i.test(line)) found[failed] = 'busy'
+    if (failed && /another\b.{0,60}\binstance|already (running|in use|holds|owns)|EADDRINUSE/i.test(line)) found[failed] = 'busy'
   }
   return found
 }
@@ -57,7 +57,7 @@ function run(command, args) {
   return new Promise((resolve) => {
     // Command shims on Windows need a shell; every word here is fixed, nothing comes from a request
     const windows = process.platform === 'win32'
-    const child = spawn(windows ? `"${command}"` : command, args, { cwd: os.homedir(), shell: windows, windowsHide: true, stdio: ['ignore', 'pipe', 'ignore'] })
+    const child = spawn(windows ? [`"${command}"`, ...args].join(' ') : command, windows ? [] : args, { cwd: os.homedir(), shell: windows, windowsHide: true, stdio: ['ignore', 'pipe', 'ignore'] })
     let text = ''
     const timer = setTimeout(() => {
       child.kill()

@@ -10,7 +10,7 @@ blender: uvx blender-mcp - ✘ Failed to connect — Connection closed
 whatsapp: node C:\\Users\\orang\\wa.js - ✘ Failed to connect
 plugin:pdf:pdf: npx pdf - ✔ Connected
 `
-const OPENCODE = '✓ github   connected\r\n⚠ canva   needs authentication\r\n✗ blender   failed: No module named x\r\n    C:\\Users\\orang\\rahasia\r\n✗ whatsapp   failed: another instance holds port 5199\r\n'
+const OPENCODE = '✓ github   connected\r\n⚠ canva   needs authentication\r\n✗ blender   failed: No module named x\r\n    C:\\Users\\orang\\rahasia\r\n✗ whatsapp   failed: Another WhatsApp MCP instance already owns the session\r\n'
 const AGY = 'NAME      TYPE   STATUS    COMMAND\ngithub    stdio  enabled   npx --token rahasia-789\nwhatsapp  stdio  disabled  node wa.js\n'
 
 it('hanya mengambil nama server dan keadaannya dari jawaban aplikasi', async () => {

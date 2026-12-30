@@ -330,7 +330,8 @@ function sculptHand(b: BodySculptor, bone: BoneIndex, color: string, x: number, 
     { y: wristY - 0.066, rx: 0.0155 * size, rz: 0.0365 * size, x: x + inn * 0.001 },
     { y: wristY - 0.081, rx: 0.0115 * size, rz: 0.0335 * size, x: x + inn * 0.002 },
   ], 14)
-  const finger = (start: Triple, lengths: readonly number[], radius: number, bend: readonly number[], yaw: number, spread: number) => {
+  const [knuckles, tips, thumb] = side < 0 ? [BONE.knucklesL, BONE.tipsL, BONE.thumbL] : [BONE.knucklesR, BONE.tipsR, BONE.thumbR]
+  const finger = (segments: readonly BoneIndex[], start: Triple, lengths: readonly number[], radius: number, bend: readonly number[], yaw: number, spread: number) => {
     let [px, py, pz] = start
     let angle = 0
     lengths.forEach((length, i) => {
@@ -340,7 +341,7 @@ function sculptHand(b: BodySculptor, bone: BoneIndex, color: string, x: number, 
       const r = radius * (1 - i * 0.1)
       const geometry = new THREE.CapsuleGeometry(r, length, 3, 8)
       geometry.applyQuaternion(new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(0, -1, 0), dir))
-      b.part(bone, i ? color : crease, geometry, [px + (dir.x * length) / 2, py + (dir.y * length) / 2, pz + (dir.z * length) / 2])
+      b.part(segments[i]!, i ? color : crease, geometry, [px + (dir.x * length) / 2, py + (dir.y * length) / 2, pz + (dir.z * length) / 2])
       px += dir.x * length
       py += dir.y * length
       pz += dir.z * length
@@ -350,9 +351,9 @@ function sculptHand(b: BodySculptor, bone: BoneIndex, color: string, x: number, 
   for (let f = 0; f < 4; f += 1) {
     const z = (0.0255 - f * 0.0168) * size
     const length = lengths[f]! * size
-    finger([x + inn * 0.002, wristY - 0.08 + (f === 3 ? 0.007 : f === 0 ? 0.002 : 0), z], [length, length * 0.85], 0.0084 * size, [0.22 + f * 0.07, 0.42 + f * 0.05], 0, (1.4 - f) * 0.05)
+    finger([knuckles, tips], [x + inn * 0.002, wristY - 0.08 + (f === 3 ? 0.007 : f === 0 ? 0.002 : 0), z], [length, length * 0.85], 0.0084 * size, [0.22 + f * 0.07, 0.42 + f * 0.05], 0, (1.4 - f) * 0.05)
   }
-  finger([x + inn * 0.004, wristY - 0.024, 0.024 * size], [0.03 * size, 0.024 * size], 0.0098 * size, [0.5, 0.05], 0.55, 0.5)
+  finger([thumb, thumb], [x + inn * 0.004, wristY - 0.024, 0.024 * size], [0.03 * size, 0.024 * size], 0.0098 * size, [0.5, 0.05], 0.55, 0.5)
 }
 
 export function sculptBody(look: AgentAppearance, person: PersonalLook): THREE.BufferGeometry {

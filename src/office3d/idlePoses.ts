@@ -31,6 +31,14 @@ function hold(lean: number, forward: number, down: number, both = false): Partia
   return both ? { ...right, shoulderL: shoulder - lean, elbowL: elbow, turnL: 0, rollL: 0, wristL: 0.1 } : right
 }
 
+/** Palms up below an open book */
+const UNDER_BOOK: Partial<Pose> = { rollL: -1.2, rollR: -1.2, wristL: 0, wristR: 0 }
+
+/** Phone in the right hand in front of the chest: the palm faces the eyes, so the screen does too. `scroll` runs from 0 to 1. */
+export function phoneArm(lean: number, scroll: number): Pick<Pose, 'shoulderR' | 'elbowR' | 'turnR' | 'rollR' | 'wristR'> {
+  return { shoulderR: -0.34 - lean, elbowR: -1.92 - scroll * 0.02, turnR: 0.42, rollR: -1.25, wristR: 0.05 + scroll * 0.03 }
+}
+
 /** 0 most of the time, easing to 1 and back once per `period` seconds. */
 function now(time: number, period: number, share = 0.25): number {
   const t = (((time % period) + period) % period) / period
@@ -54,8 +62,11 @@ export function idlePose(
   const lying = seated && hip < 0.45
   const lean = seated ? (lying ? -0.55 : -0.12) : breathe * 0.008
   const legs = seated ? sit(hip, Math.floor(offset * 10) % 2 === 0) : STANDING
+  // Hands on the thighs, short of the edge of a desk or table
+  const onThigh = solveArm(0.2, 0.345)
+  const rest = lying ? { shoulder: -0.36, elbow: -0.95 } : { shoulder: onThigh.shoulder - lean, elbow: onThigh.elbow }
   const lap: Partial<Pose> = seated
-    ? { shoulderL: -0.36, shoulderR: -0.36, elbowL: -0.95, elbowR: -0.95, rollL: 1.15, rollR: 1.15, wristL: 0, wristR: 0, armsIn: 0.12 }
+    ? { shoulderL: rest.shoulder, shoulderR: rest.shoulder, elbowL: rest.elbow, elbowR: rest.elbow, rollL: 1.15, rollR: 1.15, wristL: 0, wristR: 0, armsIn: 0.12 }
     : { shoulderL: 0.04 + breathe * 0.02, shoulderR: 0.04 - breathe * 0.02 }
   const base: Pose = { ...legs, lean: lean + breathe * 0.006, headPitch: lying ? -0.1 : 0.02, headYaw: glance * 0.45, ...lap }
   const make = (change: Partial<Pose>, prop: HandPropKind | null = null): IdlePose => ({ pose: { ...base, ...change }, prop })
@@ -80,17 +91,17 @@ export function idlePose(
       return make({ ...hold(0.1, 0.36 + stir, 0.3), shoulderL: left.shoulder - 0.1, elbowL: left.elbow, lean: 0.1, headPitch: 0.34, headYaw: glance * 0.1, armsIn: 0.18 }, 'mug')
     }
     case 'phone': {
-      const swipe = still ? 0 : Math.max(0, Math.sin(t * 2.3)) * 0.012
-      return make({ ...hold(base.lean, 0.3 + swipe, 0.2), rollR: -0.75, wristR: 0.05, headPitch: 0.36, headYaw: glance * 0.06, armsIn: 0.2 }, 'phone')
+      const swipe = still ? 0 : Math.max(0, Math.sin(t * 2.3))
+      return make({ ...phoneArm(base.lean, swipe), headPitch: 0.36, headYaw: -0.06 + glance * 0.05, armsIn: 0.06 }, 'phone')
     }
     case 'read': {
       const down = seated ? 0.26 : 0.2
-      return make({ ...hold(base.lean, 0.34, down, true), headPitch: 0.4, headYaw: still ? 0 : Math.sin(t * 0.9) * 0.1, armsIn: 0.24 }, 'book')
+      return make({ ...hold(base.lean, 0.34, down, true), ...UNDER_BOOK, headPitch: 0.4, headYaw: still ? 0 : Math.sin(t * 0.9) * 0.1, armsIn: 0.24 }, 'book')
     }
     case 'browse': {
       // Alternate between reaching for a spine on the shelf and leafing through a volume
       const cycle = still ? 0 : (t % 12) / 12
-      if (cycle > 0.55) return make({ ...hold(0, 0.33, 0.2, true), headPitch: 0.4, armsIn: 0.24 }, 'book')
+      if (cycle > 0.55) return make({ ...hold(0, 0.33, 0.2, true), ...UNDER_BOOK, headPitch: 0.4, armsIn: 0.24 }, 'book')
       const height = still ? 0 : Math.sin(t * 0.8) * 0.16
       return make({ ...hold(0, 0.4, height), headPitch: height * 0.8, headYaw: still ? 0 : Math.sin(t * 0.7) * 0.4 })
     }
@@ -147,7 +158,7 @@ export function idlePose(
       return make({ ...hold(base.lean, 0.32 - bite * 0.08, 0.26 - bite * 0.3), headPitch: 0.08 - bite * 0.04, headYaw: glance * 0.35 * (1 - bite), armsIn: 0.16 }, 'bread')
     }
     case 'toilet':
-      return make({ ...hold(0.18, 0.3, 0.3, true), lean: 0.18, rollR: -0.6, rollL: -0.6, headPitch: 0.42, headYaw: glance * 0.06, armsIn: 0.24 }, 'phone')
+      return make({ ...phoneArm(0.18, 0), lean: 0.18, headPitch: 0.42, headYaw: -0.06 + glance * 0.06, armsIn: 0.06 }, 'phone')
     case 'wash': {
       const rub = still ? 0 : Math.sin(t * 7) * 0.03
       const left = solveArm(0.4 - rub, 0.32)

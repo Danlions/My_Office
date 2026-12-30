@@ -144,4 +144,27 @@ describe('AgentCharacter', () => {
     }
     expect(at(orderPose(1, 0))).toBeGreaterThan(1)
   })
+
+  it('menggenggam HP: jari menekuk, HP menempel di telapak, dan layarnya menghadap mata', () => {
+    const nav = new AgentNavigationSystem(AGENTS.map((a) => a.id)).getAgent(AGENTS[1]!.id)!
+    for (const seated of [true, false]) {
+      const character = new AgentCharacter('x', 0, 0, 0, 1)
+      const motion = { ...nav, x: 0, z: 0, y: 0, facing: 0, arrived: true, walking: false, seated, dock: 'none' as const, activity: 'phone' as const, target: { x: 0, z: 0, facing: 0, seated } }
+      character.syncFromNav(motion, 0, true)
+      const phone = character.group.getObjectByName('prop_phone')!
+      character.group.updateWorldMatrix(true, true)
+      expect(phone.parent!.name).toBe('handR')
+      expect(phone.position.length()).toBeLessThan(0.1)
+      expect(character.group.getObjectByName('thumbR')!.rotation.y).toBeLessThan(-0.5)
+      const at = phone.getWorldPosition(new THREE.Vector3())
+      const screen = new THREE.Vector3(0, 0, -1).transformDirection(phone.matrixWorld)
+      const eyes = character.group.getObjectByName('head')!.localToWorld(new THREE.Vector3(0, 0.15, 0.1)).sub(at).normalize()
+      expect(screen.dot(eyes), `duduk: ${seated}`).toBeGreaterThan(0.75)
+
+      // Put away: the hand opens again
+      character.syncFromNav({ ...motion, activity: 'rest' }, 1, true)
+      expect(phone.visible).toBe(false)
+      expect(character.group.getObjectByName('thumbR')!.rotation.y).toBeCloseTo(0)
+    }
+  })
 })

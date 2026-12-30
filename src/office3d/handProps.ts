@@ -1,11 +1,32 @@
 import * as THREE from 'three'
+import { WRIST } from './bodySculptor'
 import { Kit } from './kit'
+import { BODY } from './pose'
 
 export type HandPropKind = 'mug' | 'cup' | 'can' | 'phone' | 'book' | 'pen' | 'bag' | 'bread' | 'mop' | 'cloth' | 'radio'
+
+/** How far the fingers close, in radians on top of the relaxed hand: at the knuckles, halfway, and the thumb. */
+export interface Grip {
+  knuckles: number
+  tips: number
+  thumb: number
+}
+
+export const RELAXED: Grip = { knuckles: 0, tips: 0, thumb: 0 }
+
+const AROUND_CUP: Grip = { knuckles: 0.5, tips: 0.85, thumb: 0.75 }
+const AROUND_STICK: Grip = { knuckles: 1.15, tips: 1.35, thumb: 1 }
 
 interface PropSpec {
   /** Offset from the palm (or from the middle of both palms), in the agent's own space */
   offset: readonly [number, number, number]
+  /** Distance from the middle of the hand to the middle of the object, straight out of the palm */
+  depth?: number
+  grip: Grip
+  /** The left hand closes around it as well */
+  gripBoth?: boolean
+  /** Lies in the hand and turns with it, instead of staying level */
+  inHand?: boolean
   pitch: number
   bothHands?: boolean
   draw: (kit: Kit) => void
@@ -14,10 +35,16 @@ interface PropSpec {
 /** From the hand that holds a mop down to the floor it cleans */
 export const MOP_REACH = 1.03
 
+/** How far a held object sits in front of the middle of the hand */
+const PALM_DEPTH = 0.034
+const HAND_MIDDLE = WRIST - BODY.foreArm
+
 /** Origins sit where the hand holds the object; +z points away from the agent. */
 const SPECS: Record<HandPropKind, PropSpec> = {
   mug: {
-    offset: [0, 0, 0.035],
+    offset: [0, 0, 0],
+    depth: 0.055,
+    grip: AROUND_CUP,
     pitch: 0,
     draw: (kit) => {
       kit.lathe('#f4f1ea', [[0, -0.045], [0.034, -0.045], [0.038, 0.05], [0.032, 0.05], [0.03, 0.03], [0, 0.03]], [0, 0, 0], { seg: 14 })
@@ -26,7 +53,9 @@ const SPECS: Record<HandPropKind, PropSpec> = {
     },
   },
   cup: {
-    offset: [0, 0, 0.035],
+    offset: [0, 0, 0],
+    depth: 0.048,
+    grip: AROUND_CUP,
     pitch: 0,
     draw: (kit) => {
       kit.cyl('#e8f4fb', 0.032, 0.025, 0.09, [0, 0, 0], { seg: 12 })
@@ -34,7 +63,9 @@ const SPECS: Record<HandPropKind, PropSpec> = {
     },
   },
   can: {
-    offset: [0, 0, 0.035],
+    offset: [0, 0, 0],
+    depth: 0.048,
+    grip: AROUND_CUP,
     pitch: 0,
     draw: (kit) => {
       kit.cyl('#d9432f', 0.029, 0.029, 0.11, [0, 0, 0], { seg: 12 })
@@ -43,8 +74,11 @@ const SPECS: Record<HandPropKind, PropSpec> = {
     },
   },
   phone: {
-    offset: [0, 0.07, 0.004],
-    pitch: -0.75,
+    offset: [0, 0, 0],
+    depth: 0.027,
+    grip: { knuckles: -0.12, tips: -0.05, thumb: 0.95 },
+    inHand: true,
+    pitch: 0,
     draw: (kit) => {
       kit.box('#15181c', [0.076, 0.155, 0.009], [0, 0, 0], { r: 0.004 })
       kit.box('#8fd3ff', [0.068, 0.143, 0.002], [0, 0, -0.0055])
@@ -53,8 +87,12 @@ const SPECS: Record<HandPropKind, PropSpec> = {
     },
   },
   book: {
-    offset: [0, 0.05, 0.02],
-    pitch: -0.95,
+    // Tilted like a lectern: the pages face up to the reader, the hands carry the lower half
+    offset: [0, 0.02, 0.02],
+    depth: 0.03,
+    grip: { knuckles: -0.12, tips: -0.05, thumb: 0.9 },
+    gripBoth: true,
+    pitch: 0.8,
     bothHands: true,
     draw: (kit) => {
       for (const side of [-1, 1]) {
@@ -66,6 +104,7 @@ const SPECS: Record<HandPropKind, PropSpec> = {
   },
   pen: {
     offset: [0, 0.01, 0.04],
+    grip: { knuckles: 0.7, tips: 0.6, thumb: 0.8 },
     pitch: 1.35,
     draw: (kit) => {
       kit.cyl('#f4f4f2', 0.009, 0.009, 0.1, [0, 0, 0], { seg: 8 })
@@ -75,6 +114,7 @@ const SPECS: Record<HandPropKind, PropSpec> = {
   bag: {
     // Paper carrier bag hanging from the hand
     offset: [0, -0.2, 0],
+    grip: AROUND_STICK,
     pitch: 0,
     draw: (kit) => {
       kit.box('#c99a63', [0.1, 0.22, 0.19], [0, 0, 0], { r: 0.006 })
@@ -88,6 +128,9 @@ const SPECS: Record<HandPropKind, PropSpec> = {
   mop: {
     // Held near the top; the head hangs one MOP_REACH below the hand
     offset: [0, 0, 0],
+    depth: 0.032,
+    grip: AROUND_STICK,
+    gripBoth: true,
     pitch: 0,
     draw: (kit) => {
       kit.cyl('#d8a562', 0.013, 0.013, MOP_REACH + 0.27, [0, 0.27 - (MOP_REACH + 0.27) / 2, 0], { seg: 8, cast: true })
@@ -99,6 +142,7 @@ const SPECS: Record<HandPropKind, PropSpec> = {
   },
   cloth: {
     offset: [0, -0.03, 0.02],
+    grip: { knuckles: 0.2, tips: 0.2, thumb: 0.2 },
     pitch: 0,
     draw: (kit) => {
       kit.box('#f6c945', [0.13, 0.018, 0.12], [0, 0, 0], { r: 0.008 })
@@ -106,7 +150,9 @@ const SPECS: Record<HandPropKind, PropSpec> = {
     },
   },
   radio: {
-    offset: [0, 0.03, 0.03],
+    offset: [0, 0.03, 0],
+    depth: 0.045,
+    grip: AROUND_CUP,
     pitch: -0.25,
     draw: (kit) => {
       kit.box('#1b1e24', [0.055, 0.12, 0.034], [0, 0, 0], { r: 0.008 })
@@ -116,7 +162,9 @@ const SPECS: Record<HandPropKind, PropSpec> = {
     },
   },
   bread: {
-    offset: [0, 0.03, 0.03],
+    offset: [0, 0.02, 0.01],
+    depth: 0.045,
+    grip: AROUND_CUP,
     pitch: 0.2,
     draw: (kit) => {
       kit.ball('#c98a45', 0.03, [0, 0.012, 0], { scale: [1.2, 1, 2] })
@@ -131,7 +179,7 @@ const templates = new Map<HandPropKind, THREE.Group>()
 /** Small objects an agent holds, kept level in the hand while the arm moves. */
 export class HandProps {
   private readonly owner: THREE.Object3D
-  private readonly palms: { left: THREE.Object3D; right: THREE.Object3D }
+  private readonly hands: { left: THREE.Object3D; right: THREE.Object3D }
   private readonly made = new Map<HandPropKind, THREE.Group>()
   private readonly palmPos = new THREE.Vector3()
   private readonly otherPos = new THREE.Vector3()
@@ -139,7 +187,13 @@ export class HandProps {
 
   constructor(owner: THREE.Object3D, left: THREE.Object3D, right: THREE.Object3D) {
     this.owner = owner
-    this.palms = { left, right }
+    this.hands = { left, right }
+  }
+
+  /** How the fingers of either hand close around the current object */
+  grip(left: boolean): Grip {
+    const spec = this.current && SPECS[this.current]
+    return spec && (!left || spec.gripBoth) ? spec.grip : RELAXED
   }
 
   show(kind: HandPropKind | null): void {
@@ -158,7 +212,12 @@ export class HandProps {
       }
       prop = template.clone()
       this.made.set(kind, prop)
-      this.owner.add(prop)
+      if (SPECS[kind].inHand) {
+        // Its back lies on the fingers, its long side along the hand, and its front faces out of the palm
+        prop.position.set(-SPECS[kind].depth!, HAND_MIDDLE - 0.022, -0.006)
+        prop.quaternion.setFromRotationMatrix(new THREE.Matrix4().makeBasis(new THREE.Vector3(0, 0, 1), new THREE.Vector3(0, -1, 0), new THREE.Vector3(1, 0, 0)))
+        this.hands.right.add(prop)
+      } else this.owner.add(prop)
     }
     prop.visible = true
   }
@@ -166,14 +225,16 @@ export class HandProps {
   /** Call after the arms have been posed. */
   follow(tilt?: { pitch: number; roll: number }): void {
     if (!this.current) return
-    const { offset, pitch, bothHands } = SPECS[this.current]
+    const { offset, pitch, bothHands, depth = PALM_DEPTH, inHand } = SPECS[this.current]
+    if (inHand) return
     const prop = this.made.get(this.current)!
+    const { left, right } = this.hands
     this.owner.updateWorldMatrix(true, false)
-    this.palms.right.updateWorldMatrix(true, false)
-    this.owner.worldToLocal(this.palms.right.getWorldPosition(this.palmPos))
+    right.updateWorldMatrix(true, false)
+    this.owner.worldToLocal(right.localToWorld(this.palmPos.set(-depth, HAND_MIDDLE, 0)))
     if (bothHands) {
-      this.palms.left.updateWorldMatrix(true, false)
-      this.palmPos.add(this.owner.worldToLocal(this.palms.left.getWorldPosition(this.otherPos))).multiplyScalar(0.5)
+      left.updateWorldMatrix(true, false)
+      this.palmPos.add(this.owner.worldToLocal(left.localToWorld(this.otherPos.set(depth, HAND_MIDDLE, 0)))).multiplyScalar(0.5)
     }
     prop.position.set(this.palmPos.x + offset[0], this.palmPos.y + offset[1], this.palmPos.z + offset[2])
     prop.rotation.set(pitch + (tilt?.pitch ?? 0), 0, tilt?.roll ?? 0)

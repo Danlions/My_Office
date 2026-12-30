@@ -6,8 +6,8 @@ import { BONE, WRIST, makeRig } from './bodySculptor'
 import { sculptBody, shoulderWidth } from './characterBody'
 import { buildLids } from './characterHead'
 import { PERSONAL_LOOKS, TEAM_APPEARANCES, isFeminine, type PersonalLook } from './characterLooks'
-import { HandProps } from './handProps'
-import { idlePose, sit, type IdlePose } from './idlePoses'
+import { HandProps, RELAXED } from './handProps'
+import { idlePose, sit, type IdlePose, phoneArm } from './idlePoses'
 import { BODY, SEATED_HIP_Y, STANDING, solveArm, type Pose } from './pose'
 import { getRoundedBoxGeometry } from './props'
 
@@ -18,26 +18,15 @@ const CHAIR_ARM = solveArm(0.4, 0.38)
 const CHAIR_GRIP = { shoulderL: CHAIR_ARM.shoulder - 0.12, elbowL: CHAIR_ARM.elbow, lean: 0.12, headPitch: 0.3, armsIn: 0.05 } as const
 const CUP_ARM = solveArm(0.3, 0.24)
 const CARRY_ARM = { shoulderR: CUP_ARM.shoulder, elbowR: CUP_ARM.elbow, turnR: 0, rollR: 0, wristR: 0.1 } as const
-const PHONE_ARM = solveArm(0.29, 0.17)
-
 /** Has work to do, but is still walking to the desk, waiting for the lift, or riding it. */
 export function onTheWay(nav: Pick<CharacterMotion, 'status' | 'arrived' | 'dock' | 'handling' | 'seated'>): boolean {
   return nav.status !== 'off' && !nav.arrived && !nav.handling && !nav.seated && nav.dock === 'none'
 }
 
 /** The phone at chest height, a thumb scrolling, and a look at the way ahead every few seconds. */
-function phoneArm(time: number): Partial<Pose> {
+function readOnTheWay(time: number): Partial<Pose> {
   const ahead = THREE.MathUtils.smoothstep(Math.sin(time * 1.25), 0.72, 0.9)
-  const scroll = Math.max(0, Math.sin(time * 5)) * 0.02
-  return {
-    shoulderR: PHONE_ARM.shoulder,
-    elbowR: PHONE_ARM.elbow - scroll,
-    turnR: 0.42,
-    rollR: -0.75,
-    wristR: 0.05,
-    headPitch: 0.4 - ahead * 0.34,
-    headYaw: -0.06 * (1 - ahead),
-  }
+  return { ...phoneArm(0, Math.max(0, Math.sin(time * 5))), headPitch: 0.4 - ahead * 0.34, headYaw: -0.06 * (1 - ahead), armsIn: 0.04 }
 }
 
 /** Eyes close for an eighth of a second every few seconds, everybody at their own moment. */
@@ -51,9 +40,6 @@ export type CharacterMotion = Pick<
   ManagedAgentNavState,
   'x' | 'z' | 'facing' | 'walking' | 'arrived' | 'seated' | 'status' | 'activity' | 'dock' | 'target' | 'seatHipY' | 'handling' | 'lift' | 'y'
 >
-
-/** How far a held object sits in front of the middle of the hand */
-const PALM_DEPTH = 0.034
 
 /** Where the palms rest while typing, relative to the feet: over the keyboard on the desk. */
 const TYPING_HAND = { y: 0.8, z: 0.46 } as const
@@ -85,6 +71,7 @@ export class AgentCharacter {
   private readonly slotIndex: number
   private readonly props: HandProps
   private readonly pose: Pose = { ...STANDING }
+  private readonly grips = { left: { ...RELAXED }, right: { ...RELAXED } }
   /** Closed eyelids, shown while asleep */
   private readonly lids: THREE.Group
   private lastElapsed: number | null = null
@@ -111,7 +98,7 @@ export class AgentCharacter {
 
     const look = TEAM_APPEARANCES[teamId ?? agentId] ?? TEAM_APPEARANCES.orchestrator!
 
-    // One skinned mesh per person: 13 bones, a single draw call
+    // One skinned mesh per person: 19 bones, a single draw call
     const feminine = isFeminine(person)
     const rig = makeRig(shoulderWidth(feminine))
     this.bones = rig.map(({ parent, at }, i) => {
@@ -144,14 +131,7 @@ export class AgentCharacter {
     this.lids.position.set(-neck[0], -neck[1], -neck[2])
     this.bones[BONE.head]!.add(this.lids)
 
-    const palms = [BONE.handL, BONE.handR].map((hand, i) => {
-      const palm = new THREE.Object3D()
-      // In front of the palm, where the fingers close around things
-      palm.position.set(i ? -PALM_DEPTH : PALM_DEPTH, WRIST - BODY.foreArm, 0)
-      this.bones[hand]!.add(palm)
-      return palm
-    })
-    this.props = new HandProps(this.group, palms[0]!, palms[1]!)
+    this.props = new HandProps(this.group, this.bones[BONE.handL]!, this.bones[BONE.handR]!)
 
     this.anchor.position.set(0, 1.98, 0)
     this.group.add(this.anchor)
@@ -218,7 +198,7 @@ export class AgentCharacter {
     if (carrying) Object.assign(target, CARRY_ARM)
     // Called to work but not there yet: reads the assignment on the phone along the way
     const reading = override === null && !carrying && onTheWay(nav)
-    if (reading) Object.assign(target, phoneArm(reducedMotion ? 0 : elapsed + this.slotIndex * 1.3))
+    if (reading) Object.assign(target, readOnTheWay(reducedMotion ? 0 : elapsed + this.slotIndex * 1.3))
     // Ease between poses so sitting down and standing up read as movement
     const blend = first || reducedMotion ? 1 : 1 - Math.exp(-delta * 7.5)
     for (const key of POSE_KEYS) this.pose[key] += (target[key] - this.pose[key]) * blend
@@ -226,6 +206,20 @@ export class AgentCharacter {
     this.lids.visible = this.pose.recline > 1.35 || (!reducedMotion && blinking(elapsed, this.slotIndex))
     this.props.show(carrying ? nav.target.carry! : reading ? 'phone' : (idle?.prop ?? null))
     this.props.follow(idle?.tilt)
+    this.closeHands(blend)
+  }
+
+  /** Fingers close around whatever is held, and open again once it is put away. */
+  private closeHands(blend: number): void {
+    for (const left of [true, false]) {
+      const grip = this.grips[left ? 'left' : 'right']
+      const wanted = this.props.grip(left)
+      for (const joint of ['knuckles', 'tips', 'thumb'] as const) grip[joint] += (wanted[joint] - grip[joint]) * blend
+      const towardsPalm = left ? 1 : -1
+      this.bones[left ? BONE.knucklesL : BONE.knucklesR]!.rotation.z = towardsPalm * grip.knuckles
+      this.bones[left ? BONE.tipsL : BONE.tipsR]!.rotation.z = towardsPalm * grip.tips
+      this.bones[left ? BONE.thumbL : BONE.thumbR]!.rotation.y = towardsPalm * grip.thumb
+    }
   }
 
   private isIdle(nav: CharacterMotion): boolean {
@@ -392,9 +386,12 @@ export class AgentCharacter {
     bones[BONE.thighR]!.rotation.x = pose.thighR
     bones[BONE.shinL]!.rotation.x = pose.shinL
     bones[BONE.shinR]!.rotation.x = pose.shinR
+    // An arm that just hangs stays beside the hip while the other one reaches across the body
+    const inwards = (shoulder: number, elbow: number) =>
+      THREE.MathUtils.lerp(Math.min(pose.armsIn, STANDING.armsIn), pose.armsIn, THREE.MathUtils.smoothstep(Math.abs(shoulder) + Math.abs(elbow), 0.35, 0.9))
     // The order lets `turn` spin the upper arm around its own length, which carries a bent forearm across the body
-    bones[BONE.upperArmL]!.rotation.set(pose.shoulderL, pose.turnL, pose.armsIn, 'XZY')
-    bones[BONE.upperArmR]!.rotation.set(pose.shoulderR, -pose.turnR, -pose.armsIn, 'XZY')
+    bones[BONE.upperArmL]!.rotation.set(pose.shoulderL, pose.turnL, inwards(pose.shoulderL, pose.elbowL), 'XZY')
+    bones[BONE.upperArmR]!.rotation.set(pose.shoulderR, -pose.turnR, -inwards(pose.shoulderR, pose.elbowR), 'XZY')
     bones[BONE.foreArmL]!.rotation.x = pose.elbowL
     bones[BONE.foreArmR]!.rotation.x = pose.elbowR
     bones[BONE.handL]!.rotation.set(0, pose.rollL, pose.wristL, 'YXZ')

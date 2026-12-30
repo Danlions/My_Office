@@ -17,6 +17,12 @@ export const BONE = {
   shinL: 10,
   thighR: 11,
   shinR: 12,
+  knucklesL: 13,
+  tipsL: 14,
+  thumbL: 15,
+  knucklesR: 16,
+  tipsR: 17,
+  thumbR: 18,
 } as const
 
 export type BoneIndex = (typeof BONE)[keyof typeof BONE]
@@ -37,6 +43,16 @@ export function makeRig(shoulderX: number): readonly { parent: number; at: Tripl
     { parent: BONE.hips, at: [x, BODY.hipY, 0] as const },
     { parent: thigh, at: [x, kneeY, 0] as const },
   ]
+  // Fingers bend at the knuckles and once more halfway; the thumb swings over the palm
+  const fingers = (x: number, hand: number, knuckles: number) => {
+    const wristY = elbowY - WRIST
+    const palm = -Math.sign(x)
+    return [
+      { parent: hand, at: [x + palm * 0.002, wristY - 0.078, 0] as const },
+      { parent: knuckles, at: [x + palm * 0.01, wristY - 0.107, 0] as const },
+      { parent: hand, at: [x + palm * 0.004, wristY - 0.024, 0.022] as const },
+    ]
+  }
   return [
     { parent: -1, at: [0, BODY.hipY, 0] },
     { parent: BONE.hips, at: [0, BODY.spineY, 0] },
@@ -45,6 +61,8 @@ export function makeRig(shoulderX: number): readonly { parent: number; at: Tripl
     ...arm(shoulderX, BONE.upperArmR),
     ...leg(-BODY.hipX, BONE.thighL),
     ...leg(BODY.hipX, BONE.thighR),
+    ...fingers(-shoulderX, BONE.handL, BONE.knucklesL),
+    ...fingers(shoulderX, BONE.handR, BONE.knucklesR),
   ]
 }
 

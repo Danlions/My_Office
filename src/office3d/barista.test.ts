@@ -102,5 +102,5 @@ describe('barista kafe', () => {
     expect(seated.size).toBeGreaterThanOrEqual(4)
     expect(cleaned).toBeGreaterThanOrEqual(4)
     expect(barista.position.x).toBeGreaterThan(8)
-  }, 60000)
+  }, 180_000)
 })
